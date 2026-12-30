@@ -19,5 +19,8 @@
   uno. Está en `src/dominio/alimentos/densidades.ts`.
 - **Carga:** las tablas se cargan desde la web con el botón «Cargar tabla», una sola vez cada una.
   Las reglas de Firestore impiden cambiarlas después. Los archivos no van en el repositorio.
+- **CIQUAL:** solo aporta 144 ingredientes que faltan en BEDCA, con el nombre en español. La lista
+  está en `herramientas/seleccion-ciqual.ts`. Las trazas y los «menos de» cuentan como 0.
+- **Bonito del norte:** se usa el crudo de CIQUAL y deja de mostrarse el de BEDCA, que es al vapor.
 - **Búsqueda:** mira siempre en todo el catálogo y en lo añadido a mano, con los nombres más
   parecidos primero, y no distingue el singular del plural.

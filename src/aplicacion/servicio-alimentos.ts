@@ -1,3 +1,4 @@
+import { COCINADOS_CON_CRUDO } from '../dominio/alimentos/cocinados-con-crudo';
 import {
   Alimento,
   type DatosAlimento,
@@ -182,8 +183,12 @@ export class ServicioAlimentos {
 
   private async obtenerCatalogo(): Promise<RegistroFuente[]> {
     const tablas = await Promise.all(this.fuentes.map((fuente) => fuente.obtenerTodos()));
+    const registros = tablas.flat();
+    const ids = new Set(registros.map(idDeRegistro));
     const porNombre = new Map<string, RegistroFuente>();
-    for (const registro of tablas.flat()) {
+    for (const registro of registros) {
+      const crudo = COCINADOS_CON_CRUDO.get(idDeRegistro(registro));
+      if (crudo !== undefined && ids.has(crudo)) continue;
       const clave = claveDeNombre(registro.nombre);
       if (!porNombre.has(clave)) porNombre.set(clave, registro);
     }

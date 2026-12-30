@@ -106,6 +106,21 @@ describe('Servicios', () => {
       expect((await guardarPrimero('quinoa')).id).toBe('ciqual-Quinoa');
     });
 
+    it('deja de mostrar un cocinado cuando la otra tabla trae el crudo', async () => {
+      const buscarBonito = async (...tablas: FuenteDePrueba[]) => {
+        const servicio = new ServicioAlimentos(
+          new CatalogoEnMemoria<Alimento>(),
+          new CatalogoEnMemoria<Plato>(),
+          tablas,
+          { generarId: () => 'id', hoy: () => martes },
+        );
+        return (await servicio.buscar('800')).length;
+      };
+      const bedca = new FuenteDePrueba('BEDCA', ['800']);
+      expect(await buscarBonito(bedca)).toBe(1);
+      expect(await buscarBonito(bedca, new FuenteDePrueba('CIQUAL', ['26076']))).toBe(0);
+    });
+
     it('no deja cambiar un ingrediente de las tablas, pero sí decir cuánto pesa una unidad', async () => {
       const { id } = await guardarPrimero('arroz');
       await expect(alimentos.editarManual(id, { nombre: 'Otro', valoresPor100 })).rejects.toThrow(

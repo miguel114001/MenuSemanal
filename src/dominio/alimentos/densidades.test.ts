@@ -29,6 +29,8 @@ describe('Líquidos', () => {
     expect(aceite.admite('MILILITROS')).toBe(true);
     expect(aceite.valoresPara(100, 'MILILITROS', hoy)?.kcal).toBeCloseTo(828);
     expect(aceite.valoresPara(100, 'BASE', hoy)?.kcal).toBeCloseTo(900);
+    // 18899 es la bebida de avena.
+    expect(crear('ciqual-18899').admite('MILILITROS')).toBe(true);
   });
 
   it('no admite mililitros en lo que no es un líquido', () => {

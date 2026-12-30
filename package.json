@@ -15,6 +15,7 @@
     "comprobar:estilo": "eslint . --max-warnings 0",
     "comprobar:tipos": "tsc --noEmit",
     "preparar:bedca": "node herramientas/preparar-tabla-bedca.ts",
+    "preparar:ciqual": "node herramientas/preparar-tabla-ciqual.ts",
     "pruebas": "vitest run",
     "comprobar": "npm run comprobar:formato && npm run comprobar:estilo && npm run comprobar:tipos && npm run pruebas",
     "pruebas:datos": "npx --yes firebase-tools@15.40.0 emulators:exec --only firestore --project demo-menu \"vitest run --config vitest.emulador.config.ts\"",

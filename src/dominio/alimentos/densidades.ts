@@ -1,9 +1,11 @@
 /**
- * Gramos aproximados de un mililitro de cada líquido de BEDCA, que da sus valores por 100 g.
+ * Gramos aproximados de un mililitro de cada líquido de las tablas, que dan sus valores por 100 g.
  *
  * Son valores habituales de cada tipo de líquido, no medidas de cada producto.
  */
-const CODIGOS_POR_DENSIDAD: readonly (readonly [number, string])[] = [
+type CodigosPorDensidad = readonly (readonly [number, string])[];
+
+const BEDCA: CodigosPorDensidad = [
   // Aceites.
   [0.92, '746 747 748 749 750 751 752 753 754 755 2541 2542 2543 2544 2545 2546'],
   // Destilados.
@@ -32,11 +34,26 @@ const CODIGOS_POR_DENSIDAD: readonly (readonly [number, string])[] = [
   [1.42, '2643'],
 ];
 
-const DENSIDADES: ReadonlyMap<string, number> = new Map(
-  CODIGOS_POR_DENSIDAD.flatMap(([densidad, codigos]) =>
-    codigos.split(' ').map((codigo) => [`bedca-${codigo}`, densidad] as const),
-  ),
-);
+const CIQUAL: CodigosPorDensidad = [
+  // Nata líquida.
+  [1, '19417'],
+  // Bebida de avena.
+  [1.03, '18899'],
+  // Salsa de pescado.
+  [1.2, '11194'],
+  // Sirope de arce.
+  [1.32, '31034'],
+];
+
+const conPrefijo = (prefijo: string, tabla: CodigosPorDensidad) =>
+  tabla.flatMap(([densidad, codigos]) =>
+    codigos.split(' ').map((codigo) => [`${prefijo}-${codigo}`, densidad] as const),
+  );
+
+const DENSIDADES: ReadonlyMap<string, number> = new Map([
+  ...conPrefijo('bedca', BEDCA),
+  ...conPrefijo('ciqual', CIQUAL),
+]);
 
 /** Devuelve `undefined` si el alimento no es un líquido de las tablas. */
 export function gramosPorMililitro(alimentoId: string): number | undefined {
