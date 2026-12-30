@@ -3,7 +3,7 @@ import type { ServicioMenu } from '../../aplicacion/servicio-menu';
 import type { CambioSeleccion, RespuestaConflicto } from '../../dominio/menu/cambios';
 import { AvisoDeshacer } from '../comun/aviso-deshacer';
 import { mensajeDeError } from '../comun/mensaje-de-error';
-import { Panel } from '../comun/panel';
+import { Pregunta } from '../comun/pregunta';
 import { TEXTOS } from '../comun/textos';
 
 /** Ejecuta un cambio en el menú. Con un texto, ofrece deshacerlo durante unos segundos. */
@@ -57,13 +57,13 @@ export function usarOperaciones(servicio: ServicioMenu) {
         />
       )}
       {enDuda && (
-        <Panel
+        <Pregunta
           titulo={semana.conflicto}
+          explicacion={semana.preguntaConflicto}
           alCerrar={() => {
             setEnDuda(undefined);
           }}
         >
-          <p>{semana.preguntaConflicto}</p>
           {(['DESHACER_IGUALMENTE', 'RESPETAR'] as const).map((respuesta) => (
             <button
               key={respuesta}
@@ -76,7 +76,7 @@ export function usarOperaciones(servicio: ServicioMenu) {
               {semana.respuestas[respuesta]}
             </button>
           ))}
-        </Panel>
+        </Pregunta>
       )}
     </>
   );

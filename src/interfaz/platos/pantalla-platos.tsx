@@ -68,26 +68,28 @@ export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
           {platos.nuevo}
         </button>
       </header>
-      <label className="buscador">
-        <Search aria-hidden />
-        <input
-          type="search"
-          value={texto}
-          placeholder={platos.buscar}
-          aria-label={platos.buscar}
-          onChange={(evento) => {
-            setTexto(evento.target.value);
-          }}
+      <div className="filtros">
+        <label className="buscador">
+          <Search aria-hidden />
+          <input
+            type="search"
+            value={texto}
+            placeholder={platos.buscar}
+            aria-label={platos.buscar}
+            onChange={(evento) => {
+              setTexto(evento.target.value);
+            }}
+          />
+        </label>
+        <Selector
+          etiqueta={platos.filtroCategoria}
+          valor={categoria}
+          opciones={CATEGORIAS_PLATO}
+          textos={TEXTOS.categorias}
+          vacio={platos.todas}
+          alCambiar={setCategoria}
         />
-      </label>
-      <Selector
-        etiqueta={platos.filtroCategoria}
-        valor={categoria}
-        opciones={CATEGORIAS_PLATO}
-        textos={TEXTOS.categorias}
-        vacio={platos.todas}
-        alCambiar={setCategoria}
-      />
+      </div>
       {problema !== undefined && <p role="alert">{mensajeDeError(problema)}</p>}
       {activos ? (
         <ListaPlatos
@@ -102,9 +104,9 @@ export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
       )}
       <Eliminados elementos={eliminados} alRecuperar={recuperar} />
       {abierto && (
-        // La copia es otro formulario: no hereda lo que se estuviera escribiendo.
+        // Cada plato y cada copia es otro formulario: no hereda lo que se estuviera escribiendo.
         <Panel
-          key={abierto.tipo}
+          key={abierto.tipo === 'NUEVO' ? abierto.tipo : `${abierto.tipo} ${abierto.plato.id}`}
           titulo={abierto.tipo === 'EXISTENTE' ? abierto.plato.nombre : platos.nuevo}
           alCerrar={cerrar}
         >

@@ -155,16 +155,18 @@ test('pregunta antes de perder un plato a medio escribir', async ({ page }) => {
   await page.getByRole('button', { name: 'Nuevo plato' }).click();
   const nuevo = page.getByRole('dialog', { name: 'Nuevo plato' });
   const pregunta = page.getByRole('dialog', { name: '¿Salir sin guardar?' });
+  const enlace = page.getByRole('link', { name: 'Alimentos' });
   // Sin nada escrito no pregunta.
   await page.keyboard.press('Escape');
   await expect(nuevo).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Nuevo plato' }).click();
   await nuevo.getByLabel('Nombre').fill('Lentejas');
+  const alLado = (page.viewportSize()?.width ?? 0) >= 1280;
   for (const salir of [
     () => page.keyboard.press('Escape'),
     () => nuevo.getByRole('button', { name: 'Cerrar' }).click(),
-    () => page.mouse.click(5, 5),
+    () => (alLado ? enlace.click() : page.mouse.click(5, 5)),
   ]) {
     await salir();
     await pregunta.getByRole('button', { name: 'Seguir escribiendo' }).click();
@@ -185,4 +187,25 @@ test('pregunta antes de perder un plato a medio escribir', async ({ page }) => {
   await page.keyboard.press('Escape');
   await pregunta.getByRole('button', { name: 'Salir sin guardar' }).click();
   await expect(nuevo).toHaveCount(0);
+});
+
+test('en el ordenador se cambia de plato con el panel abierto', async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 1280, 'Solo caben a la vez en pantallas anchas.');
+  const pregunta = page.getByRole('dialog', { name: '¿Salir sin guardar?' });
+  const yogur = page.getByRole('button', { name: /^Yogur con fruta/ });
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  await yogur.click();
+  const editar = page.getByRole('dialog', { name: 'Yogur con fruta' });
+  await expect(editar.getByLabel('Nombre')).toHaveValue('Yogur con fruta');
+
+  await editar.getByLabel('Nombre').fill('Yogur solo');
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  await pregunta.getByRole('button', { name: 'Seguir escribiendo' }).click();
+  await expect(editar.getByLabel('Nombre')).toHaveValue('Yogur solo');
+  // Al salir se abre lo que se había pulsado, sin nada de lo anterior.
+  await yogur.click();
+  await pregunta.getByRole('button', { name: 'Salir sin guardar' }).click();
+  await expect(editar.getByLabel('Nombre')).toHaveValue('Yogur con fruta');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

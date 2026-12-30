@@ -113,13 +113,17 @@ h2 {
   color: var(--acento);
 }
 
+.filtros {
+  display: grid;
+  gap: 1rem;
+}
+
 /* Marco y navegación */
 
 .pantalla {
   display: grid;
   align-content: start;
   gap: 1rem;
-  max-width: 48rem;
   padding: 1.25rem 1rem calc(var(--barra) + env(safe-area-inset-bottom) + 5rem);
 }
 
@@ -184,6 +188,31 @@ h2 {
 
   .pantalla {
     padding: 1.25rem 1.25rem 6rem;
+  }
+
+  .filtros {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .filtros .buscador {
+    flex: 1;
+  }
+
+  .filtros .selector {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .pantalla:has(> .tarjeta) {
+    grid-template-columns: repeat(auto-fill, minmax(max(min(24rem, 100%), 30%), 1fr));
+    align-items: start;
+  }
+
+  .pantalla:has(> .tarjeta) > h1 {
+    grid-column: 1 / -1;
   }
 }
 
@@ -295,6 +324,32 @@ h2 {
 
 .lista > li + li {
   border-top: 1px solid var(--borde);
+}
+
+@media (min-width: 50rem) {
+  /* Las listas se reparten en columnas, para aprovechar el ancho sin alargar cada fila. */
+  .pantalla > .lista,
+  .pantalla > details > .lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+    gap: 0.75rem;
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+
+  .pantalla > .lista > li,
+  .pantalla > details > .lista > li {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--borde);
+    border-radius: 0.75rem;
+    background: var(--superficie);
+  }
+
+  .pantalla > details > .lista > li {
+    display: flex;
+  }
 }
 
 .fila {
@@ -725,10 +780,6 @@ select {
 
 /* Semana */
 
-.pantalla:has(.dias) {
-  max-width: 100rem;
-}
-
 .semana-titulo,
 .acciones {
   display: flex;
@@ -929,6 +980,11 @@ select {
   font-weight: 400;
 }
 
+.dia-kcal .abierta {
+  outline: 3px solid var(--acento);
+  outline-offset: -2px;
+}
+
 .dia-kcal button:hover {
   text-decoration: underline;
 }
@@ -977,6 +1033,11 @@ select {
 @media (min-width: 62rem) {
   .dias {
     display: none;
+  }
+
+  /* Sin límite, los nombres se alargarían con la pantalla. */
+  .semana-controles {
+    max-width: 38rem;
   }
 
   .semana {

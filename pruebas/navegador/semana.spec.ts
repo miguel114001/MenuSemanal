@@ -293,3 +293,43 @@ test('en el ordenador se cambia de comida con el panel abierto', async ({ page, 
   await page.keyboard.press('Escape');
   await expect(panel(page)).toHaveCount(0);
 });
+
+test('la semana ocupa todo el ancho en una pantalla grande', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 950 });
+  const domingo = page.getByRole('region', { name: 'Domingo 10' });
+  const hastaDonde = async () => {
+    const caja = await domingo.boundingBox();
+    return caja ? caja.x + caja.width : 0;
+  };
+  await expect(domingo).toBeVisible();
+  expect(await hastaDonde()).toBeGreaterThan(1880);
+  // Con el panel abierto, llega justo hasta él.
+  await ponerYogur(page);
+  const abierto = await panel(page).boundingBox();
+  const hueco = (abierto?.x ?? 0) - (await hastaDonde());
+  expect(hueco).toBeGreaterThan(0);
+  expect(hueco).toBeLessThan(40);
+});
+
+test('en el ordenador el detalle del día no tapa la semana', async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 1280, 'Solo caben a la vez en pantallas anchas.');
+  await ponerYogur(page);
+  await martes(page).getByRole('button', { name: /^Ana:/ }).click();
+  const detalle = page.getByRole('dialog', { name: 'Calorías y macros del martes 5' });
+  await expect(detalle.getByRole('radio', { name: 'Ana' })).toBeChecked();
+  await martes(page)
+    .getByRole('button', { name: /^Luis:/ })
+    .click();
+  await expect(detalle.getByRole('radio', { name: 'Luis' })).toBeChecked();
+  await martes(page).getByRole('button', { name: 'Duplicar' }).click();
+  await expect(page.getByRole('dialog', { name: 'Duplicar comida del martes 5' })).toBeVisible();
+  await expect(panel(page)).toHaveCount(1);
+});
+
+test('al cambiar de semana se cierra la comida abierta', async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 1280, 'Solo caben a la vez en pantallas anchas.');
+  await ponerYogur(page);
+  await page.getByRole('button', { name: 'Semana siguiente' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('11 al 17 de enero de 2027');
+  await expect(panel(page)).toHaveCount(0);
+});

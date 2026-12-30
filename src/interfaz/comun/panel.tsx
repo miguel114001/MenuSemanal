@@ -1,18 +1,23 @@
 import { X } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { Pregunta } from './pregunta';
 import { ContextoSalida, type ControlSalida } from './sin-guardar';
 import { TEXTOS } from './textos';
+import { usarPanelAlLado } from './usar-ancho';
 
 interface Propiedades {
   readonly titulo: string;
-  /** Deja usar el resto de la pantalla mientras está abierto. */
-  readonly alLado?: boolean;
   readonly alCerrar: () => void;
   readonly children: ReactNode;
 }
 
-/** Se abre a la derecha en el ordenador y sube desde abajo en el móvil. */
-export function Panel({ titulo, alLado = false, alCerrar, children }: Propiedades) {
+/**
+ * Se abre a la derecha en el ordenador y sube desde abajo en el móvil. Si cabe junto a la pantalla,
+ * deja usarla mientras está abierto.
+ */
+export function Panel({ titulo, alCerrar, children }: Propiedades) {
+  const alLado = usarPanelAlLado();
   const dialogo = useRef<HTMLDialogElement>(null);
   const sinGuardar = useRef(false);
   const pulsadoFuera = useRef(false);
@@ -48,13 +53,35 @@ export function Panel({ titulo, alLado = false, alCerrar, children }: Propiedade
 
   // El navegador solo cierra con Escape lo que tapa la pantalla.
   const alPulsarEscape = useEffectEvent((evento: KeyboardEvent) => {
-    if (evento.key === 'Escape' && !document.querySelector('dialog:modal')) cerrar();
+    if (evento.key !== 'Escape' || evento.defaultPrevented) return;
+    if (document.querySelector('dialog:modal')) return;
+    // Con uno dentro de otro, solo se cierra el de arriba.
+    if (dialogo.current?.querySelector('dialog[open]')) return;
+    evento.preventDefault();
+    cerrar();
+  });
+  // Pulsar en la pantalla puede cambiar lo que hay en el panel, y se perdería lo escrito.
+  const alPulsarFuera = useEffectEvent((evento: MouseEvent) => {
+    const boton = evento.target instanceof Element && evento.target.closest('button, a');
+    if (!sinGuardar.current || !(boton instanceof HTMLElement) || boton.closest('dialog')) return;
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+    setPendiente({
+      accion: () => {
+        sinGuardar.current = false;
+        // Primero se cierra, para que lo que se abra después empiece de cero.
+        flushSync(alCerrar);
+        boton.click();
+      },
+    });
   });
   useEffect(() => {
     if (!alLado) return;
     document.addEventListener('keydown', alPulsarEscape);
+    document.addEventListener('click', alPulsarFuera, true);
     return () => {
       document.removeEventListener('keydown', alPulsarEscape);
+      document.removeEventListener('click', alPulsarFuera, true);
     };
   }, [alLado]);
 
@@ -102,41 +129,25 @@ export function Panel({ titulo, alLado = false, alCerrar, children }: Propiedade
   );
 }
 
-interface PropiedadesPregunta {
+interface PropiedadesSalir {
   readonly alSeguir: () => void;
   readonly alSalir: () => void;
 }
 
-function PreguntaSalir({ alSeguir, alSalir }: PropiedadesPregunta) {
-  const dialogo = useRef<HTMLDialogElement>(null);
-  const idTitulo = useId();
-  useEffect(() => {
-    const abierto = dialogo.current;
-    abierto?.showModal();
-    return () => {
-      abierto?.close();
-    };
-  }, []);
+function PreguntaSalir({ alSeguir, alSalir }: PropiedadesSalir) {
+  const { salirSinGuardar } = TEXTOS;
   return (
-    <dialog
-      ref={dialogo}
-      className="pregunta"
-      aria-labelledby={idTitulo}
-      onCancel={(evento) => {
-        evento.preventDefault();
-        alSeguir();
-      }}
+    <Pregunta
+      titulo={salirSinGuardar.titulo}
+      explicacion={salirSinGuardar.explicacion}
+      alCerrar={alSeguir}
     >
-      <h2 id={idTitulo}>{TEXTOS.salirSinGuardar.titulo}</h2>
-      <p>{TEXTOS.salirSinGuardar.explicacion}</p>
-      <div className="acciones">
-        <button type="button" className="boton" onClick={alSeguir}>
-          {TEXTOS.salirSinGuardar.seguir}
-        </button>
-        <button type="button" className="boton peligro" onClick={alSalir}>
-          {TEXTOS.salirSinGuardar.salir}
-        </button>
-      </div>
-    </dialog>
+      <button type="button" className="boton" onClick={alSeguir}>
+        {salirSinGuardar.seguir}
+      </button>
+      <button type="button" className="boton peligro" onClick={alSalir}>
+        {salirSinGuardar.salir}
+      </button>
+    </Pregunta>
   );
 }

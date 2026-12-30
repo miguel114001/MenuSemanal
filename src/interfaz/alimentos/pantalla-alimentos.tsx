@@ -81,7 +81,7 @@ export function PantallaAlimentos({ servicio }: { readonly servicio: ServicioAli
       )}
       {abierto && (
         <PanelAlimento
-          key={abierto.tipo === 'GUARDADO' ? abierto.id : abierto.tipo}
+          key={claveDe(abierto)}
           abierto={abierto}
           activos={activos ?? []}
           servicio={servicio}
@@ -104,6 +104,18 @@ export function PantallaAlimentos({ servicio }: { readonly servicio: ServicioAli
       )}
     </>
   );
+}
+
+/** Distinta para cada alimento, para que al abrir otro no quede nada del anterior. */
+function claveDe(abierto: Abierto): string {
+  switch (abierto.tipo) {
+    case 'GUARDADO':
+      return abierto.id;
+    case 'DE_TABLA':
+      return `${abierto.registro.origen}-${abierto.registro.codigo}`;
+    case 'NUEVO':
+      return `NUEVO ${abierto.nombre}`;
+  }
 }
 
 interface PropiedadesEncontrados {

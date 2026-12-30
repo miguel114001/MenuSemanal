@@ -85,7 +85,6 @@ export function PanelComida(propiedades: Propiedades) {
   return (
     <Panel
       titulo={`${conMayuscula(escribirDia(hueco.fecha))}, ${TEXTOS.comidas[hueco.tipo].toLowerCase()}`}
-      alLado={alLado}
       alCerrar={alCerrar}
     >
       {children}

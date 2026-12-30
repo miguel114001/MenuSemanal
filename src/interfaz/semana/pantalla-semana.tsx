@@ -40,7 +40,7 @@ type Abierto =
   | { readonly tipo: 'NUTRICION'; readonly fecha: Fecha; readonly personaId: string };
 
 export function PantallaSemana(propiedades: Propiedades) {
-  const { dia: elegido, alCambiarDia: setElegido } = propiedades;
+  const { dia: elegido, alCambiarDia } = propiedades;
   const { personas, servicio, servicioPlatos, servicioAlimentos } = propiedades;
   const [filtro, setFiltro] = useState(TODOS);
   const [abierto, setAbierto] = useState<Abierto>();
@@ -55,12 +55,16 @@ export function PantallaSemana(propiedades: Propiedades) {
   const problema = errorMenu ?? catalogo.error;
   const hoy = Fecha.hoy();
   const visibles = filtro === TODOS ? personas : personas.filter(({ id }) => id === filtro);
-  const abiertoDia =
-    abierto?.tipo === 'NUTRICION'
-      ? menu?.dias.find(({ fecha }) => fecha.esIgualA(abierto.fecha))
-      : undefined;
+  const fechaAbierta = abierto?.tipo === 'NUTRICION' ? abierto.fecha : abierto?.lugar.fecha;
+  /** Falta mientras llega otra semana. */
+  const abiertoDia = fechaAbierta && menu?.dias.find(({ fecha }) => fecha.esIgualA(fechaAbierta));
   const cerrar = () => {
     setAbierto(undefined);
+  };
+  const setElegido = (fecha: Fecha) => {
+    // Lo abierto es de la semana que se deja de ver.
+    if (fecha.lunesDeSuSemana().aTexto() !== idSemana) cerrar();
+    alCambiarDia(fecha);
   };
 
   return (
@@ -168,7 +172,7 @@ export function PantallaSemana(propiedades: Propiedades) {
               personas={personas}
               visibles={visibles}
               consulta={consulta}
-              abierta={abierto?.tipo === 'COMIDA' ? abierto.lugar : undefined}
+              abierto={abierto}
               alAbrir={setAbierto}
             />
           ))}
@@ -176,12 +180,12 @@ export function PantallaSemana(propiedades: Propiedades) {
       )}
       {menu && <p className="tenue leyenda">{semana.leyendaMacros}</p>}
       {abierto?.tipo !== 'COMIDA' && avisos}
-      {menu && abierto?.tipo === 'COMIDA' && (
+      {menu && abiertoDia && abierto?.tipo === 'COMIDA' && (
         <PanelComida
           key={`${abierto.lugar.fecha.aTexto()} ${abierto.lugar.tipo}`}
-          hueco={menu.hueco(abierto.lugar.fecha, abierto.lugar.tipo)}
+          hueco={abiertoDia.hueco(abierto.lugar.tipo)}
           usos={usos}
-          siguiente={menu.siguienteVacia(menu.hueco(abierto.lugar.fecha, abierto.lugar.tipo))}
+          siguiente={menu.siguienteVacia(abiertoDia.hueco(abierto.lugar.tipo))}
           alSeguir={({ fecha, tipo }) => {
             setElegido(fecha);
             setAbierto({ tipo: 'COMIDA', lugar: { fecha, tipo } });
@@ -204,6 +208,7 @@ export function PantallaSemana(propiedades: Propiedades) {
       )}
       {abierto?.tipo === 'DUPLICAR' && (
         <PanelDuplicar
+          key={`${abierto.lugar.fecha.aTexto()} ${abierto.lugar.tipo}`}
           origen={abierto.lugar}
           servicio={servicio}
           alDuplicar={(destinos) => {
@@ -220,7 +225,10 @@ export function PantallaSemana(propiedades: Propiedades) {
         <PanelNutricion
           dia={abiertoDia}
           personas={personas}
-          personaInicial={abierto.personaId}
+          personaId={abierto.personaId}
+          alCambiarPersona={(personaId) => {
+            setAbierto({ ...abierto, personaId });
+          }}
           consulta={consulta}
           alCerrar={cerrar}
         />
@@ -237,8 +245,8 @@ interface PropiedadesDia {
   /** Las del filtro. */
   readonly visibles: readonly Persona[];
   readonly consulta: Consulta;
-  /** La comida que se ve en el panel. */
-  readonly abierta: LugarComida | undefined;
+  /** Lo que se ve en el panel. */
+  readonly abierto: Abierto | undefined;
   readonly alAbrir: (abierto: Abierto) => void;
 }
 
@@ -249,7 +257,7 @@ function Dia({
   personas,
   visibles,
   consulta,
-  abierta,
+  abierto,
   alAbrir,
 }: PropiedadesDia) {
   const { semana } = TEXTOS;
@@ -264,7 +272,7 @@ function Dia({
           personas={personas}
           visibles={visibles}
           consulta={consulta}
-          abierta={abierta}
+          abierto={abierto}
           alAbrir={alAbrir}
         />
       ))}
@@ -275,11 +283,15 @@ function Dia({
             hueco.selecciones.some((seleccion) => seleccion.racionDe(id)),
           );
           const faltan = total && total.alimentosSinDatos.size + total.platosSinDatos.size > 0;
+          const esAbierto =
+            abierto?.tipo === 'NUTRICION' &&
+            abierto.personaId === id &&
+            abierto.fecha.esIgualA(dia.fecha);
           return (
             <button
               key={id}
               type="button"
-              className={tieneAlgo ? colorDe(personas, id) : 'sin-nada'}
+              className={`${tieneAlgo ? colorDe(personas, id) : 'sin-nada'}${esAbierto ? ' abierta' : ''}`}
               onClick={() => {
                 alAbrir({ tipo: 'NUTRICION', fecha: dia.fecha, personaId: id });
               }}
@@ -310,19 +322,23 @@ function Dia({
 
 interface PropiedadesHueco extends Pick<
   PropiedadesDia,
-  'personas' | 'visibles' | 'consulta' | 'abierta' | 'alAbrir'
+  'personas' | 'visibles' | 'consulta' | 'abierto' | 'alAbrir'
 > {
   readonly hueco: HuecoComida;
 }
 
-function Hueco({ hueco, personas, visibles, consulta, abierta, alAbrir }: PropiedadesHueco) {
+function Hueco({ hueco, personas, visibles, consulta, abierto, alAbrir }: PropiedadesHueco) {
   const { semana } = TEXTOS;
   const lugar = { fecha: hueco.fecha, tipo: hueco.tipo };
   const comida = TEXTOS.comidas[hueco.tipo];
   const suyas = hueco.selecciones.filter((seleccion) =>
     visibles.some(({ id }) => seleccion.racionDe(id)),
   );
-  const esAbierta = abierta?.tipo === hueco.tipo && abierta.fecha.esIgualA(hueco.fecha);
+  const esAbierta =
+    abierto !== undefined &&
+    abierto.tipo !== 'NUTRICION' &&
+    abierto.lugar.tipo === hueco.tipo &&
+    abierto.lugar.fecha.esIgualA(hueco.fecha);
   const abrir = () => {
     alAbrir({ tipo: 'COMIDA', lugar });
   };

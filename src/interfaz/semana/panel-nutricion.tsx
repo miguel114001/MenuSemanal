@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Fecha } from '../../dominio/comun/fecha';
 import type { Persona } from '../../dominio/hogar/hogar';
 import type { MenuDia } from '../../dominio/menu/menu-semanal';
@@ -14,14 +13,15 @@ import type { Consulta } from './usar-semana';
 interface Propiedades {
   readonly dia: MenuDia;
   readonly personas: readonly Persona[];
-  readonly personaInicial: string;
+  readonly personaId: string;
+  readonly alCambiarPersona: (personaId: string) => void;
   readonly consulta: Consulta;
   readonly alCerrar: () => void;
 }
 
 /** Las calorías y macros de un día, por comida, plato e ingrediente. */
-export function PanelNutricion({ dia, personas, personaInicial, consulta, alCerrar }: Propiedades) {
-  const [personaId, setPersonaId] = useState(personaInicial);
+export function PanelNutricion(propiedades: Propiedades) {
+  const { dia, personas, personaId, alCambiarPersona, consulta, alCerrar } = propiedades;
   const { semana } = TEXTOS;
   const total = consulta.calcular((calculadora) => calculadora.deDia(dia, personaId));
   const comidas = dia.huecos
@@ -37,7 +37,7 @@ export function PanelNutricion({ dia, personas, personaInicial, consulta, alCerr
         etiqueta={semana.persona}
         opciones={personas.map(({ id, nombre }) => ({ valor: id, texto: nombre }))}
         valor={personaId}
-        alCambiar={setPersonaId}
+        alCambiar={alCambiarPersona}
       />
       <strong className="total">{escribirKcal(total?.valores.kcal ?? null)}</strong>
       {comidas.length === 0 && <p>{semana.nadaEseDia}</p>}
