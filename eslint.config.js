@@ -39,13 +39,15 @@ export default defineConfig(
   globalIgnores(['node_modules', 'dist', 'coverage']),
   js.configs.recommended,
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['{src,herramientas}/**/*.{ts,tsx}'],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
     rules: { '@typescript-eslint/switch-exhaustiveness-check': 'error' },
   },
   limitarCapa('dominio', ['aplicacion', 'infraestructura', 'interfaz'], LIBRERIAS_EXTERNAS),
   limitarCapa('aplicacion', ['infraestructura', 'interfaz'], LIBRERIAS_EXTERNAS),
+  // Las pruebas de los servicios usan los repositorios en memoria.
+  { files: ['src/aplicacion/**/*.test.ts'], rules: { 'no-restricted-imports': 'off' } },
   limitarCapa('infraestructura', ['aplicacion', 'interfaz']),
   limitarCapa('interfaz', ['infraestructura']),
   prettier,

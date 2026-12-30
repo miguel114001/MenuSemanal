@@ -48,8 +48,12 @@ export class HuecoComida {
     this.lista = this.lista.map((otra) => (otra.id === seleccion.id ? seleccion : otra));
   }
 
+  modificar(seleccionId: string, cambio: (seleccion: Seleccion) => Seleccion): void {
+    this.actualizar(cambio(this.buscar(seleccionId)));
+  }
+
   sustituir(seleccionId: string, platoId: string): void {
-    this.actualizar(this.buscar(seleccionId).conPlato(platoId));
+    this.modificar(seleccionId, (seleccion) => seleccion.conPlato(platoId));
   }
 
   quitar(seleccionId: string): void {
