@@ -1,5 +1,9 @@
 import { FirebaseError } from 'firebase/app';
-import { SinConexionError, SinPermisoError } from '../../dominio/comun/errores';
+import {
+  SinConexionError,
+  SinPermisoError,
+  VentanaBloqueadaError,
+} from '../../dominio/comun/errores';
 
 /** Convierte los errores de Firebase en los del programa. */
 export function traducirError(error: unknown): Error {
@@ -9,6 +13,9 @@ export function traducirError(error: unknown): Error {
     }
     if (error.code === 'unavailable' || error.code === 'auth/network-request-failed') {
       return new SinConexionError('No hay conexión.');
+    }
+    if (error.code === 'auth/popup-blocked') {
+      return new VentanaBloqueadaError('El navegador ha bloqueado la ventana de Google.');
     }
   }
   return error instanceof Error ? error : new Error(String(error));

@@ -3,6 +3,7 @@ import {
   SinConexionError,
   SinPermisoError,
   TablaYaCargadaError,
+  VentanaBloqueadaError,
 } from '../../dominio/comun/errores';
 import { TEXTOS } from './textos';
 
@@ -11,5 +12,13 @@ export function mensajeDeError(error: unknown): string {
   if (error instanceof SinPermisoError) return TEXTOS.accionNoPermitida;
   if (error instanceof TablaYaCargadaError) return TEXTOS.tablaYaCargada;
   if (error instanceof DatosNoValidosError) return TEXTOS.datosNoValidos;
-  return TEXTOS.errorInesperado;
+  if (error instanceof VentanaBloqueadaError) return TEXTOS.ventanaBloqueada;
+  // El código permite averiguar la causa cuando falla en un móvil, donde no se ve la consola.
+  return TEXTOS.errorInesperado(codigoDe(error));
+}
+
+function codigoDe(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  if ('code' in error && typeof error.code === 'string') return error.code;
+  return error instanceof Error ? error.name : undefined;
 }
