@@ -2,13 +2,16 @@
 
 - **Los ingredientes son fijos.** Se eligen del catálogo y cada uno devuelve siempre las mismas
   macros. Un plato como «Arroz con leche» se forma con sus ingredientes.
-- **Platos ya hechos:** los que trae BEDCA no entran en el catálogo.
+- **Platos ya hechos:** los que trae BEDCA no entran en el catálogo. Los postres y preparados que se
+  suelen comprar hechos, como el flan o la sopa de sobre, sí se quedan.
 - **Crudo:** cuando BEDCA tiene un alimento en crudo y cocinado, solo queda el crudo, y se pesa en
   crudo. Los cocinados sin equivalente en crudo se conservan. Las listas están en
-  `herramientas/exclusiones-bedca.ts`.
+  `herramientas/seleccion-bedca.ts`.
 - **Valores:** los ingredientes de BEDCA y CIQUAL no se cambian desde el programa. Si hace falta,
   Miguel los cambia en la base de datos. Lo único que se puede indicar es cuánto pesa una unidad.
 - **Añadidos a mano:** se permiten para lo que no está en las tablas, marcados como «añadido por
   vosotros». No pueden llamarse igual que uno del catálogo, salvo que tengan marca.
+- **Habituales:** entre varios parecidos se muestran primero los más habituales, como el huevo de
+  gallina o la leche de vaca. La lista está en el mismo archivo.
 - **Búsqueda:** mira siempre en todo el catálogo y en lo añadido a mano, con los nombres más
   parecidos primero, y no distingue el singular del plural.

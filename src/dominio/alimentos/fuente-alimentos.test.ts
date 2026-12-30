@@ -32,6 +32,23 @@ describe('Búsqueda por nombre', () => {
     ]);
   });
 
+  it('pone la palabra entera antes que los nombres que solo empiezan igual', () => {
+    expect(nombres('sal', 'Salami', 'Sal de mar')).toEqual(['Sal de mar', 'Salami']);
+  });
+
+  it('pone los habituales antes que otros parecidos', () => {
+    const lista = [
+      { nombre: 'Huevo de pato' },
+      { nombre: 'Huevo de gallina fresco', habitual: true },
+      { nombre: 'Pasta con huevo', habitual: true },
+    ];
+    expect(filtrarPorNombre(lista, 'huevos').map(({ nombre }) => nombre)).toEqual([
+      'Huevo de gallina fresco',
+      'Huevo de pato',
+      'Pasta con huevo',
+    ]);
+  });
+
   it('no encuentra nada si no se escribe nada', () => {
     expect(nombres('  ', 'Arroz')).toEqual([]);
   });

@@ -25,8 +25,18 @@ import { obtenerExistente } from './obtener-existente';
 
 /** Uno que ya se ha usado o añadido, o uno de las tablas que todavía no. */
 export type IngredienteEncontrado =
-  | { readonly tipo: 'GUARDADO'; readonly nombre: string; readonly alimento: Alimento }
-  | { readonly tipo: 'DE_TABLA'; readonly nombre: string; readonly registro: RegistroFuente };
+  | {
+      readonly tipo: 'GUARDADO';
+      readonly nombre: string;
+      readonly habitual: boolean;
+      readonly alimento: Alimento;
+    }
+  | {
+      readonly tipo: 'DE_TABLA';
+      readonly nombre: string;
+      readonly habitual: boolean;
+      readonly registro: RegistroFuente;
+    };
 
 export interface AlimentoManual {
   readonly nombre: string;
@@ -63,16 +73,23 @@ export class ServicioAlimentos {
     ]);
     const guardados = todos.filter((alimento) => alimento.activo);
     const ids = new Set(guardados.map(({ id }) => id));
+    const habituales = new Set(catalogo.filter(({ habitual }) => habitual).map(idDeRegistro));
     return filtrarPorNombre<IngredienteEncontrado>(
       [
         ...guardados.map((alimento) => ({
           tipo: 'GUARDADO' as const,
           nombre: alimento.nombre,
+          habitual: habituales.has(alimento.id),
           alimento,
         })),
         ...catalogo
           .filter((registro) => !ids.has(idDeRegistro(registro)))
-          .map((registro) => ({ tipo: 'DE_TABLA' as const, nombre: registro.nombre, registro })),
+          .map((registro) => ({
+            tipo: 'DE_TABLA' as const,
+            nombre: registro.nombre,
+            habitual: registro.habitual ?? false,
+            registro,
+          })),
       ],
       texto,
     );

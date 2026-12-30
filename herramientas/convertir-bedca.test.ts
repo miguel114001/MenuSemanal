@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RegistroFuente } from '../src/dominio/alimentos/fuente-alimentos';
 import { convertirBedca, elegirIngredientes } from './convertir-bedca';
-import { COCINADO_A_CRUDO, PLATOS_HECHOS } from './exclusiones-bedca';
+import { COCINADO_A_CRUDO, HABITUALES, PLATOS_HECHOS } from './seleccion-bedca';
 
 const CABECERA =
   '\uFEFFf_id,f_ori_name,ENERC,ENERC_unit,PROT,PROT_unit,CHO,CHO_unit,FAT,FAT_unit\r\n';
@@ -48,6 +48,14 @@ describe('elegirIngredientes', () => {
 
   it('conserva el cocinado si no está el crudo', () => {
     expect(elegidos('2661')).toEqual(['2661']);
+  });
+
+  it('señala los habituales y no los quita', () => {
+    const [huevo, otro] = elegirIngredientes([registro('2127'), registro('764')]);
+    expect([huevo?.habitual, otro?.habitual]).toEqual([true, undefined]);
+    for (const codigo of HABITUALES) {
+      expect(COCINADO_A_CRUDO.has(codigo) || PLATOS_HECHOS.has(codigo)).toBe(false);
+    }
   });
 
   it('ningún equivalente en crudo se quita a su vez', () => {

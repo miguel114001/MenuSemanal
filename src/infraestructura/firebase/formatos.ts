@@ -95,7 +95,12 @@ const esquemaHogar = z.object({
 const esquemaFuente = z.object({
   origen: z.enum(['BEDCA', 'CIQUAL']),
   registros: z.array(
-    z.object({ codigo: z.string(), nombre: z.string(), valoresPor100: esquemaValores }),
+    z.object({
+      codigo: z.string(),
+      nombre: z.string(),
+      valoresPor100: esquemaValores,
+      habitual: z.boolean().optional(),
+    }),
   ),
 });
 

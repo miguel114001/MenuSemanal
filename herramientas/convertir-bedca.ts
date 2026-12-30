@@ -1,6 +1,6 @@
 import { parse } from 'csv-parse/sync';
 import type { RegistroFuente } from '../src/dominio/alimentos/fuente-alimentos';
-import { COCINADO_A_CRUDO, PLATOS_HECHOS } from './exclusiones-bedca';
+import { COCINADO_A_CRUDO, HABITUALES, PLATOS_HECHOS } from './seleccion-bedca';
 
 const KILOJULIOS_POR_KILOCALORIA = 4.184;
 
@@ -22,13 +22,20 @@ export function convertirBedca(csv: string): RegistroFuente[] {
   }));
 }
 
-/** Quita los platos ya hechos y los cocinados cuyo equivalente en crudo está en la tabla. */
+/**
+ * Quita los platos ya hechos y los cocinados cuyo equivalente en crudo está en la tabla, y señala
+ * los habituales.
+ */
 export function elegirIngredientes(registros: readonly RegistroFuente[]): RegistroFuente[] {
   const codigos = new Set(registros.map(({ codigo }) => codigo));
-  return registros.filter(({ codigo }) => {
-    const crudo = COCINADO_A_CRUDO.get(codigo);
-    return !PLATOS_HECHOS.has(codigo) && (crudo === undefined || !codigos.has(crudo));
-  });
+  return registros
+    .filter(({ codigo }) => {
+      const crudo = COCINADO_A_CRUDO.get(codigo);
+      return !PLATOS_HECHOS.has(codigo) && (crudo === undefined || !codigos.has(crudo));
+    })
+    .map((registro) =>
+      HABITUALES.has(registro.codigo) ? { ...registro, habitual: true } : registro,
+    );
 }
 
 function exigir(fila: Fila, columna: string): string {

@@ -1,5 +1,5 @@
 /**
- * Lo que BEDCA trae y no es un ingrediente del catálogo, por su código.
+ * Qué se toma de BEDCA para el catálogo, por su código.
  *
  * Miguel aprobó la lista de platos y la regla de los cocinados el 30 de diciembre de 2026.
  */
@@ -27,6 +27,24 @@ export const PLATOS_HECHOS: ReadonlySet<string> = new Set([
   '2483', // Crema catalana
   '681', // Café, con leche
   '1094', // Té, infusión, con leche
+  '887', // Puré, de patata, con leche
+]);
+
+/** Los que se muestran primero cuando hay varios parecidos. */
+export const HABITUALES: ReadonlySet<string> = new Set([
+  '2127', // Huevo de gallina fresco
+  '2493', // Leche de vaca, entera
+  '916', // Leche, semidesnatada, pasteurizada
+  '915', // Leche, desnatada, pasteurizada
+  '2160', // Pan blanco, de barra
+  '994', // Pollo, pechuga, con piel, crudo
+  '2543', // Aceite de oliva
+  '2544', // Aceite de oliva virgen extra
+  '2677', // Harina de trigo
+  '1117', // Pasta alimenticia, cruda
+  '1065', // Lenteja, seca, cruda
+  '1020', // Garbanzo, seco, crudo
+  '2273', // Jamón serrano
 ]);
 
 /** Cada alimento cocinado y su equivalente en crudo, que es el que se queda. */
