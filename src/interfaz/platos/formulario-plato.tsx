@@ -77,7 +77,21 @@ export function FormularioPlato(propiedades: Propiedades) {
     hidratos: escribirParaEditar(directos?.hidratos),
     grasas: escribirParaEditar(directos?.grasas),
   });
-  const { avisar, intentar, resultado } = usarIntento(alRecuperar);
+  const { avisar, intentar, resultado } = usarIntento(alRecuperar, [
+    nombre,
+    categoria,
+    minutos,
+    notas,
+    conReceta,
+    raciones,
+    valores,
+    lineas.map(({ alimento, cantidad, medida, pesoUnidad }) => [
+      alimento.id,
+      cantidad,
+      medida,
+      pesoUnidad,
+    ]),
+  ]);
   const idFormulario = useId();
   const { platos } = TEXTOS;
   const leida = leerReceta(lineas, raciones);

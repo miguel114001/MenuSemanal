@@ -26,7 +26,7 @@ export function PanelDuplicar({ origen, servicio, alDuplicar, alCerrar }: Propie
   const [mes, setMes] = useState(() => primerDia(origen.fecha));
   const [elegidas, setElegidas] = useState<readonly Fecha[]>([]);
   const [modos, setModos] = useState<Readonly<Record<string, ModoDuplicar>>>({});
-  const [mensaje, setMensaje] = useState<string>();
+  const [avisado, setAvisado] = useState(false);
   const { menus, error } = usarMenusDelMes(servicio, mes);
   const { semana } = TEXTOS;
 
@@ -35,6 +35,7 @@ export function PanelDuplicar({ origen, servicio, alDuplicar, alCerrar }: Propie
   const esOrigen = (fecha: Fecha) => fecha.esIgualA(origen.fecha) && tipo === origen.tipo;
   const destinos = elegidas.filter((fecha) => !esOrigen(fecha));
   const conPlatos = destinos.filter(ocupada);
+  const faltaModo = conPlatos.some((fecha) => !modos[fecha.aTexto()]);
 
   return (
     <Panel
@@ -94,14 +95,14 @@ export function PanelDuplicar({ origen, servicio, alDuplicar, alCerrar }: Propie
           </div>
         );
       })}
-      {mensaje && <p role="alert">{mensaje}</p>}
+      {avisado && faltaModo && <p role="alert">{semana.faltaModo}</p>}
       <button
         type="button"
         className="boton"
         disabled={destinos.length === 0}
         onClick={() => {
-          if (conPlatos.some((fecha) => !modos[fecha.aTexto()])) {
-            setMensaje(semana.faltaModo);
+          if (faltaModo) {
+            setAvisado(true);
             return;
           }
           alDuplicar(

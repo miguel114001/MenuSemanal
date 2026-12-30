@@ -33,7 +33,13 @@ export function FormularioAlimento({
     hidratos: escribirParaEditar(ficha?.valoresPor100.hidratos),
     grasas: escribirParaEditar(ficha?.valoresPor100.grasas),
   });
-  const { avisar, intentar, resultado } = usarIntento(alRecuperar);
+  const { avisar, intentar, resultado } = usarIntento(alRecuperar, [
+    nombre,
+    marca,
+    unidad,
+    peso,
+    valores,
+  ]);
   const { alimentos } = TEXTOS;
   const simbolo = unidad === 'GRAMOS' ? 'g' : 'ml';
 

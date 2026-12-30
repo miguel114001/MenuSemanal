@@ -27,12 +27,17 @@ test('planifica una comida con un plato y un ingrediente suelto', async ({ page 
   await panel(page).getByRole('button', { name: 'Añadir', exact: true }).click();
   await expect(panel(page).getByText('Escribe un número mayor que 0')).toBeVisible();
   await panel(page).getByLabel('Cantidad de Arroz').fill('100');
+  await expect(panel(page).getByText('Escribe un número mayor que 0')).toHaveCount(0);
   await panel(page).getByRole('button', { name: 'Añadir', exact: true }).click();
 
   // Cada persona tiene su cantidad.
   const arroz = panel(page).getByRole('listitem').filter({ hasText: 'Arroz' });
   await expect(arroz.getByLabel('Ana', { exact: true }).last()).toHaveValue('100');
+  await arroz.getByRole('textbox', { name: 'Luis' }).fill('0');
+  await arroz.getByRole('textbox', { name: 'Luis' }).press('Enter');
+  await expect(arroz.getByRole('alert')).toBeVisible();
   await arroz.getByRole('textbox', { name: 'Luis' }).fill('50');
+  await expect(arroz.getByRole('alert')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(martes(page).getByRole('button', { name: /^Ana: 461 kcal/ })).toBeVisible();
   await expect(martes(page).getByRole('button', { name: /^Luis: 268 kcal/ })).toBeVisible();
@@ -178,6 +183,7 @@ test('duplica en varios días, pregunta en el ocupado y lo deshace de una vez', 
   await duplicar.getByRole('button', { name: 'Duplicar en 2 días' }).click();
   await expect(duplicar.getByText('Elige qué hacer en cada día')).toBeVisible();
   await duplicar.getByText('Añadir', { exact: true }).click();
+  await expect(duplicar.getByText('Elige qué hacer en cada día')).toHaveCount(0);
   await duplicar.getByRole('button', { name: 'Duplicar en 2 días' }).click();
 
   const jueves = page.getByRole('region', { name: 'Jueves 7' });

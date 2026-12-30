@@ -262,6 +262,7 @@ function CantidadIngrediente({ linea, servicio, alCambiar, alAnadir }: Propiedad
       <LineasReceta
         lineas={[linea]}
         alCambiar={([nueva]) => {
+          setMensaje(undefined);
           alCambiar(nueva);
         }}
       />

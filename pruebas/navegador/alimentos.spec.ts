@@ -33,6 +33,7 @@ test('añade uno a mano, lo corrige, lo elimina y lo recupera', async ({ page })
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Escribe solo números')).toBeVisible();
   await page.getByLabel('Calorías').fill('450,5');
+  await expect(page.getByText('Escribe solo números')).toHaveCount(0);
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const fila = page.getByRole('button', { name: /^galletas/ });

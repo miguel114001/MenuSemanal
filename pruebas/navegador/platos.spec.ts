@@ -113,6 +113,7 @@ test('no deja repetir el nombre de un plato al crearlo ni al renombrarlo', async
   await panel.getByRole('button', { name: 'Guardar' }).click();
   await expect(aviso).toBeVisible();
   await panel.getByLabel('Nombre').fill('Sopa');
+  await expect(aviso).toHaveCount(0);
   await panel.getByRole('button', { name: 'Guardar' }).click();
   await expect(panel).toHaveCount(0);
 
@@ -130,6 +131,11 @@ test('repetir el nombre de un plato eliminado ofrece recuperarlo', async ({ page
   await page.getByRole('button', { name: 'Eliminar' }).click();
   await page.getByRole('button', { name: 'Nuevo plato' }).click();
   const panel = page.getByRole('dialog');
+  await panel.getByLabel('Nombre').fill('yogur con fruta');
+  await panel.getByRole('button', { name: 'Guardar' }).click();
+  // Al cambiar el nombre desaparece, y vuelve si se intenta otra vez.
+  await panel.getByLabel('Nombre').fill('yogur');
+  await expect(panel.getByRole('button', { name: 'Recuperar' })).toHaveCount(0);
   await panel.getByLabel('Nombre').fill('yogur con fruta');
   await panel.getByRole('button', { name: 'Guardar' }).click();
   await panel.getByRole('button', { name: 'Recuperar' }).click();

@@ -7,6 +7,8 @@ interface Propiedades {
   readonly ayuda?: string;
   readonly unidad?: string;
   readonly alGuardar: (valor: string) => void;
+  /** Con cada tecla, para quitar un aviso que ya se está corrigiendo. */
+  readonly alEscribir?: () => void;
 }
 
 /**
@@ -14,13 +16,16 @@ interface Propiedades {
  *
  * Quien lo usa le pone como `key` el valor, para que se actualice si lo cambia la otra persona.
  */
-export function CampoDiferido({ valor, alGuardar, ...resto }: Propiedades) {
+export function CampoDiferido({ valor, alGuardar, alEscribir, ...resto }: Propiedades) {
   const [texto, setTexto] = useState(valor);
   return (
     <Campo
       {...resto}
       valor={texto}
-      alCambiar={setTexto}
+      alCambiar={(nuevo) => {
+        setTexto(nuevo);
+        alEscribir?.();
+      }}
       alTerminar={() => {
         if (texto !== valor) alGuardar(texto);
       }}

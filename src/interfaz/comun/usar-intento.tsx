@@ -3,37 +3,52 @@ import { NombreRepetidoError } from '../../dominio/comun/errores';
 import { mensajeDeError } from './mensaje-de-error';
 import { TEXTOS } from './textos';
 
-/** Guarda algo, cuenta qué ha fallado y ofrece recuperar lo eliminado que tenga el mismo nombre. */
-export function usarIntento(alRecuperar: (id: string) => Promise<void>) {
-  const [mensaje, setMensaje] = useState<string>();
-  const [eliminadoId, setEliminadoId] = useState<string>();
+interface Aviso {
+  readonly texto: string;
+  /** El eliminado con el mismo nombre, si se puede recuperar. */
+  readonly eliminadoId?: string;
+  /** Lo que había escrito al intentarlo. */
+  readonly escrito: string;
+}
+
+/**
+ * Guarda algo, cuenta qué ha fallado y ofrece recuperar lo eliminado que tenga el mismo nombre.
+ *
+ * El aviso desaparece en cuanto se corrige algo, porque ya no habla de lo que hay `escrito`.
+ */
+export function usarIntento(alRecuperar: (id: string) => Promise<void>, datos: unknown) {
+  const [aviso, setAviso] = useState<Aviso>();
   const [ocupado, setOcupado] = useState(false);
 
+  const escrito = JSON.stringify(datos);
+  const vigente = aviso?.escrito === escrito ? aviso : undefined;
+
   const avisar = (texto: string) => {
-    setEliminadoId(undefined);
-    setMensaje(texto);
+    setAviso({ texto, escrito });
   };
 
   const intentar = (accion: () => Promise<void>) => {
     // Pulsar dos veces no debe guardar dos veces.
     if (ocupado) return;
-    setMensaje(undefined);
-    setEliminadoId(undefined);
+    setAviso(undefined);
     setOcupado(true);
     accion()
       .catch((error: unknown) => {
-        const recuperable = error instanceof NombreRepetidoError && error.sePuedeRecuperar;
-        setMensaje(recuperable ? TEXTOS.yaEliminado : mensajeDeError(error));
-        if (recuperable) setEliminadoId(error.existenteId);
+        if (error instanceof NombreRepetidoError && error.sePuedeRecuperar) {
+          setAviso({ texto: TEXTOS.yaEliminado, eliminadoId: error.existenteId, escrito });
+        } else {
+          avisar(mensajeDeError(error));
+        }
       })
       .finally(() => {
         setOcupado(false);
       });
   };
 
+  const eliminadoId = vigente?.eliminadoId;
   const resultado = (
     <>
-      {mensaje && <p role="alert">{mensaje}</p>}
+      {vigente && <p role="alert">{vigente.texto}</p>}
       {eliminadoId !== undefined && (
         <button
           type="button"

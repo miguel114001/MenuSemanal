@@ -245,6 +245,9 @@ function Puesto(propiedades: PropiedadesPuesto) {
               ayuda={escribirKcal(resultado?.valores.kcal ?? null)}
               unidad={unidadDe(contenido, alimentos)}
               valor={cantidad}
+              alEscribir={() => {
+                setError(undefined);
+              }}
               alGuardar={(texto) => {
                 const nueva = leerNumero(texto);
                 setError(nueva ? undefined : TEXTOS.numeroMayorQueCero);
