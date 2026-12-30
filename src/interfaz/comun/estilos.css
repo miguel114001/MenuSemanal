@@ -10,6 +10,10 @@
   --alerta: #8a4b00;
   --alerta-suave: #fbecd5;
   --peligro: #a4262c;
+  --persona1: #17458f;
+  --persona1-suave: #dbe7fb;
+  --persona2: #86194f;
+  --persona2-suave: #f7dfec;
   --barra: 4.25rem;
 
   color-scheme: light dark;
@@ -32,6 +36,10 @@
     --alerta: #f6c98a;
     --alerta-suave: #44321a;
     --peligro: #ff9c9c;
+    --persona1: #a9c8ff;
+    --persona1-suave: #1f3257;
+    --persona2: #ffb0d4;
+    --persona2-suave: #4d1c35;
   }
 }
 
@@ -590,6 +598,464 @@ select {
 
 .buscador-ingredientes > p {
   margin: 0;
+}
+
+/* Segmentos */
+
+.segmentos {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+  background: var(--superficie);
+}
+
+.segmentos label {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.segmentos label + label {
+  border-inline-start: 1px solid var(--borde);
+}
+
+.segmentos input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segmentos span {
+  display: grid;
+  place-content: center;
+  padding: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.segmentos input:checked + span {
+  color: var(--acento);
+  background: var(--acento-suave);
+  font-weight: 600;
+}
+
+.segmentos input:focus-visible + span {
+  outline: 3px solid var(--acento);
+  outline-offset: -3px;
+}
+
+/* Semana */
+
+.pantalla:has(.dias) {
+  max-width: 100rem;
+}
+
+.semana-titulo,
+.semana-ir,
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.semana-titulo {
+  flex-wrap: nowrap;
+}
+
+.semana-titulo h1 {
+  font-size: 1.3rem;
+}
+
+.semana-ir input {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+  background: var(--superficie);
+}
+
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+
+.dias button {
+  display: grid;
+  justify-items: center;
+  padding: 0.5rem 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+}
+
+.dias span {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.dias strong {
+  font-size: 1.15rem;
+}
+
+.dias [aria-current],
+.dias [aria-current] span {
+  color: var(--sobre-acento);
+  background: var(--acento);
+}
+
+.semana-comidas,
+.dia:not(.elegido) {
+  display: none;
+}
+
+.dia {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hueco {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  background: var(--superficie);
+}
+
+.hueco h3,
+.elegir h3,
+.formulario h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.hueco h3 {
+  padding: 0.6rem 0.9rem;
+}
+
+.hueco.vacia {
+  border-style: dashed;
+  background: none;
+}
+
+.hueco-abrir {
+  display: grid;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.9rem 0.9rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  text-align: start;
+}
+
+.hueco:not(.vacia) .hueco-abrir {
+  grid-column: 1 / -1;
+}
+
+.vacia .hueco-abrir {
+  place-content: center;
+  min-width: 44px;
+  padding: 0 0.9rem;
+  color: var(--acento);
+}
+
+.hueco-plato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+}
+
+.hueco-plato .tenue {
+  flex-basis: 100%;
+}
+
+.hueco-personas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.etiqueta.todos {
+  color: var(--texto);
+  background: var(--borde);
+}
+
+.etiqueta.persona1 {
+  color: var(--persona1);
+  background: var(--persona1-suave);
+}
+
+.etiqueta.persona2 {
+  color: var(--persona2);
+  background: var(--persona2-suave);
+}
+
+.dia-kcal {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.dia-kcal button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0.5rem;
+  min-height: 44px;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  font-weight: 600;
+}
+
+.dia-kcal button:hover {
+  background: var(--acento-suave);
+}
+
+.dia-kcal .persona1 {
+  color: var(--persona1);
+}
+
+.dia-kcal .persona2 {
+  color: var(--persona2);
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 0.6rem;
+  color: var(--acento);
+  background: none;
+  font-weight: 600;
+}
+
+.enlace[aria-pressed='true'] {
+  background: var(--acento-suave);
+}
+
+.enlace svg {
+  width: 1.1rem;
+}
+
+@media (min-width: 72rem) {
+  .dias {
+    display: none;
+  }
+
+  .semana {
+    display: grid;
+    grid-template-columns: 5rem repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(7, auto);
+    gap: 0.5rem;
+  }
+
+  .semana-comidas,
+  .dia,
+  .dia:not(.elegido) {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+
+  .semana-comidas span {
+    padding-top: 0.7rem;
+    color: var(--tenue);
+    font-size: 0.9rem;
+  }
+
+  .dia h2 {
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .dia .es-hoy {
+    color: var(--acento);
+    text-decoration: underline;
+    text-underline-offset: 0.3rem;
+  }
+
+  .hueco {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    min-height: 4rem;
+    font-size: 0.9rem;
+  }
+
+  .hueco h3,
+  .hueco-duplicar {
+    display: none;
+  }
+
+  .hueco .hueco-abrir {
+    align-content: start;
+    padding: 0.6rem;
+  }
+
+  .hueco.vacia .hueco-abrir {
+    align-content: center;
+  }
+
+  .hueco-abrir:hover {
+    background: var(--acento-suave);
+  }
+
+  .hueco-plato {
+    display: grid;
+    justify-content: start;
+    justify-items: start;
+  }
+
+  .dia-kcal {
+    align-content: start;
+    font-size: 0.875rem;
+  }
+}
+
+.puestos {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.puesto {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.puesto > p {
+  margin: 0;
+}
+
+.puesto-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cantidades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.elegir {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.elegir > * {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.elegir .fila svg {
+  flex: none;
+  color: var(--acento);
+}
+
+.calendario-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calendario-cabecera strong {
+  flex: 1;
+}
+
+.calendario-dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+  text-align: center;
+}
+
+.calendario-dias button {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: none;
+}
+
+.calendario-dias button:disabled {
+  border: 1px dashed var(--acento);
+  color: var(--acento);
+  cursor: default;
+}
+
+.calendario-dias [aria-pressed='true'] {
+  color: var(--sobre-acento);
+  background: var(--acento);
+}
+
+.calendario-dias .con-platos::after {
+  position: absolute;
+  bottom: 0.3rem;
+  left: calc(50% - 0.15rem);
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: currentcolor;
+  content: '';
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.total {
+  font-size: 1.6rem;
+}
+
+.nutricion th,
+.nutricion td {
+  padding-inline: 0.3rem;
+}
+
+.nutricion th:first-child {
+  padding-inline-start: 0;
+  overflow-wrap: anywhere;
+}
+
+.nutricion thead th {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.nutricion thead th + th {
+  text-align: end;
+}
+
+.nutricion tbody td {
+  font-weight: 400;
+}
+
+.nutricion td {
+  white-space: nowrap;
+}
+
+.nutricion tfoot th {
+  font-weight: 600;
 }
 
 /* Deshacer */

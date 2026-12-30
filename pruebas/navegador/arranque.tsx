@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ServicioAlimentos } from '../../src/aplicacion/servicio-alimentos';
 import { ServicioHogar } from '../../src/aplicacion/servicio-hogar';
+import { ServicioMenu } from '../../src/aplicacion/servicio-menu';
 import { ServicioPlatos } from '../../src/aplicacion/servicio-platos';
 import type { Alimento } from '../../src/dominio/alimentos/alimento';
 import type { FuenteAlimentos, RegistroFuente } from '../../src/dominio/alimentos/fuente-alimentos';
@@ -9,7 +10,10 @@ import { Fecha } from '../../src/dominio/comun/fecha';
 import { Hogar, Persona } from '../../src/dominio/hogar/hogar';
 import { Receta } from '../../src/dominio/platos/composicion';
 import type { Plato } from '../../src/dominio/platos/plato';
-import { CatalogoEnMemoria } from '../../src/infraestructura/memoria/repositorios-en-memoria';
+import {
+  CatalogoEnMemoria,
+  MenusEnMemoria,
+} from '../../src/infraestructura/memoria/repositorios-en-memoria';
 import { Aplicacion } from '../../src/interfaz/aplicacion';
 import '../../src/interfaz/comun/estilos.css';
 
@@ -55,6 +59,13 @@ await platos.crear(
   new Receta([{ alimentoId: yogur.id, cantidad: 125, medida: 'BASE' }], 1),
 );
 
+const menu = new ServicioMenu(
+  new MenusEnMemoria(),
+  repositorioPlatos,
+  repositorioAlimentos,
+  entorno,
+);
+
 const raiz = document.getElementById('raiz');
 if (!raiz) throw new Error('Falta el elemento «raiz».');
 createRoot(raiz).render(
@@ -76,6 +87,7 @@ createRoot(raiz).render(
       }
       alimentos={alimentos}
       platos={platos}
+      menu={menu}
       fuentes={[bedca]}
       cargadorTablas={{ cargar: () => Promise.resolve() }}
     />

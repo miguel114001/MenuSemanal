@@ -1,0 +1,130 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  // Un martes, para que haya días antes y después en la misma semana.
+  await page.clock.setFixedTime(new Date('2027-01-05T12:00:00'));
+  await page.goto('pruebas/navegador/');
+});
+
+const panel = (page: Page) => page.getByRole('dialog');
+const martes = (page: Page) => page.getByRole('region', { name: 'Martes 5' });
+
+async function ponerYogur(page: Page) {
+  await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
+  await panel(page)
+    .getByRole('button', { name: /^Yogur con fruta/ })
+    .click();
+  await expect(panel(page).getByLabel('Quitar Yogur con fruta')).toBeVisible();
+}
+
+test('planifica una comida con un plato y un ingrediente suelto', async ({ page }) => {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 al 10 de enero de 2027');
+  await ponerYogur(page);
+  await panel(page).getByRole('searchbox').fill('arroz');
+  await panel(page)
+    .getByRole('button', { name: /^Arroz 386/ })
+    .click();
+  await panel(page).getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(panel(page).getByText('Escribe un número mayor que 0')).toBeVisible();
+  await panel(page).getByLabel('Cantidad de Arroz').fill('100');
+  await panel(page).getByRole('button', { name: 'Añadir', exact: true }).click();
+
+  // Cada persona tiene su cantidad.
+  const arroz = panel(page).getByRole('listitem').filter({ hasText: 'Arroz' });
+  await expect(arroz.getByLabel('Ana', { exact: true }).last()).toHaveValue('100');
+  await arroz.getByRole('textbox', { name: 'Luis' }).fill('50');
+  await page.keyboard.press('Escape');
+  await expect(martes(page).getByRole('button', { name: /^Ana: 461 kcal/ })).toBeVisible();
+  await expect(martes(page).getByRole('button', { name: /^Luis: 268 kcal/ })).toBeVisible();
+
+  await martes(page)
+    .getByRole('button', { name: /^Luis:/ })
+    .click();
+  await expect(panel(page).getByRole('row', { name: /^Arroz 193/ })).toBeVisible();
+  await expect(panel(page).getByRole('row', { name: /^Total 268/ })).toBeVisible();
+  await expect(panel(page).getByText('Faltan datos de: Yogur de prueba.')).toBeVisible();
+});
+
+test('asigna a una persona, cambia por otro, quita y deshace', async ({ page }) => {
+  await ponerYogur(page);
+  await panel(page).getByText('Luis', { exact: true }).first().click();
+  await expect(panel(page).getByRole('textbox', { name: 'Ana' })).toHaveCount(0);
+  await panel(page).getByRole('button', { name: 'Añadir nota' }).click();
+  await panel(page).getByLabel('Nota').fill('sin azúcar');
+  await panel(page).getByLabel('Nota').press('Enter');
+  await panel(page).getByRole('button', { name: 'Cambiar Yogur con fruta por' }).click();
+  await panel(page).getByRole('searchbox').fill('arroz');
+  await panel(page)
+    .getByRole('button', { name: /^Arroz 386/ })
+    .click();
+  await panel(page).getByLabel('Cantidad de Arroz').fill('80');
+  await panel(page).getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'Luis' })).toHaveValue('80');
+  await expect(panel(page).getByLabel('Nota')).toHaveCount(0);
+
+  await panel(page).getByLabel('Quitar Arroz').click();
+  await expect(panel(page).getByLabel('Quitar Arroz')).toHaveCount(0);
+  await panel(page).getByRole('button', { name: 'Deshacer' }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'Luis' })).toHaveValue('80');
+});
+
+test('duplica en varios días, pregunta en el ocupado y lo deshace de una vez', async ({ page }) => {
+  await ponerYogur(page);
+  await panel(page).getByRole('button', { name: 'Duplicar' }).click();
+  const duplicar = page.getByRole('dialog', { name: 'Duplicar comida del martes 5' });
+  await expect(duplicar.getByRole('button', { name: /^martes 5 de enero/ })).toBeDisabled();
+  await duplicar.getByRole('button', { name: 'jueves 7 de enero' }).click();
+  await duplicar.getByRole('button', { name: 'Duplicar en 1 día' }).click();
+  await expect(duplicar).toHaveCount(0);
+
+  // El jueves ya tiene algo.
+  await martes(page)
+    .getByRole('button', { name: /^Yogur con fruta/ })
+    .click();
+  await panel(page).getByRole('button', { name: 'Duplicar' }).click();
+  await duplicar.getByRole('button', { name: 'jueves 7 de enero, ya planificado' }).click();
+  await duplicar.getByRole('button', { name: 'Mes siguiente' }).click();
+  await duplicar.getByRole('button', { name: 'lunes 1 de febrero' }).click();
+  await duplicar.getByRole('button', { name: 'Duplicar en 2 días' }).click();
+  await expect(duplicar.getByText('Elige qué hacer en cada día')).toBeVisible();
+  await duplicar.getByText('Añadir', { exact: true }).click();
+  await duplicar.getByRole('button', { name: 'Duplicar en 2 días' }).click();
+
+  const jueves = page.getByRole('region', { name: 'Jueves 7' });
+  const abrirJueves = async () => {
+    const dia = page.getByRole('button', { name: 'jueves 7', exact: true });
+    if (await dia.isVisible()) await dia.click();
+  };
+  await abrirJueves();
+  await expect(jueves.getByText('Yogur con fruta')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(jueves.getByText('Yogur con fruta')).toHaveCount(1);
+  await page.getByLabel('Ir a una fecha').fill('2027-02-01');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 al 7 de febrero de 2027');
+  await expect(page.getByText('Yogur con fruta')).toHaveCount(0);
+});
+
+test('filtra por persona, vacía la comida y no se desborda', async ({ page }) => {
+  await ponerYogur(page);
+  await panel(page).getByText('Luis', { exact: true }).first().click();
+  await page.keyboard.press('Escape');
+  await page.getByText('Ana', { exact: true }).click();
+  await expect(martes(page).getByText('Solo para la otra persona')).toBeVisible();
+  await expect(martes(page).getByRole('button', { name: /^Luis:/ })).toHaveCount(0);
+  await martes(page).getByText('Solo para la otra persona').click();
+  await panel(page).getByRole('button', { name: 'Vaciar' }).click();
+  await expect(panel(page).getByLabel('Quitar Yogur con fruta')).toHaveCount(0);
+  const desborde = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(desborde).toBe(0);
+});
+
+test('los nombres se cambian en «Más» y se ven en la semana', async ({ page }) => {
+  await page.getByRole('link', { name: 'Más' }).click();
+  await page.getByLabel('Nombre de luis@example.com').fill('Lucas');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Guardado.')).toBeVisible();
+  await page.getByRole('link', { name: 'Semana' }).click();
+  await expect(martes(page).getByRole('button', { name: /^Lucas: 0 kcal/ })).toBeVisible();
+});

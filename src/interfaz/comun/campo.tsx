@@ -12,6 +12,8 @@ interface Propiedades {
   /** El `id` de su formulario, si el campo está fuera de él. */
   readonly formulario?: string;
   readonly obligatorio?: boolean;
+  /** Al salir del campo o pulsar Intro. */
+  readonly alTerminar?: () => void;
 }
 
 export function Campo({
@@ -23,6 +25,7 @@ export function Campo({
   numerico = unidad !== undefined,
   formulario,
   obligatorio = false,
+  alTerminar,
 }: Propiedades) {
   const id = useId();
   return (
@@ -39,6 +42,10 @@ export function Campo({
           aria-describedby={ayuda ? `${id}-ayuda` : undefined}
           onChange={(evento) => {
             alCambiar(evento.target.value);
+          }}
+          onBlur={alTerminar}
+          onKeyDown={(evento) => {
+            if (alTerminar && evento.key === 'Enter') evento.currentTarget.blur();
           }}
         />
         {unidad && <span className="tenue">{unidad}</span>}

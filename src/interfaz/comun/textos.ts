@@ -1,3 +1,5 @@
+const escribirDias = (dias: number) => (dias === 1 ? '1 día' : `${String(dias)} días`);
+
 /** Todos los textos de pantalla, separados de la lógica. */
 export const TEXTOS = {
   nombre: 'Menú semanal',
@@ -76,6 +78,69 @@ export const TEXTOS = {
     OTRO: 'Otro',
   },
 
+  semana: {
+    titulo: 'Semana',
+    anterior: 'Semana anterior',
+    siguiente: 'Semana siguiente',
+    hoy: 'Hoy',
+    irA: 'Ir a una fecha',
+    dias: 'Días de la semana',
+    ver: 'Ver el menú de',
+    losDos: 'Los dos',
+    kcal: 'Kcal',
+    kcalDe: (nombre: string, kcal: string) => `${nombre}: ${kcal}`,
+    anadirA: (comida: string, dia: string) => `Añadir a ${comida} del ${dia}`,
+    nadaPara: 'Solo para la otra persona',
+
+    enEstaComida: 'En esta comida',
+    paraQuien: (nombre: string) => `Para quién es ${nombre}`,
+    raciones: 'raciones',
+    nota: 'Nota',
+    anadirNota: 'Añadir nota',
+    cambiar: 'Cambiar por otro',
+    cambiarPor: (nombre: string) => `Cambiar ${nombre} por`,
+    duplicar: 'Duplicar',
+    vaciar: 'Vaciar',
+    anadir: 'Añadir',
+    anadirAlgo: 'Añadir un plato o ingrediente',
+    buscar: 'Buscar un plato o ingrediente',
+    ingredientes: 'Ingredientes sueltos',
+    ayudaIngredientes: 'Para añadir un ingrediente suelto, escribe su nombre.',
+    sinPlatos: 'Aún no tenéis platos. Puedes crearlos en la pantalla Platos.',
+    ningunPlato: 'No hay ningún plato así.',
+    ningunIngrediente: 'No hay ninguno así. Puedes añadirlo a mano en la pantalla Alimentos.',
+    cantidadCadaUno: 'Cantidad para cada persona',
+
+    hasQuitado: (nombre: string) => `Has quitado «${nombre}»`,
+    hasCambiado: (nombre: string) => `Has cambiado «${nombre}»`,
+    hasVaciado: 'Has vaciado la comida',
+    hasDuplicado: (dias: number) => `Duplicada en ${escribirDias(dias)}`,
+    conflicto: 'La otra persona lo ha cambiado',
+    preguntaConflicto:
+      'Ha cambiado después algo de lo que quieres deshacer. ¿Lo deshaces de todos modos?',
+    respuestas: {
+      DESHACER_IGUALMENTE: 'Deshacer de todos modos',
+      RESPETAR: 'Respetar su cambio y deshacer el resto',
+    },
+
+    duplicarTitulo: (comida: string, dia: string) => `Duplicar ${comida} del ${dia}`,
+    duplicarComo: 'Ponerla como',
+    duplicarEn: (dias: number) =>
+      dias === 0 ? 'Elige algún día' : `Duplicar en ${escribirDias(dias)}`,
+    mesAnterior: 'Mes anterior',
+    mesSiguiente: 'Mes siguiente',
+    iniciales: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+    conPlatos: ', ya planificado',
+    yaTiene: (dia: string) => `${dia} ya tiene algo`,
+    modos: { AGREGAR: 'Añadir', REEMPLAZAR: 'Reemplazar', SALTAR: 'Saltar' },
+    faltaModo: 'Elige qué hacer en cada día que ya tiene algo.',
+
+    nutricionDe: (dia: string) => `Calorías y macros del ${dia}`,
+    persona: 'Persona',
+    columnas: ['Plato', 'Kcal', 'Prot.', 'Hidr.', 'Grasas'],
+    total: 'Total',
+  },
+
   platos: {
     titulo: 'Platos',
     nuevo: 'Nuevo plato',
@@ -116,6 +181,8 @@ export const TEXTOS = {
   mas: {
     titulo: 'Más',
     cuenta: 'Cuenta',
+    nombres: 'Vuestros nombres',
+    nombreDe: (correo: string) => `Nombre de ${correo}`,
     dentroComo: (nombre: string) => `Has entrado como ${nombre}.`,
   },
 

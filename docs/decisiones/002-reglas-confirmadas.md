@@ -22,3 +22,8 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
 - **Plato sin ingredientes:** muestra «faltan datos», no 0 kcal.
 - **Mismo alimento dos veces en una receta:** no se repite. La cantidad nueva sustituye a la anterior.
   Miguel lo deja así de momento, por lo que puede cambiar.
+- **Platos y comidas:** cualquier plato sirve para cualquier comida. No se guarda para cuáles es.
+- **Ingredientes sueltos:** en una comida se pueden poner ingredientes sin crear un plato, con una
+  cantidad para cada persona. Se duplican y se deshacen igual que los platos.
+- **Para quién es:** lo que se añade empieza siendo para los dos, con 1 ración o la misma cantidad.
+- **Nombres:** los escriben ellos en la pantalla «Más», porque el código es público.

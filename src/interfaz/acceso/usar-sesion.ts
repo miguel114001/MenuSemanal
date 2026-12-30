@@ -12,7 +12,7 @@ export type Sesion =
   | { readonly estado: 'DENTRO'; readonly hogar: Hogar; readonly persona: Persona };
 
 /** Sigue la cuenta con la que se ha entrado y comprueba si pertenece al hogar. */
-export function usarSesion(acceso: Acceso, hogares: ServicioHogar): Sesion {
+export function usarSesion(acceso: Acceso, hogares: ServicioHogar) {
   const [sesion, setSesion] = useState<Sesion>({ estado: 'CARGANDO' });
 
   useEffect(() => {
@@ -36,7 +36,11 @@ export function usarSesion(acceso: Acceso, hogares: ServicioHogar): Sesion {
     };
   }, [acceso, hogares]);
 
-  return sesion;
+  /** Vuelve a leer el hogar, por ejemplo después de cambiar un nombre. */
+  const recargar = async () => {
+    if (sesion.estado === 'DENTRO') setSesion(await abrirSesion(sesion.persona, hogares));
+  };
+  return { sesion, recargar };
 }
 
 async function abrirSesion({ correo }: Cuenta, hogares: ServicioHogar): Promise<Sesion> {

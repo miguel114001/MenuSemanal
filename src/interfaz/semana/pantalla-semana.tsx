@@ -1,0 +1,313 @@
+import { ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
+import type { LugarComida, ServicioMenu } from '../../aplicacion/servicio-menu';
+import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
+import { Fecha } from '../../dominio/comun/fecha';
+import type { Persona } from '../../dominio/hogar/hogar';
+import type { HuecoComida } from '../../dominio/menu/hueco-comida';
+import type { MenuDia } from '../../dominio/menu/menu-semanal';
+import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
+import { conMayuscula, escribirDia, escribirInicial, escribirSemana } from '../comun/fechas';
+import { mensajeDeError } from '../comun/mensaje-de-error';
+import { escribirKcal } from '../comun/numeros';
+import { Segmentos } from '../comun/segmentos';
+import { TEXTOS } from '../comun/textos';
+import { usarPlatos } from '../platos/usar-platos';
+import { PanelComida } from './panel-comida';
+import { PanelDuplicar } from './panel-duplicar';
+import { PanelNutricion } from './panel-nutricion';
+import { colorDe, ParaQuien } from './personas';
+import { usarOperaciones } from './usar-operaciones';
+import { usarConsulta, usarMenu, type Consulta } from './usar-semana';
+
+const DIAS_POR_SEMANA = 7;
+const TODOS = 'TODOS';
+
+interface Propiedades {
+  readonly personas: readonly Persona[];
+  readonly servicio: ServicioMenu;
+  readonly servicioPlatos: ServicioPlatos;
+  readonly servicioAlimentos: ServicioAlimentos;
+}
+
+type Abierto =
+  | { readonly tipo: 'COMIDA' | 'DUPLICAR'; readonly lugar: LugarComida }
+  | { readonly tipo: 'NUTRICION'; readonly fecha: Fecha; readonly personaId: string };
+
+export function PantallaSemana(propiedades: Propiedades) {
+  const { personas, servicio, servicioPlatos, servicioAlimentos } = propiedades;
+  const [elegido, setElegido] = useState(() => Fecha.hoy());
+  const [filtro, setFiltro] = useState(TODOS);
+  const [abierto, setAbierto] = useState<Abierto>();
+  const idSemana = elegido.lunesDeSuSemana().aTexto();
+  const lunes = useMemo(() => Fecha.desdeTexto(idSemana), [idSemana]);
+  const { menu, error: errorMenu } = usarMenu(servicio, lunes);
+  const catalogo = usarPlatos(servicioPlatos, servicioAlimentos);
+  const consulta = usarConsulta(catalogo.todos, catalogo.alimentos);
+  const { operar, avisos } = usarOperaciones(servicio);
+  const { semana } = TEXTOS;
+  const problema = errorMenu ?? catalogo.error;
+  const hoy = Fecha.hoy();
+  const visibles = filtro === TODOS ? personas : personas.filter(({ id }) => id === filtro);
+  const abiertoDia =
+    abierto?.tipo === 'NUTRICION'
+      ? menu?.dias.find(({ fecha }) => fecha.esIgualA(abierto.fecha))
+      : undefined;
+  const cerrar = () => {
+    setAbierto(undefined);
+  };
+
+  return (
+    <>
+      <header className="cabecera">
+        <div className="semana-titulo">
+          <button
+            type="button"
+            className="boton-icono"
+            aria-label={semana.anterior}
+            onClick={() => {
+              setElegido(elegido.sumarDias(-DIAS_POR_SEMANA));
+            }}
+          >
+            <ChevronLeft aria-hidden />
+          </button>
+          <h1>{escribirSemana(lunes)}</h1>
+          <button
+            type="button"
+            className="boton-icono"
+            aria-label={semana.siguiente}
+            onClick={() => {
+              setElegido(elegido.sumarDias(DIAS_POR_SEMANA));
+            }}
+          >
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
+        <div className="semana-ir">
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={() => {
+              setElegido(hoy);
+            }}
+          >
+            {semana.hoy}
+          </button>
+          <input
+            type="date"
+            aria-label={semana.irA}
+            value={elegido.aTexto()}
+            onChange={(evento) => {
+              // Vacío mientras se borra o se escribe a medias.
+              if (evento.target.value) setElegido(Fecha.desdeTexto(evento.target.value));
+            }}
+          />
+        </div>
+      </header>
+      <Segmentos
+        etiqueta={semana.ver}
+        opciones={[
+          { valor: TODOS, texto: semana.losDos },
+          ...personas.map(({ id, nombre }) => ({ valor: id, texto: nombre })),
+        ]}
+        valor={filtro}
+        alCambiar={setFiltro}
+      />
+      <nav className="dias" aria-label={semana.dias}>
+        {Array.from({ length: DIAS_POR_SEMANA }, (_, indice) => lunes.sumarDias(indice)).map(
+          (fecha) => (
+            <button
+              key={fecha.aTexto()}
+              type="button"
+              aria-label={escribirDia(fecha)}
+              aria-current={fecha.esIgualA(elegido) ? 'date' : undefined}
+              onClick={() => {
+                setElegido(fecha);
+              }}
+            >
+              <span>{escribirInicial(fecha)}</span>
+              <strong>{fecha.dia}</strong>
+            </button>
+          ),
+        )}
+      </nav>
+      {problema !== undefined && <p role="alert">{mensajeDeError(problema)}</p>}
+      {!menu && problema === undefined && <p>{TEXTOS.cargando}</p>}
+      {menu && (
+        <div className="semana">
+          <div className="semana-comidas" aria-hidden>
+            <span />
+            {TIPOS_COMIDA.map((tipo) => (
+              <span key={tipo}>{TEXTOS.comidas[tipo]}</span>
+            ))}
+            <span>{semana.kcal}</span>
+          </div>
+          {menu.dias.map((dia) => (
+            <Dia
+              key={dia.fecha.aTexto()}
+              dia={dia}
+              elegido={dia.fecha.esIgualA(elegido)}
+              esHoy={dia.fecha.esIgualA(hoy)}
+              personas={personas}
+              visibles={visibles}
+              consulta={consulta}
+              alAbrir={setAbierto}
+            />
+          ))}
+        </div>
+      )}
+      {abierto?.tipo !== 'COMIDA' && avisos}
+      {menu && abierto?.tipo === 'COMIDA' && (
+        <PanelComida
+          hueco={menu.hueco(abierto.lugar.fecha, abierto.lugar.tipo)}
+          personas={personas}
+          platos={catalogo.activos ?? []}
+          alimentos={catalogo.alimentos}
+          consulta={consulta}
+          servicio={servicio}
+          servicioAlimentos={servicioAlimentos}
+          operar={operar}
+          alDuplicar={() => {
+            setAbierto({ tipo: 'DUPLICAR', lugar: abierto.lugar });
+          }}
+          alCerrar={cerrar}
+        >
+          {avisos}
+        </PanelComida>
+      )}
+      {abierto?.tipo === 'DUPLICAR' && (
+        <PanelDuplicar
+          origen={abierto.lugar}
+          servicio={servicio}
+          alDuplicar={(destinos) => {
+            cerrar();
+            operar(
+              () => servicio.duplicarComida(abierto.lugar, destinos),
+              semana.hasDuplicado(destinos.filter(({ modo }) => modo !== 'SALTAR').length),
+            );
+          }}
+          alCerrar={cerrar}
+        />
+      )}
+      {abiertoDia && abierto?.tipo === 'NUTRICION' && (
+        <PanelNutricion
+          dia={abiertoDia}
+          personas={personas}
+          personaInicial={abierto.personaId}
+          consulta={consulta}
+          alCerrar={cerrar}
+        />
+      )}
+    </>
+  );
+}
+
+interface PropiedadesDia {
+  readonly dia: MenuDia;
+  readonly elegido: boolean;
+  readonly esHoy: boolean;
+  readonly personas: readonly Persona[];
+  /** Las del filtro. */
+  readonly visibles: readonly Persona[];
+  readonly consulta: Consulta;
+  readonly alAbrir: (abierto: Abierto) => void;
+}
+
+function Dia({ dia, elegido, esHoy, personas, visibles, consulta, alAbrir }: PropiedadesDia) {
+  const { semana } = TEXTOS;
+  const titulo = conMayuscula(escribirDia(dia.fecha));
+  return (
+    <section className={`dia${elegido ? ' elegido' : ''}`} aria-label={titulo}>
+      <h2 className={esHoy ? 'es-hoy' : undefined}>{titulo}</h2>
+      {dia.huecos.map((hueco) => (
+        <Hueco
+          key={hueco.tipo}
+          hueco={hueco}
+          personas={personas}
+          visibles={visibles}
+          consulta={consulta}
+          alAbrir={alAbrir}
+        />
+      ))}
+      <div className="dia-kcal">
+        {visibles.map(({ id, nombre }) => {
+          const total = consulta.calcular((calculadora) => calculadora.deDia(dia, id));
+          const faltan = total && total.alimentosSinDatos.size + total.platosSinDatos.size > 0;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={colorDe(personas, id)}
+              onClick={() => {
+                alAbrir({ tipo: 'NUTRICION', fecha: dia.fecha, personaId: id });
+              }}
+            >
+              {semana.kcalDe(nombre, escribirKcal(total?.valores.kcal ?? null))}
+              {faltan && <span className="etiqueta alerta">{TEXTOS.faltanDatos}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+interface PropiedadesHueco extends Pick<
+  PropiedadesDia,
+  'personas' | 'visibles' | 'consulta' | 'alAbrir'
+> {
+  readonly hueco: HuecoComida;
+}
+
+function Hueco({ hueco, personas, visibles, consulta, alAbrir }: PropiedadesHueco) {
+  const { semana } = TEXTOS;
+  const lugar = { fecha: hueco.fecha, tipo: hueco.tipo };
+  const comida = TEXTOS.comidas[hueco.tipo];
+  const suyas = hueco.selecciones.filter((seleccion) =>
+    visibles.some(({ id }) => seleccion.racionDe(id)),
+  );
+  const abrir = () => {
+    alAbrir({ tipo: 'COMIDA', lugar });
+  };
+  return (
+    <div className={`hueco${hueco.estaVacia() ? ' vacia' : ''}`}>
+      <h3>{comida}</h3>
+      {hueco.estaVacia() ? (
+        <button
+          type="button"
+          className="hueco-abrir"
+          aria-label={semana.anadirA(comida.toLowerCase(), escribirDia(hueco.fecha))}
+          onClick={abrir}
+        >
+          <Plus aria-hidden />
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="enlace hueco-duplicar"
+            onClick={() => {
+              alAbrir({ tipo: 'DUPLICAR', lugar });
+            }}
+          >
+            <Copy aria-hidden />
+            {semana.duplicar}
+          </button>
+          <button type="button" className="hueco-abrir" onClick={abrir}>
+            {suyas.map((seleccion) => (
+              <span key={seleccion.id} className="hueco-plato">
+                <span className="fila-nombre">{consulta.nombreDe(seleccion.contenido)}</span>
+                <span className="hueco-personas">
+                  <ParaQuien seleccion={seleccion} personas={personas} />
+                </span>
+                {seleccion.nota && <span className="tenue">{seleccion.nota}</span>}
+              </span>
+            ))}
+            {suyas.length === 0 && <span className="tenue">{semana.nadaPara}</span>}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

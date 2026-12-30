@@ -19,6 +19,8 @@ interface Platos {
   /** `undefined` mientras se cargan. */
   readonly activos: readonly PlatoCalculado[] | undefined;
   readonly eliminados: readonly Plato[];
+  /** También los eliminados, que siguen en el menú donde estaban. */
+  readonly todos: readonly Plato[];
   readonly alimentos: readonly Alimento[];
   readonly error: unknown;
 }
@@ -37,7 +39,7 @@ export function usarPlatos(
 
   return useMemo(() => {
     if (!platos || !alimentos) {
-      return { activos: undefined, eliminados: [], alimentos: alimentos ?? [], error };
+      return { activos: undefined, eliminados: [], todos: [], alimentos: alimentos ?? [], error };
     }
     const ordenados = platos.toSorted((uno, otro) => uno.nombre.localeCompare(otro.nombre, 'es'));
     return {
@@ -45,6 +47,7 @@ export function usarPlatos(
         .filter(({ activo }) => activo)
         .map((plato) => ({ plato, racion: calcularRacion(plato, alimentos) })),
       eliminados: ordenados.filter(({ activo }) => !activo),
+      todos: ordenados,
       alimentos,
       error,
     };

@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import type { ServicioAlimentos } from '../aplicacion/servicio-alimentos';
 import type { ServicioHogar } from '../aplicacion/servicio-hogar';
+import type { ServicioMenu } from '../aplicacion/servicio-menu';
 import type { ServicioPlatos } from '../aplicacion/servicio-platos';
 import type { Acceso } from '../dominio/acceso/acceso';
 import type { CargadorTablas, FuenteAlimentos } from '../dominio/alimentos/fuente-alimentos';
@@ -13,12 +14,14 @@ import { Navegacion } from './navegacion/navegacion';
 import type { IdPantalla } from './navegacion/pantallas';
 import { usarPantalla } from './navegacion/usar-pantalla';
 import { PantallaPlatos } from './platos/pantalla-platos';
+import { PantallaSemana } from './semana/pantalla-semana';
 
 export interface Piezas {
   readonly acceso: Acceso;
   readonly hogares: ServicioHogar;
   readonly alimentos: ServicioAlimentos;
   readonly platos: ServicioPlatos;
+  readonly menu: ServicioMenu;
   readonly fuentes: readonly FuenteAlimentos[];
   readonly cargadorTablas: CargadorTablas;
 }
@@ -28,10 +31,11 @@ export function Aplicacion({
   hogares,
   alimentos,
   platos,
+  menu,
   fuentes,
   cargadorTablas,
 }: Piezas) {
-  const sesion = usarSesion(acceso, hogares);
+  const { sesion, recargar } = usarSesion(acceso, hogares);
   const pantalla = usarPantalla();
   const [error, setError] = useState<string>();
 
@@ -47,11 +51,24 @@ export function Aplicacion({
 
   if (sesion.estado === 'DENTRO') {
     const pantallas: Readonly<Record<IdPantalla, () => ReactElement>> = {
+      semana: () => (
+        <PantallaSemana
+          personas={sesion.hogar.personas}
+          servicio={menu}
+          servicioPlatos={platos}
+          servicioAlimentos={alimentos}
+        />
+      ),
       platos: () => <PantallaPlatos servicio={platos} servicioAlimentos={alimentos} />,
       alimentos: () => <PantallaAlimentos servicio={alimentos} />,
       mas: () => (
         <PantallaMas
           nombre={sesion.persona.nombre}
+          personas={sesion.hogar.personas}
+          alGuardarNombres={async (nombres) => {
+            for (const [id, nombre] of nombres) await hogares.cambiarNombre(id, nombre);
+            await recargar();
+          }}
           fuentes={fuentes}
           cargadorTablas={cargadorTablas}
           alSalir={salir}

@@ -94,7 +94,7 @@ function medidasDe(alimento: Alimento): readonly Medida[] {
   return MEDIDAS.filter((medida) => medida === 'UNIDADES' || alimento.admite(medida));
 }
 
-function textoDeMedida(medida: Medida, unidad: Alimento['unidad']): string {
+export function textoDeMedida(medida: Medida, unidad: Alimento['unidad']): string {
   if (medida === 'UNIDADES') return TEXTOS.platos.unidades;
   return medida === 'MILILITROS' || unidad === 'MILILITROS' ? 'ml' : 'g';
 }
