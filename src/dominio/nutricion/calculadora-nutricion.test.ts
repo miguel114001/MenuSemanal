@@ -69,6 +69,21 @@ describe('CalculadoraNutricion', () => {
     expect([...calculadora.deComida(merienda, 'ana').alimentosSinDatos]).toEqual(['manzana']);
   });
 
+  it('desglosa un plato en lo que come la persona de cada ingrediente', () => {
+    const calculadora = new CalculadoraNutricion(
+      [crearPlato('paella', recetaDeArroz), crearPlato('pizza', new ValoresDirectos(valores(800)))],
+      [crearAlimento('arroz', valores(350))],
+    );
+    const paella = Seleccion.para('s1', unPlato('paella'), ['ana'], 1.5);
+    const [arroz, ...resto] = calculadora.desglosar(paella, 'ana', martes);
+    expect(arroz).toMatchObject({ cantidad: 120, medida: 'BASE' });
+    expect(arroz?.resultado.valores.kcal).toBeCloseTo(420);
+    expect(resto).toEqual([]);
+    expect(calculadora.desglosar(paella, 'luis', martes)).toEqual([]);
+    const pizza = Seleccion.para('s2', unPlato('pizza'), ['ana']);
+    expect(calculadora.desglosar(pizza, 'ana', martes)).toEqual([]);
+  });
+
   it('calcula el día, la semana y la media de los días en que la persona tiene platos', () => {
     const calculadora = new CalculadoraNutricion(
       [crearPlato('pizza', new ValoresDirectos(valores(800)))],

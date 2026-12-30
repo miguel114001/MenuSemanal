@@ -101,7 +101,11 @@ export const TEXTOS = {
     dias: 'Días de la semana',
     ver: 'Ver el menú de',
     losDos: 'Los dos',
-    kcal: 'Kcal',
+    totalDelDia: 'Total del día',
+    macrosCortos: (proteinas: string, hidratos: string, grasas: string) =>
+      `P\u00A0${proteinas} · H\u00A0${hidratos} · G\u00A0${grasas}`,
+    leyendaMacros:
+      'P: proteínas, H: hidratos y G: grasas, en gramos. Pulsa un total para ver el detalle.',
     kcalDe: (nombre: string, kcal: string) => `${nombre}: ${kcal}`,
     anadirA: (comida: string, dia: string) => `Añadir a ${comida} del ${dia}`,
     nadaPara: 'Solo para la otra persona',
@@ -158,8 +162,10 @@ export const TEXTOS = {
 
     nutricionDe: (dia: string) => `Calorías y macros del ${dia}`,
     persona: 'Persona',
-    columnas: ['Plato', 'Kcal', 'Prot.', 'Hidr.', 'Grasas'],
+    columnas: ['Comida', 'Kcal', 'Prot.', 'Hidr.', 'Grasas'],
     total: 'Total',
+    reparto: 'El porcentaje es el reparto de las calorías entre los tres.',
+    nadaEseDia: 'No tiene nada planificado este día.',
   },
 
   platos: {

@@ -1,3 +1,5 @@
+import type { Medida, Unidad } from '../../dominio/alimentos/alimento';
+
 const ENTERO = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 const DECIMAL = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
@@ -8,6 +10,16 @@ export function escribirKcal(valor: number | null): string {
 
 export function escribirGramos(valor: number | null): string {
   return valor === null ? '—' : `${DECIMAL.format(valor)}\u00A0g`;
+}
+
+/** Sin unidad ni decimales, para donde hay poco sitio. */
+export function escribirEntero(valor: number | null): string {
+  return valor === null ? '—' : ENTERO.format(valor);
+}
+
+export function escribirCantidad(cantidad: number, medida: Medida, unidad: Unidad): string {
+  const simbolos = { UNIDADES: 'ud.', MILILITROS: 'ml', BASE: unidad === 'GRAMOS' ? 'g' : 'ml' };
+  return `${DECIMAL.format(cantidad)}\u00A0${simbolos[medida]}`;
 }
 
 /** Para volver a editar un número sin perder decimales. */

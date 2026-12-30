@@ -14,6 +14,9 @@
   --persona1-suave: #dbe7fb;
   --persona2: #86194f;
   --persona2-suave: #f7dfec;
+  --proteinas: #1f6b50;
+  --hidratos: #b7791f;
+  --grasas: #7a4fb5;
   --barra: 4.25rem;
 
   color-scheme: light dark;
@@ -40,6 +43,9 @@
     --persona1-suave: #1f3257;
     --persona2: #ffb0d4;
     --persona2-suave: #4d1c35;
+    --proteinas: #82d8b5;
+    --hidratos: #f0bd6a;
+    --grasas: #c3a3f2;
   }
 }
 
@@ -847,25 +853,36 @@ select {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem 0.5rem;
+  gap: 0.1rem 0.5rem;
   min-height: 44px;
-  padding: 0 0.3rem;
+  padding: 0.4rem 0.3rem;
   border: 0;
   border-radius: 0.6rem;
-  background: none;
   font-weight: 600;
 }
 
 .dia-kcal button:hover {
-  background: var(--acento-suave);
+  text-decoration: underline;
+}
+
+.dia-kcal .macros {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.leyenda {
+  text-align: center;
 }
 
 .dia-kcal .persona1 {
   color: var(--persona1);
+  background: var(--persona1-suave);
 }
 
 .dia-kcal .persona2 {
   color: var(--persona2);
+  background: var(--persona2-suave);
 }
 
 .enlace {
@@ -1114,6 +1131,63 @@ select {
 
 .nutricion tfoot th {
   font-weight: 600;
+}
+
+.nutricion .de-comida th,
+.nutricion .de-comida td {
+  background: var(--fondo);
+  font-weight: 600;
+}
+
+.nutricion .de-ingrediente {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.nutricion .de-ingrediente th {
+  padding-inline-start: 0.9rem;
+}
+
+.reparto {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.reparto > div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 8rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.reparto dd {
+  margin: 0;
+  text-align: end;
+}
+
+.reparto .barra {
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  background: var(--fondo);
+}
+
+.reparto .barra span {
+  display: block;
+  height: 100%;
+}
+
+.reparto .proteinas {
+  background: var(--proteinas);
+}
+
+.reparto .hidratos {
+  background: var(--hidratos);
+}
+
+.reparto .grasas {
+  background: var(--grasas);
 }
 
 /* Deshacer */

@@ -10,7 +10,7 @@ import type { MenuDia } from '../../dominio/menu/menu-semanal';
 import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
 import { conMayuscula, escribirDia, escribirInicial, escribirSemana } from '../comun/fechas';
 import { mensajeDeError } from '../comun/mensaje-de-error';
-import { escribirKcal } from '../comun/numeros';
+import { escribirEntero, escribirKcal } from '../comun/numeros';
 import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
 import { usarPlatos } from '../platos/usar-platos';
@@ -141,7 +141,7 @@ export function PantallaSemana(propiedades: Propiedades) {
             {TIPOS_COMIDA.map((tipo) => (
               <span key={tipo}>{TEXTOS.comidas[tipo]}</span>
             ))}
-            <span>{semana.kcal}</span>
+            <span>{semana.totalDelDia}</span>
           </div>
           {menu.dias.map((dia) => (
             <Dia
@@ -157,6 +157,7 @@ export function PantallaSemana(propiedades: Propiedades) {
           ))}
         </div>
       )}
+      {menu && <p className="tenue leyenda">{semana.leyendaMacros}</p>}
       {abierto?.tipo !== 'COMIDA' && avisos}
       {menu && abierto?.tipo === 'COMIDA' && (
         <PanelComida
@@ -234,6 +235,9 @@ function Dia({ dia, elegido, esHoy, personas, visibles, consulta, alAbrir }: Pro
       <div className="dia-kcal">
         {visibles.map(({ id, nombre }) => {
           const total = consulta.calcular((calculadora) => calculadora.deDia(dia, id));
+          const tieneAlgo = dia.huecos.some((hueco) =>
+            hueco.selecciones.some((seleccion) => seleccion.racionDe(id)),
+          );
           const faltan = total && total.alimentosSinDatos.size + total.platosSinDatos.size > 0;
           return (
             <button
@@ -244,7 +248,16 @@ function Dia({ dia, elegido, esHoy, personas, visibles, consulta, alAbrir }: Pro
                 alAbrir({ tipo: 'NUTRICION', fecha: dia.fecha, personaId: id });
               }}
             >
-              {semana.kcalDe(nombre, escribirKcal(total?.valores.kcal ?? null))}
+              <span>{semana.kcalDe(nombre, escribirKcal(total?.valores.kcal ?? null))}</span>
+              {total && tieneAlgo && (
+                <span className="macros">
+                  {semana.macrosCortos(
+                    escribirEntero(total.valores.proteinas),
+                    escribirEntero(total.valores.hidratos),
+                    escribirEntero(total.valores.grasas),
+                  )}
+                </span>
+              )}
               {faltan && <span className="etiqueta alerta">{TEXTOS.faltanDatos}</span>}
             </button>
           );

@@ -1,4 +1,4 @@
-import type { Alimento } from '../alimentos/alimento';
+import type { Alimento, Medida } from '../alimentos/alimento';
 import { DatosNoValidosError } from '../comun/errores';
 import type { Fecha } from '../comun/fecha';
 import type { HuecoComida } from '../menu/hueco-comida';
@@ -19,6 +19,14 @@ export interface ResultadoNutricion {
 export interface ResultadoSemana extends ResultadoNutricion {
   /** Media de los días en que la persona tiene algo planificado, o `undefined` si no tiene ninguno. */
   readonly mediaDiaria: ValoresNutricionales | undefined;
+}
+
+/** Un ingrediente de un plato, con la parte que le toca a una persona. */
+export interface ParteDePlato {
+  readonly alimento: Alimento;
+  readonly cantidad: number;
+  readonly medida: Medida;
+  readonly resultado: ResultadoNutricion;
 }
 
 const NADA: ReadonlySet<string> = new Set();
@@ -69,6 +77,20 @@ export class CalculadoraNutricion {
       : this.deIngrediente({ ...contenido, cantidad }, fecha);
   }
 
+  /** Lo que come una persona de cada ingrediente. Vacío si es un plato con sus valores a mano. */
+  desglosar(seleccion: Seleccion, personaId: string, fecha: Fecha): ParteDePlato[] {
+    const cantidad = seleccion.racionDe(personaId)?.cantidad;
+    if (cantidad === undefined) return [];
+    const { contenido } = seleccion;
+    if (contenido.tipo === 'ALIMENTO') return [this.parteDe({ ...contenido, cantidad }, fecha)];
+    const composicion = buscar(this.platos, contenido.platoId).composiciones.vigenteEn(fecha);
+    if (composicion.tipo !== 'RECETA') return [];
+    const factor = cantidad / composicion.raciones;
+    return composicion.ingredientes.map((ingrediente) =>
+      this.parteDe({ ...ingrediente, cantidad: ingrediente.cantidad * factor }, fecha),
+    );
+  }
+
   deComida(hueco: HuecoComida, personaId: string): ResultadoNutricion {
     return this.deComidas([hueco], personaId);
   }
@@ -107,6 +129,16 @@ export class CalculadoraNutricion {
     }
     const partes = receta.ingredientes.map((ingrediente) => this.deIngrediente(ingrediente, fecha));
     return escalar(sumar(partes), 1 / receta.raciones);
+  }
+
+  private parteDe(ingrediente: IngredientePlato, fecha: Fecha): ParteDePlato {
+    const { alimentoId, cantidad, medida } = ingrediente;
+    return {
+      alimento: buscar(this.alimentos, alimentoId),
+      cantidad,
+      medida,
+      resultado: this.deIngrediente(ingrediente, fecha),
+    };
   }
 
   private deIngrediente(ingrediente: IngredientePlato, fecha: Fecha): ResultadoNutricion {

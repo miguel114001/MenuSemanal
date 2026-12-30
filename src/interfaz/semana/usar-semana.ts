@@ -5,19 +5,14 @@ import { DatosNoValidosError } from '../../dominio/comun/errores';
 import type { Fecha } from '../../dominio/comun/fecha';
 import type { MenuSemanal } from '../../dominio/menu/menu-semanal';
 import type { Contenido } from '../../dominio/menu/seleccion';
-import {
-  CalculadoraNutricion,
-  type ResultadoNutricion,
-} from '../../dominio/nutricion/calculadora-nutricion';
+import { CalculadoraNutricion } from '../../dominio/nutricion/calculadora-nutricion';
 import type { Plato } from '../../dominio/platos/plato';
 
 /** Todo lo que hace falta para enseñar el menú: nombres y calorías. */
 export interface Consulta {
   readonly nombreDe: (contenido: Contenido) => string;
   /** Devuelve `undefined` si aún no ha llegado algún plato o ingrediente. */
-  readonly calcular: <T extends ResultadoNutricion | undefined>(
-    cuenta: (calculadora: CalculadoraNutricion) => T,
-  ) => T | undefined;
+  readonly calcular: <T>(cuenta: (calculadora: CalculadoraNutricion) => T) => T | undefined;
   readonly nombreDeId: (id: string) => string;
 }
 

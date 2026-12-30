@@ -40,12 +40,18 @@ test('planifica una comida con un plato y un ingrediente suelto', async ({ page 
   await expect(arroz.getByRole('alert')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(martes(page).getByRole('button', { name: /^Ana: 461 kcal/ })).toBeVisible();
-  await expect(martes(page).getByRole('button', { name: /^Luis: 268 kcal/ })).toBeVisible();
+  await expect(
+    martes(page).getByRole('button', { name: /^Luis: 268 kcal P\s9 · H\s31 · G\s0/ }),
+  ).toBeVisible();
 
   await martes(page)
     .getByRole('button', { name: /^Luis:/ })
     .click();
-  await expect(panel(page).getByRole('row', { name: /^Arroz 193/ })).toBeVisible();
+  await expect(panel(page).getByRole('row', { name: /^Arroz, 50\sg 193/ })).toBeVisible();
+  await expect(panel(page).getByRole('row', { name: /^Comida 268/ })).toBeVisible();
+  await expect(panel(page).getByRole('row', { name: /^Yogur de prueba, 125\sg 75/ })).toBeVisible();
+  // Sin las grasas del yogur no se puede saber el reparto.
+  await expect(panel(page).getByText('%')).toHaveCount(0);
   await expect(panel(page).getByRole('row', { name: /^Total 268/ })).toBeVisible();
   await expect(panel(page).getByText('Faltan datos de: Yogur de prueba.')).toBeVisible();
 });
@@ -223,4 +229,22 @@ test('los nombres se cambian en «Más» y se ven en la semana', async ({ page }
   await expect(page.getByText('Guardado.')).toBeVisible();
   await page.getByRole('link', { name: 'Semana' }).click();
   await expect(martes(page).getByRole('button', { name: /^Lucas: 0 kcal/ })).toBeVisible();
+});
+
+test('muestra los macros del día y su reparto', async ({ page }) => {
+  const ana = martes(page).getByRole('button', { name: /^Ana:/ });
+  await expect(ana).toHaveText(/^Ana: 0\skcal$/);
+  await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
+  await panel(page).getByRole('searchbox').fill('arroz');
+  await panel(page)
+    .getByRole('button', { name: /^Arroz 386/ })
+    .click();
+  await panel(page).getByLabel('Cantidad de Arroz').fill('100');
+  await panel(page).getByRole('button', { name: 'Añadir', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(ana).toHaveText(/P\s7 · H\s50 · G\s1/);
+  await ana.click();
+  await expect(panel(page).getByText('7 g · 12 %')).toBeVisible();
+  await expect(panel(page).getByText('50,3 g · 85 %')).toBeVisible();
+  await expect(panel(page).getByText('0,9 g · 4 %')).toBeVisible();
 });
