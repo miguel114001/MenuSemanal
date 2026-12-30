@@ -1,10 +1,66 @@
+import { useState } from 'react';
+import type { ServicioHogar } from '../aplicacion/servicio-hogar';
+import type { Acceso } from '../dominio/acceso/acceso';
+import { usarSesion, type Sesion } from './acceso/usar-sesion';
+import { mensajeDeError } from './comun/mensaje-de-error';
 import { TEXTOS } from './comun/textos';
 
-export function Aplicacion() {
+interface Propiedades {
+  readonly acceso: Acceso;
+  readonly hogares: ServicioHogar;
+}
+
+export function Aplicacion({ acceso, hogares }: Propiedades) {
+  const sesion = usarSesion(acceso, hogares);
+  const [error, setError] = useState<string>();
+
+  const ejecutar = (accion: () => Promise<void>) => {
+    setError(undefined);
+    accion().catch((fallo: unknown) => {
+      setError(mensajeDeError(fallo));
+    });
+  };
+
   return (
     <main className="portada">
       <h1>{TEXTOS.nombre}</h1>
-      <p>{TEXTOS.enConstruccion}</p>
+      <p>{describir(sesion)}</p>
+      {error && <p role="alert">{error}</p>}
+      {sesion.estado === 'FUERA' && (
+        <button
+          type="button"
+          onClick={() => {
+            ejecutar(() => acceso.entrar());
+          }}
+        >
+          {TEXTOS.entrar}
+        </button>
+      )}
+      {sesion.estado !== 'FUERA' && sesion.estado !== 'CARGANDO' && (
+        <button
+          type="button"
+          onClick={() => {
+            ejecutar(() => acceso.salir());
+          }}
+        >
+          {TEXTOS.salir}
+        </button>
+      )}
     </main>
   );
+}
+
+function describir(sesion: Sesion): string {
+  switch (sesion.estado) {
+    case 'CARGANDO':
+      return TEXTOS.cargando;
+    case 'FUERA':
+      return '';
+    case 'SIN_PERMISO':
+      return TEXTOS.sinPermiso(sesion.correo);
+    case 'ERROR':
+      return mensajeDeError(sesion.error);
+    case 'DENTRO':
+      return `${TEXTOS.hola(sesion.persona.nombre)} ${TEXTOS.enConstruccion}`;
+  }
 }

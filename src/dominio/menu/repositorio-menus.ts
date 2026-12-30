@@ -1,5 +1,5 @@
 import type { Fecha } from '../comun/fecha';
-import type { DejarDeEscuchar } from '../comun/repositorio';
+import type { AlFallar, DejarDeEscuchar } from '../comun/repositorio';
 import type { CambioSeleccion } from './cambios';
 import type { MenuSemanal } from './menu-semanal';
 
@@ -11,5 +11,9 @@ export interface RepositorioMenus {
    * pisar lo que la otra persona haga a la vez en la misma semana.
    */
   guardarCambios(cambios: readonly CambioSeleccion[]): Promise<void>;
-  escuchar(fecha: Fecha, alCambiar: (menu: MenuSemanal) => void): DejarDeEscuchar;
+  escuchar(
+    fecha: Fecha,
+    alCambiar: (menu: MenuSemanal) => void,
+    alFallar: AlFallar,
+  ): DejarDeEscuchar;
 }

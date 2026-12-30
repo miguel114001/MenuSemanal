@@ -1,0 +1,29 @@
+import { collection, doc, type Firestore } from 'firebase/firestore';
+import type { AlFallar } from '../../dominio/comun/repositorio';
+import { CatalogoFirestore } from './catalogo-firestore';
+import { HOGAR_ID } from './configuracion';
+import { escribirAlimento, escribirPlato, leerAlimento, leerPlato } from './formatos';
+import { FuenteFirestore } from './fuente-firestore';
+import { HogarFirestore } from './hogar-firestore';
+import { MenusFirestore } from './menus-firestore';
+
+export function crearRepositorios(base: Firestore, alFallarAlGuardar: AlFallar) {
+  const hogar = doc(base, 'hogares', HOGAR_ID);
+  const fuentes = collection(hogar, 'fuentes');
+  return {
+    hogar: new HogarFirestore(hogar),
+    alimentos: new CatalogoFirestore(
+      collection(hogar, 'alimentos'),
+      { leer: leerAlimento, escribir: escribirAlimento },
+      alFallarAlGuardar,
+    ),
+    platos: new CatalogoFirestore(
+      collection(hogar, 'platos'),
+      { leer: leerPlato, escribir: escribirPlato },
+      alFallarAlGuardar,
+    ),
+    menus: new MenusFirestore(collection(hogar, 'menus'), alFallarAlGuardar),
+    /** En el orden en que se consultan. */
+    fuentes: [new FuenteFirestore('BEDCA', fuentes), new FuenteFirestore('CIQUAL', fuentes)],
+  };
+}

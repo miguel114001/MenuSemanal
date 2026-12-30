@@ -1,0 +1,71 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Los correos autorizados no se escriben aquí, porque este archivo es público. Están en el
+    // campo «correos» del hogar, que solo se cambia desde la consola de Firebase.
+    function esMiembro(hogarId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower()
+          in get(/databases/$(database)/documents/hogares/$(hogarId)).data.correos.values();
+    }
+
+    function esTextoOpcional(valor) {
+      return valor == null || valor is string;
+    }
+
+    match /hogares/{hogarId} {
+      allow get: if esMiembro(hogarId);
+      allow update: if esMiembro(hogarId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombres'])
+        && request.resource.data.nombres is map
+        && resource.data.correos.keys().hasAll(request.resource.data.nombres.keys());
+
+      match /alimentos/{alimentoId} {
+        allow read: if esMiembro(hogarId);
+        allow create, update: if esMiembro(hogarId) && esAlimento(request.resource.data);
+      }
+
+      match /platos/{platoId} {
+        allow read: if esMiembro(hogarId);
+        allow create, update: if esMiembro(hogarId) && esPlato(request.resource.data);
+      }
+
+      match /menus/{lunes} {
+        allow read: if esMiembro(hogarId);
+        allow create, update: if esMiembro(hogarId)
+          && lunes.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.keys().hasOnly(['huecos'])
+          && request.resource.data.huecos is map;
+      }
+
+      // Las tablas de BEDCA y CIQUAL no se cambian desde la web.
+      match /fuentes/{bloque} {
+        allow read: if esMiembro(hogarId);
+      }
+    }
+
+    function esAlimento(datos) {
+      return datos.keys().hasOnly(['nombre', 'marca', 'unidad', 'codigoOrigen', 'activo', 'fichas'])
+        && datos.nombre is string && datos.nombre.size() > 0
+        && esTextoOpcional(datos.marca)
+        && datos.unidad in ['GRAMOS', 'MILILITROS']
+        && esTextoOpcional(datos.codigoOrigen)
+        && datos.activo is bool
+        && datos.fichas is list && datos.fichas.size() > 0;
+    }
+
+    function esPlato(datos) {
+      return datos.keys().hasOnly(['nombre', 'categoria', 'tiposAptos', 'minutos', 'notas',
+          'activo', 'composiciones'])
+        && datos.nombre is string && datos.nombre.size() > 0
+        && datos.categoria is string
+        && datos.tiposAptos is list
+        && (datos.minutos == null || datos.minutos is number)
+        && esTextoOpcional(datos.notas)
+        && datos.activo is bool
+        && datos.composiciones is list && datos.composiciones.size() > 0;
+    }
+  }
+}

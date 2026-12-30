@@ -33,7 +33,11 @@ export class Hogar {
   }
 
   esMiembro(correo: string): boolean {
+    return this.personaDe(correo) !== undefined;
+  }
+
+  personaDe(correo: string): Persona | undefined {
     const buscado = correo.trim().toLowerCase();
-    return this.personas.some((persona) => persona.correo.toLowerCase() === buscado);
+    return this.personas.find((persona) => persona.correo.toLowerCase() === buscado);
   }
 }

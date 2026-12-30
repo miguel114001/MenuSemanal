@@ -8,6 +8,10 @@ export abstract class ErrorMenu extends Error {
 
 export class DatosNoValidosError extends ErrorMenu {}
 
+export class SinPermisoError extends ErrorMenu {}
+
+export class SinConexionError extends ErrorMenu {}
+
 export class PlatoArchivadoError extends ErrorMenu {}
 
 /** Lleva lo que hace falta para ofrecer recuperar el que ya existe, si está eliminado. */

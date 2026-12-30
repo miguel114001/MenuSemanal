@@ -1,13 +1,36 @@
+import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ServicioHogar } from './aplicacion/servicio-hogar';
+import { AccesoGoogle } from './infraestructura/firebase/acceso-google';
+import { CONFIGURACION_FIREBASE } from './infraestructura/firebase/configuracion';
+import { crearRepositorios } from './infraestructura/firebase/repositorios';
 import { Aplicacion } from './interfaz/aplicacion';
 import './interfaz/comun/estilos.css';
 
 const raiz = document.getElementById('raiz');
 if (!raiz) throw new Error('Falta el elemento «raiz» en index.html.');
 
+const firebase = initializeApp(CONFIGURACION_FIREBASE);
+const base = initializeFirestore(firebase, {
+  // Guarda una copia en el dispositivo para que funcione sin conexión.
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
+const repositorios = crearRepositorios(base, (error) => {
+  console.error('No se ha podido guardar un cambio.', error);
+});
+
 createRoot(raiz).render(
   <StrictMode>
-    <Aplicacion />
+    <Aplicacion
+      acceso={new AccesoGoogle(getAuth(firebase))}
+      hogares={new ServicioHogar(repositorios.hogar)}
+    />
   </StrictMode>,
 );

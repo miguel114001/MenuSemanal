@@ -39,7 +39,7 @@ export default defineConfig(
   globalIgnores(['node_modules', 'dist', 'coverage']),
   js.configs.recommended,
   {
-    files: ['{src,herramientas}/**/*.{ts,tsx}'],
+    files: ['{src,herramientas,pruebas}/**/*.{ts,tsx}'],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
     rules: { '@typescript-eslint/switch-exhaustiveness-check': 'error' },

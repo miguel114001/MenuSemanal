@@ -24,7 +24,8 @@ npm run comprobar
 
 ## Publicación
 
-Cada cambio pasa los controles en GitHub. Los que llegan a la rama `main` se publican solos en
+Cada cambio pasa los controles en GitHub. `npm run pruebas:datos` prueba las reglas de seguridad y el guardado con un emulador de Firestore, y
+necesita Java 21. Los que llegan a la rama `main` se publican solos en
 GitHub Pages.
 
 ## Capas

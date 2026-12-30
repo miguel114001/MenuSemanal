@@ -1,0 +1,161 @@
+import { doc, setDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ServicioAlimentos } from '../src/aplicacion/servicio-alimentos';
+import { ServicioHogar } from '../src/aplicacion/servicio-hogar';
+import { ServicioMenu } from '../src/aplicacion/servicio-menu';
+import { ServicioPlatos } from '../src/aplicacion/servicio-platos';
+import { DatosNoValidosError, SinPermisoError } from '../src/dominio/comun/errores';
+import { Fecha } from '../src/dominio/comun/fecha';
+import type { MenuSemanal } from '../src/dominio/menu/menu-semanal';
+import { Receta } from '../src/dominio/platos/composicion';
+import { crearRepositorios } from '../src/infraestructura/firebase/repositorios';
+import { abrirComo, abrirComoConsola, cerrarTodo, prepararHogar } from './entorno-emulador';
+
+const martes = Fecha.desdeTexto('2027-01-05');
+const comida = { fecha: martes, tipo: 'MEDIA_MANANA' } as const;
+const cena = { fecha: martes.sumarDias(7), tipo: 'CENA' } as const;
+const valoresPor100 = { kcal: 350, proteinas: 7, hidratos: 78, grasas: null };
+
+function iniciar(base: Firestore) {
+  const fallos: Error[] = [];
+  const repositorios = crearRepositorios(base, (error) => fallos.push(error));
+  const { hogar, alimentos, platos, menus, fuentes } = repositorios;
+  const entorno = { generarId: () => crypto.randomUUID(), hoy: () => martes };
+  return {
+    fallos,
+    repositorios,
+    hogar: new ServicioHogar(hogar),
+    alimentos: new ServicioAlimentos(alimentos, platos, fuentes, entorno),
+    platos: new ServicioPlatos(platos, alimentos, entorno),
+    menu: new ServicioMenu(menus, platos, entorno),
+    enviar: () => waitForPendingWrites(base),
+  };
+}
+
+describe('Repositorios de Firestore', () => {
+  let ana: ReturnType<typeof iniciar>;
+  let luis: ReturnType<typeof iniciar>;
+
+  beforeEach(async () => {
+    await prepararHogar();
+    ana = iniciar(abrirComo('ana@example.com'));
+    luis = iniciar(abrirComo('luis@example.com'));
+  });
+  afterEach(async () => {
+    expect([...ana.fallos, ...luis.fallos]).toEqual([]);
+    await cerrarTodo();
+  });
+
+  const crearPaella = async () => {
+    const arroz = await ana.alimentos.crearManual({
+      nombre: 'Arroz',
+      unidad: 'GRAMOS',
+      valoresPor100,
+      cantidadPorUnidad: 2,
+    });
+    const paella = await ana.platos.crear(
+      { nombre: 'Paella', categoria: 'PLATO_UNICO', tiposAptos: ['COMIDA'], minutos: 40 },
+      new Receta([{ alimentoId: arroz.id, cantidad: 100, medida: 'UNIDADES' }], 2),
+    );
+    await ana.enviar();
+    return { arroz, paella };
+  };
+  const platosEn = async (quien: typeof ana, { fecha, tipo }: typeof comida | typeof cena) =>
+    (await quien.repositorios.menus.obtener(fecha)).hueco(fecha, tipo).selecciones;
+
+  it('la otra persona lee los alimentos y platos tal como se guardaron', async () => {
+    const { arroz, paella } = await crearPaella();
+    await ana.alimentos.corregirValores(arroz.id, { ...valoresPor100, kcal: 360 });
+    await ana.enviar();
+    expect(await luis.repositorios.alimentos.obtener(arroz.id)).toEqual(
+      await ana.repositorios.alimentos.obtener(arroz.id),
+    );
+    const leido = await luis.repositorios.alimentos.obtener(arroz.id);
+    expect(leido?.fichas.versiones.map(({ desde }) => desde?.aTexto())).toEqual([
+      undefined,
+      '2027-01-04',
+    ]);
+    expect(await luis.repositorios.platos.obtener(paella.id)).toEqual(paella);
+  });
+
+  it('las dos personas añaden platos a la misma comida a la vez sin perder nada', async () => {
+    const { paella } = await crearPaella();
+    await Promise.all([
+      ana.menu.agregarPlato(comida, paella.id, ['persona1']),
+      luis.menu.agregarPlato(comida, paella.id, ['persona2']),
+    ]);
+    await Promise.all([ana.enviar(), luis.enviar()]);
+    expect(await platosEn(ana, comida)).toHaveLength(2);
+    expect(await platosEn(luis, comida)).toEqual(await platosEn(ana, comida));
+  });
+
+  it('al asignar un plato a una sola persona, la otra deja de tenerlo', async () => {
+    const { paella } = await crearPaella();
+    await ana.menu.agregarPlato(comida, paella.id, ['persona1', 'persona2']);
+    const [plato] = await platosEn(ana, comida);
+    await ana.menu.asignar(comida, plato?.id ?? '', ['persona2']);
+    await ana.enviar();
+    const [leido] = await platosEn(luis, comida);
+    expect(leido?.raciones).toEqual([{ personaId: 'persona2', cantidad: 1 }]);
+  });
+
+  it('duplica en otra semana y lo deshace', async () => {
+    const { paella } = await crearPaella();
+    await ana.menu.agregarPlato(comida, paella.id, ['persona1']);
+    const cambios = await ana.menu.duplicarComida(comida, [cena]);
+    await ana.enviar();
+    expect(await platosEn(luis, cena)).toHaveLength(1);
+    await ana.menu.deshacer(cambios);
+    await ana.enviar();
+    expect(await platosEn(luis, cena)).toHaveLength(0);
+    expect(await platosEn(luis, comida)).toHaveLength(1);
+  });
+
+  it('avisa al momento de lo que cambia la otra persona', async () => {
+    const { paella } = await crearPaella();
+    const recibidos: MenuSemanal[] = [];
+    const dejar = luis.repositorios.menus.escuchar(
+      martes,
+      (menu) => recibidos.push(menu),
+      (error) => {
+        throw error;
+      },
+    );
+    await ana.menu.agregarPlato(comida, paella.id, ['persona1']);
+    await vi.waitFor(() => {
+      expect(recibidos.at(-1)?.hueco(martes, 'MEDIA_MANANA').selecciones).toHaveLength(1);
+    });
+    dejar();
+  });
+
+  it('busca en las tablas oficiales cargadas', async () => {
+    await setDoc(doc(abrirComoConsola(), 'hogares/casa/fuentes/ciqual-1'), {
+      origen: 'CIQUAL',
+      registros: [{ codigo: '7', nombre: 'Prueba inventada', valoresPor100 }],
+    });
+    expect(await ana.alimentos.buscar('prueba')).toMatchObject({
+      lugar: 'FUENTE',
+      registros: [{ origen: 'CIQUAL', codigo: '7' }],
+    });
+  });
+
+  it('cambia el nombre de una persona para las dos', async () => {
+    expect((await luis.hogar.abrir()).personaDe('ana@example.com')?.nombre).toBe('Persona 1');
+    await ana.hogar.cambiarNombre('persona1', 'Ana');
+    expect((await luis.hogar.abrir()).personaDe('ana@example.com')?.nombre).toBe('Ana');
+  });
+
+  it('una cuenta sin autorizar recibe un error claro', async () => {
+    const otra = iniciar(abrirComo('otra@example.com'));
+    await expect(otra.hogar.abrir()).rejects.toThrow(SinPermisoError);
+    await expect(otra.repositorios.platos.obtenerTodos()).rejects.toThrow(SinPermisoError);
+    await expect(otra.repositorios.menus.obtener(martes)).rejects.toThrow(SinPermisoError);
+  });
+
+  it('no acepta un documento con datos que no entiende', async () => {
+    await setDoc(doc(abrirComoConsola(), 'hogares/casa/menus/2027-01-04'), {
+      huecos: { '2027-01-05_BRUNCH': {} },
+    });
+    await expect(ana.repositorios.menus.obtener(martes)).rejects.toThrow(DatosNoValidosError);
+  });
+});
