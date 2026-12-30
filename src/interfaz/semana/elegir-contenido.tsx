@@ -4,6 +4,7 @@ import { alimentoDe, type ServicioAlimentos } from '../../aplicacion/servicio-al
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import { filtrarPorNombre } from '../../dominio/alimentos/fuente-alimentos';
+import { claveDeNombre } from '../../dominio/comun/nombre';
 import type { Contenido } from '../../dominio/menu/seleccion';
 import { CATEGORIAS_PLATO, type CategoriaPlato, type Plato } from '../../dominio/platos/plato';
 import { usarBusqueda } from '../alimentos/usar-alimentos';
@@ -70,6 +71,8 @@ export function ElegirContenido(propiedades: Propiedades) {
     .filter(({ plato }) => categoria === '' || plato.descripcion.categoria === categoria)
     .map((uno) => ({ ...uno, nombre: uno.plato.nombre }));
   const visibles = texto.trim() === '' ? deLaCategoria : filtrarPorNombre(deLaCategoria, texto);
+  const clave = claveDeNombre(texto);
+  const yaExiste = visibles.some(({ nombre }) => claveDeNombre(nombre) === clave);
   return (
     <section className="elegir" aria-label={titulo}>
       <h3>{titulo}</h3>
@@ -98,16 +101,18 @@ export function ElegirContenido(propiedades: Propiedades) {
       {visibles.length === 0 && (
         <p className="tenue">{platos.length === 0 ? semana.sinPlatos : semana.ningunPlato}</p>
       )}
-      <button
-        type="button"
-        className={visibles.length > 0 ? 'boton secundario' : 'boton'}
-        onClick={() => {
-          setCreando({});
-        }}
-      >
-        <Plus aria-hidden />
-        {semana.crearPlato(texto.trim())}
-      </button>
+      {!yaExiste && (
+        <button
+          type="button"
+          className={visibles.length > 0 ? 'boton secundario' : 'boton'}
+          onClick={() => {
+            setCreando({});
+          }}
+        >
+          <Plus aria-hidden />
+          {semana.crearPlato(texto.trim())}
+        </button>
+      )}
       {visibles.length > 0 && (
         <ul className="lista" aria-label={TEXTOS.platos.titulo}>
           {visibles.map(({ plato, racion }) => (

@@ -98,6 +98,50 @@ test('crea un plato desde una comida y lo deja puesto', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Arroz blanco Otro/ })).toBeVisible();
 });
 
+test('edita un plato puesto, en el original o como plato nuevo', async ({ page }) => {
+  await ponerYogur(page);
+  await panel(page).getByRole('button', { name: 'Editar el plato Yogur con fruta' }).click();
+  const editar = page.getByRole('dialog', { name: 'Editar plato' });
+  await editar.getByLabel('Cantidad de Yogur de prueba').fill('250');
+  await editar.getByRole('button', { name: 'Guardar cambios en el plato' }).click();
+  await expect(editar).toHaveCount(0);
+  await expect(panel(page).getByText('150 kcal', { exact: true })).toHaveCount(2);
+
+  await panel(page).getByText('Luis', { exact: true }).first().click();
+  await panel(page).getByRole('button', { name: 'Editar el plato Yogur con fruta' }).click();
+  // Escape cierra solo el panel de arriba.
+  await page.keyboard.press('Escape');
+  await expect(editar).toHaveCount(0);
+  await panel(page).getByRole('button', { name: 'Editar el plato Yogur con fruta' }).click();
+  await editar.getByLabel('Cantidad de Yogur de prueba').fill('500');
+  await editar.getByRole('button', { name: 'Guardar como plato nuevo' }).click();
+  await expect(editar.getByText('Ya hay otro con ese nombre.')).toBeVisible();
+  await editar.getByLabel('Nombre').fill('Yogur enorme');
+  await editar.getByRole('button', { name: 'Guardar como plato nuevo' }).click();
+  await expect(editar).toHaveCount(0);
+
+  // Ocupa el sitio del original, para la misma persona, y el original sigue en la lista.
+  await expect(panel(page).getByLabel('Quitar Yogur enorme')).toBeVisible();
+  await expect(panel(page).getByLabel('Quitar Yogur con fruta')).toHaveCount(0);
+  await expect(panel(page).getByRole('textbox', { name: 'Ana' })).toHaveCount(0);
+  await expect(
+    panel(page).getByRole('button', { name: /^Yogur con fruta 150 kcal/ }),
+  ).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Deshacer' }).click();
+  await expect(panel(page).getByLabel('Quitar Yogur con fruta')).toBeVisible();
+});
+
+test('no ofrece crear un plato que ya existe', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
+  await panel(page).getByRole('searchbox').fill('yogur');
+  await expect(panel(page).getByRole('button', { name: 'Crear plato «yogur»' })).toBeVisible();
+  await panel(page).getByRole('searchbox').fill('Yogúr con  fruta');
+  await expect(panel(page).getByRole('button', { name: /^Crear/ })).toHaveCount(0);
+  await expect(
+    panel(page).getByRole('button', { name: 'Duplicar el plato Yogur con fruta' }),
+  ).toBeVisible();
+});
+
 test('duplica un plato al elegirlo y pone la copia en la comida', async ({ page }) => {
   await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
   await panel(page).getByRole('button', { name: 'Duplicar el plato Yogur con fruta' }).click();

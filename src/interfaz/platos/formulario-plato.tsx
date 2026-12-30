@@ -25,6 +25,8 @@ import { calcularRacion } from './usar-platos';
 
 /** Las recetas se suelen hacer para los dos. */
 const RACIONES_INICIALES = '2';
+/** Distingue cuál de los dos botones de guardar se ha pulsado. */
+const COMO_NUEVO = 'COMO_NUEVO';
 
 export interface PlatoEscrito {
   readonly descripcion: DescripcionPlato;
@@ -44,12 +46,14 @@ interface Propiedades {
   readonly alimentos: readonly Alimento[];
   readonly servicioAlimentos: ServicioAlimentos;
   readonly alGuardar: (escrito: PlatoEscrito) => Promise<void>;
+  /** Si está, al editar también se puede dejar el original como estaba y crear otro. */
+  readonly alGuardarComoNuevo?: (escrito: PlatoEscrito) => Promise<void>;
   readonly alRecuperar: (id: string) => Promise<void>;
 }
 
 export function FormularioPlato(propiedades: Propiedades) {
   const { plato, copiaDe, nombreInicial = '', textoGuardar = TEXTOS.guardar } = propiedades;
-  const { alimentos, servicioAlimentos, alGuardar, alRecuperar } = propiedades;
+  const { alimentos, servicioAlimentos, alGuardar, alGuardarComoNuevo, alRecuperar } = propiedades;
   const partida = plato ?? copiaDe;
   const inicial = partida?.descripcion;
   const composicion = partida?.composiciones.actual;
@@ -80,6 +84,9 @@ export function FormularioPlato(propiedades: Propiedades) {
 
   const enviar = (evento: SyntheticEvent) => {
     evento.preventDefault();
+    const pulsado = evento.nativeEvent instanceof SubmitEvent && evento.nativeEvent.submitter;
+    const comoNuevo = pulsado instanceof HTMLButtonElement && pulsado.value === COMO_NUEVO;
+    const guardar = (comoNuevo && alGuardarComoNuevo) || alGuardar;
     const leidos = leerValores(valores);
     const tiempo = leerNumero(minutos);
     if (tiempo === undefined || tiempo === 0) {
@@ -99,7 +106,7 @@ export function FormularioPlato(propiedades: Propiedades) {
       notas: notas.trim() === '' ? undefined : notas.trim(),
     };
     intentar(() =>
-      alGuardar({
+      guardar({
         descripcion,
         composicion: nueva,
         alimentos: conReceta ? (leida?.alimentos ?? []) : [],
@@ -225,6 +232,14 @@ export function FormularioPlato(propiedades: Propiedades) {
       <button type="submit" form={idFormulario} className="boton">
         {textoGuardar}
       </button>
+      {alGuardarComoNuevo && (
+        <>
+          <button type="submit" form={idFormulario} className="boton secundario" value={COMO_NUEVO}>
+            {platos.guardarComoNuevo}
+          </button>
+          <p className="tenue">{platos.ayudaComoNuevo}</p>
+        </>
+      )}
     </div>
   );
 }

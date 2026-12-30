@@ -29,6 +29,8 @@ export function Panel({ titulo, alCerrar, children }: Propiedades) {
       onCancel={(evento) => {
         // Lo cierra quien lo abrió, para que la pantalla y el panel no se contradigan.
         evento.preventDefault();
+        // Con uno dentro de otro, solo se cierra el de arriba.
+        if (evento.target !== dialogo.current) return;
         // Al salir del campo se guarda lo que se estaba escribiendo.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         alCerrar();

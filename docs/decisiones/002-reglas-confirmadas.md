@@ -29,5 +29,8 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
   el nombre y los ingredientes. Si no se elige categoría, es «Otro».
 - **Duplicar un plato:** se puede desde Platos y al elegir un plato en la semana. Crea otro nuevo que empieza igual y se guarda con otro nombre. El original no
   cambia.
+- **Editar un plato desde una comida:** se puede guardar en el original o como plato nuevo con otro
+  nombre.
+- **Buscar un plato que ya existe:** se ofrece añadirlo o duplicarlo, no crearlo otra vez.
 - **Para quién es:** lo que se añade empieza siendo para los dos, con 1 ración o la misma cantidad.
 - **Nombres:** los escriben ellos en la pantalla «Más», porque el código es público.

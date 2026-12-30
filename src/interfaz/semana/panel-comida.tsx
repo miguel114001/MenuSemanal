@@ -13,6 +13,8 @@ import { escribirKcal, escribirParaEditar, leerNumero } from '../comun/numeros';
 import { Panel } from '../comun/panel';
 import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
+import type { Plato } from '../../dominio/platos/plato';
+import { FormularioPlato } from '../platos/formulario-plato';
 import { textoDeMedida } from '../platos/ingredientes-receta';
 import type { PlatoCalculado } from '../platos/usar-platos';
 import { ElegirContenido } from './elegir-contenido';
@@ -41,9 +43,23 @@ export function PanelComida(propiedades: Propiedades) {
   const { hueco, personas, platos, alimentos, consulta, servicio } = propiedades;
   const { servicioPlatos, servicioAlimentos, operar, alDuplicar, alCerrar, children } = propiedades;
   const [cambiandoId, setCambiandoId] = useState<string>();
+  const [editando, setEditando] = useState<Editando>();
   const { semana } = TEXTOS;
   const lugar: LugarComida = { fecha: hueco.fecha, tipo: hueco.tipo };
   const cambiando = cambiandoId === undefined ? undefined : hueco.seleccion(cambiandoId);
+
+  /** El plato de una selección, si está en la lista y ya han llegado sus ingredientes. */
+  const editableDe = ({ contenido }: Seleccion): Plato | undefined =>
+    contenido.tipo === 'PLATO'
+      ? platos.find(({ plato, racion }) => racion && plato.id === contenido.platoId)?.plato
+      : undefined;
+  const cambiarEditado = ({ seleccionId, plato }: Editando, platoId: string) => {
+    setEditando(undefined);
+    operar(
+      () => servicio.sustituir(lugar, seleccionId, { tipo: 'PLATO', platoId }),
+      semana.hasCambiado(plato.nombre),
+    );
+  };
 
   const elegir = (contenido: Contenido, cantidad?: number) => {
     setCambiandoId(undefined);
@@ -68,23 +84,31 @@ export function PanelComida(propiedades: Propiedades) {
       {!hueco.estaVacia() && (
         <>
           <ul className="puestos" aria-label={semana.enEstaComida}>
-            {hueco.selecciones.map((seleccion) => (
-              <li key={seleccion.id} className="tarjeta puesto">
-                <Puesto
-                  seleccion={seleccion}
-                  lugar={lugar}
-                  personas={personas}
-                  alimentos={alimentos}
-                  consulta={consulta}
-                  servicio={servicio}
-                  operar={operar}
-                  cambiando={cambiando === seleccion}
-                  alCambiarPorOtro={() => {
-                    setCambiandoId(cambiando === seleccion ? undefined : seleccion.id);
-                  }}
-                />
-              </li>
-            ))}
+            {hueco.selecciones.map((seleccion) => {
+              const plato = editableDe(seleccion);
+              return (
+                <li key={seleccion.id} className="tarjeta puesto">
+                  <Puesto
+                    seleccion={seleccion}
+                    lugar={lugar}
+                    personas={personas}
+                    alimentos={alimentos}
+                    consulta={consulta}
+                    servicio={servicio}
+                    operar={operar}
+                    cambiando={cambiando === seleccion}
+                    alCambiarPorOtro={() => {
+                      setCambiandoId(cambiando === seleccion ? undefined : seleccion.id);
+                    }}
+                    {...(plato && {
+                      alEditar: () => {
+                        setEditando({ seleccionId: seleccion.id, plato });
+                      },
+                    })}
+                  />
+                </li>
+              );
+            })}
           </ul>
           <div className="acciones">
             <button type="button" className="boton secundario" onClick={alDuplicar}>
@@ -117,8 +141,42 @@ export function PanelComida(propiedades: Propiedades) {
         textoGuardar={cambiando ? semana.guardarYCambiar : semana.guardarYAnadir}
         alElegir={elegir}
       />
+      {editando && (
+        <Panel
+          titulo={TEXTOS.platos.editar}
+          alCerrar={() => {
+            setEditando(undefined);
+          }}
+        >
+          <FormularioPlato
+            plato={editando.plato}
+            textoGuardar={TEXTOS.platos.guardarOriginal}
+            alimentos={alimentos}
+            servicioAlimentos={servicioAlimentos}
+            alGuardar={async ({ descripcion, composicion, alimentos: usados }) => {
+              for (const alimento of usados) await servicioAlimentos.guardarUsado(alimento);
+              await servicioPlatos.editar(editando.plato.id, descripcion, composicion);
+              setEditando(undefined);
+            }}
+            alGuardarComoNuevo={async ({ descripcion, composicion, alimentos: usados }) => {
+              for (const alimento of usados) await servicioAlimentos.guardarUsado(alimento);
+              const { id } = await servicioPlatos.crear(descripcion, composicion);
+              cambiarEditado(editando, id);
+            }}
+            alRecuperar={async (id) => {
+              await servicioPlatos.recuperar(id);
+              cambiarEditado(editando, id);
+            }}
+          />
+        </Panel>
+      )}
     </Panel>
   );
+}
+
+interface Editando {
+  readonly seleccionId: string;
+  readonly plato: Plato;
 }
 
 interface PropiedadesPuesto {
@@ -131,12 +189,14 @@ interface PropiedadesPuesto {
   readonly operar: Operar;
   readonly cambiando: boolean;
   readonly alCambiarPorOtro: () => void;
+  /** Solo en los platos que siguen en la lista. */
+  readonly alEditar?: () => void;
 }
 
 /** Un plato o ingrediente ya puesto en la comida. Cada cambio se guarda solo. */
 function Puesto(propiedades: PropiedadesPuesto) {
   const { seleccion, lugar, personas, alimentos, consulta, servicio, operar } = propiedades;
-  const { cambiando, alCambiarPorOtro } = propiedades;
+  const { cambiando, alCambiarPorOtro, alEditar } = propiedades;
   const [conNota, setConNota] = useState(false);
   const [error, setError] = useState<string>();
   const { semana } = TEXTOS;
@@ -210,6 +270,16 @@ function Puesto(propiedades: PropiedadesPuesto) {
         />
       )}
       <div className="acciones">
+        {alEditar && (
+          <button
+            type="button"
+            className="enlace"
+            aria-label={semana.editarPlato(nombre)}
+            onClick={alEditar}
+          >
+            {semana.editar}
+          </button>
+        )}
         <button
           type="button"
           className="enlace"
