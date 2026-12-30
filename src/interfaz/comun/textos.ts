@@ -39,6 +39,8 @@ export const TEXTOS = {
     trazas: (nutrientes: string) => `BEDCA indica trazas de ${nutrientes}: cuentan como 0.`,
     deCiqual: (nutrientes: string, codigo: string) =>
       `BEDCA no da estos valores: ${nutrientes}. Son los de CIQUAL, alimento ${codigo}.`,
+    corregido: (codigo: string) =>
+      `Los valores de BEDCA no eran correctos. Estos son los de CIQUAL, alimento ${codigo}.`,
     equivalencia: (gramos: string) => `100 ml son unos ${gramos}.`,
     nutrientes: {
       kcal: 'Calorías',

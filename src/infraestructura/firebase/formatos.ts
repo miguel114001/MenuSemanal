@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { Alimento, MEDIDAS } from '../../dominio/alimentos/alimento';
+import {
+  correccionDe,
+  corregirFichas,
+  nombreCorregido,
+} from '../../dominio/alimentos/correcciones';
 import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
 import { completarValores } from '../../dominio/alimentos/valores-completados';
 import { DatosNoValidosError } from '../../dominio/comun/errores';
@@ -136,16 +141,19 @@ export function leerAlimento(id: string, datos: unknown): Alimento {
   const documento = validar(esquemaAlimento, datos, `el alimento ${id}`);
   return new Alimento({
     id,
-    nombre: documento.nombre,
+    nombre: nombreCorregido(id, documento.nombre),
     marca: documento.marca ?? undefined,
     unidad: documento.unidad,
     codigoOrigen: documento.codigoOrigen ?? undefined,
     activo: documento.activo,
-    fichas: leerHistorial(documento.fichas, (ficha) => ({
-      origen: ficha.origen,
-      valoresPor100: new ValoresNutricionales(completarValores(id, ficha.valoresPor100)),
-      cantidadPorUnidad: ficha.cantidadPorUnidad ?? undefined,
-    })),
+    fichas: corregirFichas(
+      id,
+      leerHistorial(documento.fichas, (ficha) => ({
+        origen: ficha.origen,
+        valoresPor100: new ValoresNutricionales(completarValores(id, ficha.valoresPor100)),
+        cantidadPorUnidad: ficha.cantidadPorUnidad ?? undefined,
+      })),
+    ),
   });
 }
 
@@ -230,9 +238,11 @@ export function leerFuente(id: string, datos: unknown): RegistroFuente[] {
   const { origen, registros } = validar(esquemaFuente, datos, `la fuente ${id}`);
   return registros.map((datosRegistro) => {
     const registro = { ...datosRegistro, origen };
+    const id = idDeRegistro(registro);
     return {
       ...registro,
-      valoresPor100: completarValores(idDeRegistro(registro), registro.valoresPor100),
+      nombre: nombreCorregido(id, registro.nombre),
+      valoresPor100: correccionDe(id)?.valores ?? completarValores(id, registro.valoresPor100),
     };
   });
 }

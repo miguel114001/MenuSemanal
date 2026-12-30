@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
+import { correccionDe } from '../../dominio/alimentos/correcciones';
 import { gramosPorMililitro } from '../../dominio/alimentos/densidades';
 import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
 import { loCompletado } from '../../dominio/alimentos/valores-completados';
@@ -100,8 +101,12 @@ interface DeCompletados {
   readonly valores: DatosNutricionales;
 }
 
-/** De dónde sale cada valor que no viene como número en BEDCA. */
+/** De dónde sale cada valor que no es el que da BEDCA como número. */
 function Completados({ id, valores }: DeCompletados) {
+  const correccion = correccionDe(id);
+  if (correccion) {
+    return <p className="tenue">{TEXTOS.alimentos.corregido(correccion.ciqual)}</p>;
+  }
   const completado = loCompletado(id, valores);
   if (!completado) return null;
   const { nutrientes, trazas, deCiqual } = TEXTOS.alimentos;

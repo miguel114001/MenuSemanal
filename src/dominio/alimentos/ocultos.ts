@@ -8,4 +8,35 @@ export const OCULTOS: ReadonlyMap<string, string | null> = new Map([
   ['bedca-800', 'ciqual-26076'],
   // «Níspero, conserva en su jugo»: no tiene ningún valor.
   ['bedca-2237', null],
+  // «Albahaca»: tiene los valores de la seca, que ya está en CIQUAL.
+  ['bedca-2473', 'ciqual-11032'],
+  // Valores claramente erróneos y sin un equivalente en CIQUAL.
+  // «Néctar de ciruela».
+  ['bedca-1027', null],
+  // «Néctar de pomelo».
+  ['bedca-1099', null],
+  // «Palometa, cruda».
+  ['bedca-830', null],
+  // «Tenca, cruda».
+  ['bedca-843', null],
+  // «Vieja, cruda».
+  ['bedca-846', null],
+  // «Puré de patata y queso, en copos».
+  ['bedca-886', null],
+  // «Crema de vainilla y mousse de chocolate».
+  ['bedca-877', null],
+  // «Crema de chocolate, baja en calorías».
+  ['bedca-902', null],
+  // «Salsa al curry».
+  ['bedca-2583', null],
+  // «Mojo picon».
+  ['bedca-2601', null],
+  // «Gomasio».
+  ['bedca-2612', null],
+  // «Torta de aceite».
+  ['bedca-2180', null],
+  // «Café, en grano o molido, descafeinado».
+  ['bedca-1019', null],
+  // «Yogur, enriquecido, sabor, s/e».
+  ['bedca-1150', null],
 ]);
