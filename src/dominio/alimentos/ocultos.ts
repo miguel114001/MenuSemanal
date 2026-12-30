@@ -39,4 +39,10 @@ export const OCULTOS: ReadonlyMap<string, string | null> = new Map([
   ['bedca-1019', null],
   // «Yogur, enriquecido, sabor, s/e».
   ['bedca-1150', null],
+  // «Pan blanco, frito»: no es un ingrediente crudo.
+  ['bedca-2162', null],
+  // «Frutos secos»: es una mezcla sin definir y con valores erróneos.
+  ['bedca-2189', null],
+  // «Jalea real»: no se puede contrastar.
+  ['bedca-2653', null],
 ]);

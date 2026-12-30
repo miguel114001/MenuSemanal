@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { Alimento, MEDIDAS } from '../../dominio/alimentos/alimento';
-import {
-  correccionDe,
-  corregirFichas,
-  nombreCorregido,
-} from '../../dominio/alimentos/correcciones';
 import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
+import {
+  aplicarTablaPropia,
+  nombreEnTablaPropia,
+  valorPropioDe,
+} from '../../dominio/alimentos/tabla-propia';
 import { completarValores } from '../../dominio/alimentos/valores-completados';
 import { DatosNoValidosError } from '../../dominio/comun/errores';
 import { Fecha } from '../../dominio/comun/fecha';
@@ -45,7 +45,7 @@ const esquemaAlimento = z.object({
   fichas: z.array(
     z.object({
       desde: textoOpcional,
-      origen: z.enum(['BEDCA', 'CIQUAL', 'MANUAL']),
+      origen: z.enum(['BEDCA', 'CIQUAL', 'PROPIA', 'MANUAL']),
       valoresPor100: esquemaValores,
       cantidadPorUnidad: numeroOpcional,
     }),
@@ -141,12 +141,12 @@ export function leerAlimento(id: string, datos: unknown): Alimento {
   const documento = validar(esquemaAlimento, datos, `el alimento ${id}`);
   return new Alimento({
     id,
-    nombre: nombreCorregido(id, documento.nombre),
+    nombre: nombreEnTablaPropia(id, documento.nombre),
     marca: documento.marca ?? undefined,
     unidad: documento.unidad,
     codigoOrigen: documento.codigoOrigen ?? undefined,
     activo: documento.activo,
-    fichas: corregirFichas(
+    fichas: aplicarTablaPropia(
       id,
       leerHistorial(documento.fichas, (ficha) => ({
         origen: ficha.origen,
@@ -239,10 +239,12 @@ export function leerFuente(id: string, datos: unknown): RegistroFuente[] {
   return registros.map((datosRegistro) => {
     const registro = { ...datosRegistro, origen };
     const id = idDeRegistro(registro);
+    const propio = valorPropioDe(id);
     return {
       ...registro,
-      nombre: nombreCorregido(id, registro.nombre),
-      valoresPor100: correccionDe(id)?.valores ?? completarValores(id, registro.valoresPor100),
+      nombre: nombreEnTablaPropia(id, registro.nombre),
+      valoresPor100: propio?.valores ?? completarValores(id, registro.valoresPor100),
+      enTablaPropia: propio !== undefined,
     };
   });
 }

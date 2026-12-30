@@ -1,10 +1,10 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
-import type { Alimento } from '../../dominio/alimentos/alimento';
-import { correccionDe } from '../../dominio/alimentos/correcciones';
+import type { Alimento, Origen } from '../../dominio/alimentos/alimento';
 import { gramosPorMililitro } from '../../dominio/alimentos/densidades';
 import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
+import { valorPropioDe } from '../../dominio/alimentos/tabla-propia';
 import { loCompletado } from '../../dominio/alimentos/valores-completados';
 import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
 import { mensajeDeError } from '../comun/mensaje-de-error';
@@ -26,9 +26,13 @@ export function DetalleRegistro({ registro, servicio, alGuardar }: DeTabla) {
   const [error, setError] = useState<string>();
   return (
     <>
-      <p className="tenue">{TEXTOS.alimentos.origenFijo(registro.origen)}</p>
+      <p className="tenue">{textoDeOrigen(registro.enTablaPropia ? 'PROPIA' : registro.origen)}</p>
       <TablaValores valores={registro.valoresPor100} titulo={TEXTOS.alimentos.por100.GRAMOS} />
-      <Completados id={idDeRegistro(registro)} valores={registro.valoresPor100} />
+      <Procedencia
+        id={idDeRegistro(registro)}
+        valores={registro.valoresPor100}
+        enTablaPropia={registro.enTablaPropia ?? false}
+      />
       <Equivalencia id={idDeRegistro(registro)} />
       {error && <p role="alert">{error}</p>}
       <button
@@ -61,9 +65,9 @@ export function DetalleGuardado({ alimento, servicio, alTerminar, alEliminar }: 
     const { origen, valoresPor100, cantidadPorUnidad } = fichas.actual;
     return (
       <>
-        <p className="tenue">{TEXTOS.alimentos.origenFijo(origen)}</p>
+        <p className="tenue">{textoDeOrigen(origen)}</p>
         <TablaValores valores={valoresPor100} titulo={TEXTOS.alimentos.por100[unidad]} />
-        <Completados id={id} valores={valoresPor100} />
+        <Procedencia id={id} valores={valoresPor100} enTablaPropia={origen === 'PROPIA'} />
         <Equivalencia id={id} />
         <PesoUnidad
           inicial={cantidadPorUnidad}
@@ -96,16 +100,29 @@ export function DetalleGuardado({ alimento, servicio, alTerminar, alEliminar }: 
   );
 }
 
-interface DeCompletados {
-  readonly id: string;
-  readonly valores: DatosNutricionales;
+function textoDeOrigen(origen: Origen): string {
+  return origen === 'PROPIA' ? TEXTOS.alimentos.tablaPropia : TEXTOS.alimentos.origenFijo(origen);
 }
 
-/** De dónde sale cada valor que no es el que da BEDCA como número. */
-function Completados({ id, valores }: DeCompletados) {
-  const correccion = correccionDe(id);
-  if (correccion) {
-    return <p className="tenue">{TEXTOS.alimentos.corregido(correccion.ciqual)}</p>;
+interface DeProcedencia {
+  readonly id: string;
+  readonly valores: DatosNutricionales;
+  readonly enTablaPropia: boolean;
+}
+
+/** De qué tablas salen los valores, o cuáles no da BEDCA como número. */
+function Procedencia({ id, valores, enTablaPropia }: DeProcedencia) {
+  const propio = enTablaPropia ? valorPropioDe(id) : undefined;
+  if (propio) {
+    const { tablasOficiales, contrastado, confianzas } = TEXTOS.alimentos;
+    const tablas = new Intl.ListFormat('es').format(
+      propio.tablas.map((tabla) => tablasOficiales[tabla]),
+    );
+    return (
+      <p className="tenue">
+        {contrastado(tablas)} {confianzas[propio.confianza]}
+      </p>
+    );
   }
   const completado = loCompletado(id, valores);
   if (!completado) return null;

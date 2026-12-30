@@ -2,15 +2,17 @@ import { claveDeNombre } from '../comun/nombre';
 import type { DatosNutricionales } from '../nutricion/valores-nutricionales';
 import type { Origen } from './alimento';
 
-export type OrigenFuente = Exclude<Origen, 'MANUAL'>;
+export type OrigenFuente = Exclude<Origen, 'MANUAL' | 'PROPIA'>;
 
-/** Un ingrediente de una tabla oficial, tal como se busca antes de guardarlo. */
+/** Un ingrediente de una tabla cargada, tal como se busca antes de guardarlo. */
 export interface RegistroFuente {
   readonly origen: OrigenFuente;
   readonly codigo: string;
   readonly nombre: string;
   /** Por 100 g de la parte que se come, sin piel, hueso ni espinas. */
   readonly valoresPor100: DatosNutricionales;
+  /** Los valores son los de la tabla propia, no los de su tabla de origen. */
+  readonly enTablaPropia?: boolean | undefined;
   /** Se muestra antes que otros parecidos: al buscar «huevo», el de gallina. */
   readonly habitual?: boolean | undefined;
 }

@@ -250,6 +250,9 @@ function datosDeRegistro(registro: RegistroFuente): DatosAlimento {
     nombre: registro.nombre,
     unidad: 'GRAMOS',
     codigoOrigen: registro.codigo,
-    fichas: iniciarFicha(registro.valoresPor100, registro.origen),
+    fichas: iniciarFicha(
+      registro.valoresPor100,
+      registro.enTablaPropia ? 'PROPIA' : registro.origen,
+    ),
   };
 }

@@ -8,7 +8,8 @@ import { gramosPorMililitro } from './densidades';
 
 /** En qué se miden los valores por 100 del alimento. */
 export type Unidad = 'GRAMOS' | 'MILILITROS';
-export type Origen = 'BEDCA' | 'CIQUAL' | 'MANUAL';
+/** `PROPIA` es la tabla hecha a partir de varias oficiales. */
+export type Origen = 'BEDCA' | 'CIQUAL' | 'PROPIA' | 'MANUAL';
 
 /**
  * `BASE` es la unidad en la que están sus valores; `UNIDADES`, piezas como «2 huevos».

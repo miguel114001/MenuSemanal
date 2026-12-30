@@ -39,8 +39,20 @@ export const TEXTOS = {
     trazas: (nutrientes: string) => `BEDCA indica trazas de ${nutrientes}: cuentan como 0.`,
     deCiqual: (nutrientes: string, codigo: string) =>
       `BEDCA no da estos valores: ${nutrientes}. Son los de CIQUAL, alimento ${codigo}.`,
-    corregido: (codigo: string) =>
-      `Los valores de BEDCA no eran correctos. Estos son los de CIQUAL, alimento ${codigo}.`,
+    tablaPropia: 'Ingrediente de vuestra tabla. Sus valores son fijos.',
+    tablasOficiales: {
+      CIQUAL: 'Francia (CIQUAL)',
+      USDA: 'Estados Unidos (USDA)',
+      CoFID: 'Reino Unido (CoFID)',
+      BLS: 'Alemania (BLS)',
+    },
+    contrastado: (tablas: string) => `Sale de las tablas oficiales de ${tablas}.`,
+    confianzas: {
+      ALTA: 'Confianza alta: coinciden tres o más.',
+      MEDIA: 'Confianza media: coinciden dos.',
+      BAJA: 'Confianza baja: no coinciden entre sí.',
+      UNA_FUENTE: 'Sin contrastar: es un solo dato oficial.',
+    },
     equivalencia: (gramos: string) => `100 ml son unos ${gramos}.`,
     nutrientes: {
       kcal: 'Calorías',
@@ -210,7 +222,7 @@ export const TEXTOS = {
     cantidad === 0 ? `${origen}: sin cargar` : `${origen}: ${String(cantidad)} ingredientes`,
   cargarTabla: 'Cargar tabla',
   citaTablas:
-    'BEDCA es la Base de Datos Española de Composición de Alimentos (bedca.net). CIQUAL es la tabla de la agencia francesa ANSES.',
+    'Los valores salen de CIQUAL 2025 (ANSES, Francia), USDA FoodData Central (Estados Unidos), CoFID 2021 (Reino Unido, Open Government Licence v3.0) y BLS 4.0 (Max Rubner-Institut, 2025, Alemania, DOI 10.25826/Data20251217-134202-0). Cuando hay varias, se combinan. Si no hay equivalente, son los de AESAN/BEDCA, Base de Datos Española de Composición de Alimentos v1.0 (2010).',
 
   numeroNoValido: 'Escribe solo números, por ejemplo 12,5.',
   numeroMayorQueCero: 'Escribe un número mayor que 0, por ejemplo 60.',
