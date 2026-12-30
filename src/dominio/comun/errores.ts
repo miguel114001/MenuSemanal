@@ -12,6 +12,13 @@ export class SinPermisoError extends ErrorMenu {}
 
 export class SinConexionError extends ErrorMenu {}
 
+/** Los ingredientes de las tablas oficiales solo se cambian desde la base de datos. */
+export class IngredienteFijoError extends ErrorMenu {
+  constructor(nombre: string) {
+    super(`«${nombre}» es un ingrediente fijo del catálogo.`);
+  }
+}
+
 export class PlatoArchivadoError extends ErrorMenu {}
 
 /** Lleva lo que hace falta para ofrecer recuperar el que ya existe, si está eliminado. */

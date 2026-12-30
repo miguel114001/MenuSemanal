@@ -7,6 +7,7 @@ import type {
 } from '../dominio/alimentos/fuente-alimentos';
 import {
   DatosNoValidosError,
+  IngredienteFijoError,
   NombreRepetidoError,
   PlatoArchivadoError,
 } from '../dominio/comun/errores';
@@ -29,7 +30,6 @@ const valoresPor100 = { kcal: 350, proteinas: 7, hidratos: 78, grasas: 1 };
 
 class FuenteDePrueba implements FuenteAlimentos {
   readonly origen: OrigenFuente;
-  busquedas = 0;
   private readonly nombres: readonly string[];
 
   constructor(origen: OrigenFuente, nombres: readonly string[]) {
@@ -37,19 +37,19 @@ class FuenteDePrueba implements FuenteAlimentos {
     this.nombres = nombres;
   }
 
-  buscar(texto: string): Promise<readonly RegistroFuente[]> {
-    this.busquedas++;
+  obtenerTodos(): Promise<readonly RegistroFuente[]> {
     return Promise.resolve(
-      this.nombres
-        .filter((nombre) => nombre.toLowerCase().includes(texto.toLowerCase()))
-        .map((nombre) => ({ origen: this.origen, codigo: nombre, nombre, valoresPor100 })),
+      this.nombres.map((nombre) => ({
+        origen: this.origen,
+        codigo: nombre,
+        nombre,
+        valoresPor100,
+      })),
     );
   }
 }
 
 describe('Servicios', () => {
-  let bedca: FuenteDePrueba;
-  let ciqual: FuenteDePrueba;
   let repositorioMenus: MenusEnMemoria;
   let alimentos: ServicioAlimentos;
   let platos: ServicioPlatos;
@@ -62,12 +62,13 @@ describe('Servicios', () => {
     const repositorioAlimentos = new CatalogoEnMemoria<Alimento>();
     const repositorioPlatos = new CatalogoEnMemoria<Plato>();
     repositorioMenus = new MenusEnMemoria();
-    bedca = new FuenteDePrueba('BEDCA', ['Arroz']);
-    ciqual = new FuenteDePrueba('CIQUAL', ['Arroz', 'Quinoa']);
     alimentos = new ServicioAlimentos(
       repositorioAlimentos,
       repositorioPlatos,
-      [bedca, ciqual],
+      [
+        new FuenteDePrueba('BEDCA', ['Arroz integral', 'Arroz']),
+        new FuenteDePrueba('CIQUAL', ['arroz', 'Quinoa']),
+      ],
       entorno,
     );
     platos = new ServicioPlatos(repositorioPlatos, repositorioAlimentos, entorno);
@@ -76,11 +77,12 @@ describe('Servicios', () => {
   });
 
   const guardarPrimero = async (texto: string) => {
-    const resultado = await alimentos.buscar(texto);
-    const registro = resultado.lugar === 'FUENTE' ? resultado.registros[0] : undefined;
-    if (!registro) throw new Error('La fuente no ha devuelto nada.');
-    return alimentos.guardarDeFuente(registro);
+    const [primero] = await alimentos.buscar(texto);
+    if (primero?.tipo !== 'DE_TABLA') throw new Error('No viene de las tablas.');
+    return alimentos.guardarDeFuente(primero.registro);
   };
+  const nombresDe = async (texto: string) =>
+    (await alimentos.buscar(texto)).map(({ tipo, nombre }) => `${tipo}: ${nombre}`);
   const crearPlato = async (nombre: string) => {
     const manual = await alimentos.crearManual({ nombre, unidad: 'GRAMOS', valoresPor100 });
     return platos.crear(
@@ -92,17 +94,36 @@ describe('Servicios', () => {
     (await repositorioMenus.obtener(fecha)).hueco(fecha, tipo).selecciones;
 
   describe('ServicioAlimentos', () => {
-    it('busca en BEDCA antes que en CIQUAL', async () => {
+    it('«arroz» da siempre el mismo ingrediente, aunque haya otros parecidos guardados', async () => {
+      await alimentos.crearManual({ nombre: 'Arroz inflado', unidad: 'GRAMOS', valoresPor100 });
+      expect(await nombresDe('arroz')).toEqual([
+        'DE_TABLA: Arroz',
+        'GUARDADO: Arroz inflado',
+        'DE_TABLA: Arroz integral',
+      ]);
       expect((await guardarPrimero('arroz')).id).toBe('bedca-Arroz');
-      expect(ciqual.busquedas).toBe(0);
+      expect((await nombresDe('arroz'))[0]).toBe('GUARDADO: Arroz');
       expect((await guardarPrimero('quinoa')).id).toBe('ciqual-Quinoa');
     });
 
-    it('no busca fuera un alimento ya guardado', async () => {
-      await guardarPrimero('arroz');
-      const antes = bedca.busquedas;
-      expect((await alimentos.buscar('ARRÓZ')).lugar).toBe('GUARDADOS');
-      expect(bedca.busquedas).toBe(antes);
+    it('no deja cambiar un ingrediente de las tablas, pero sí decir cuánto pesa una unidad', async () => {
+      const { id } = await guardarPrimero('arroz');
+      await expect(alimentos.corregirValores(id, valoresPor100)).rejects.toThrow(
+        IngredienteFijoError,
+      );
+      await expect(alimentos.renombrar(id, 'Otro')).rejects.toThrow(IngredienteFijoError);
+      await expect(alimentos.indicarCantidadPorUnidad(id, 60)).resolves.toBeUndefined();
+    });
+
+    it('no deja añadir a mano otro «Arroz», salvo que sea de una marca', async () => {
+      const manual = { nombre: 'ARROZ', unidad: 'GRAMOS', valoresPor100 } as const;
+      await expect(alimentos.crearManual(manual)).rejects.toThrow(IngredienteFijoError);
+      await expect(alimentos.crearManual({ ...manual, marca: ' ' })).rejects.toThrow(
+        IngredienteFijoError,
+      );
+      await expect(alimentos.crearManual({ ...manual, marca: 'Marca' })).resolves.toMatchObject({
+        marca: 'Marca',
+      });
     });
 
     it('comparte un solo registro si se guarda dos veces', async () => {
@@ -114,12 +135,12 @@ describe('Servicios', () => {
     it('ofrece recuperar uno eliminado', async () => {
       const pan = await alimentos.crearManual({ nombre: 'Pan', unidad: 'GRAMOS', valoresPor100 });
       await alimentos.eliminar(pan.id);
-      expect((await alimentos.buscar('pan')).lugar).toBe('NINGUNO');
+      expect(await nombresDe('pan')).toEqual([]);
       await expect(
         alimentos.crearManual({ nombre: 'pan', unidad: 'GRAMOS', valoresPor100 }),
       ).rejects.toMatchObject({ existenteId: pan.id, sePuedeRecuperar: true });
       await alimentos.recuperar(pan.id);
-      expect((await alimentos.buscar('pan')).lugar).toBe('GUARDADOS');
+      expect(await nombresDe('pan')).toEqual(['GUARDADO: Pan']);
     });
 
     it('indica qué platos llevan un alimento', async () => {

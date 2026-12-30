@@ -123,8 +123,6 @@ describe('Correcciones', () => {
     expect(kcal(domingoAnterior)).toBeCloseTo(280);
     expect(kcal(lunes)).toBeCloseTo(80);
     expect(kcal(martes.sumarDias(30))).toBeCloseTo(80);
-    expect(arroz.fichas.actual.origen).toBe('MANUAL');
-    expect(arroz.fichas.vigenteEn(domingoAnterior).origen).toBe('BEDCA');
   });
 
   it('corregir una receta conserva la de las semanas anteriores', () => {

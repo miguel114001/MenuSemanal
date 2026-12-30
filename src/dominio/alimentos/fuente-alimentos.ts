@@ -4,7 +4,7 @@ import type { Origen } from './alimento';
 
 export type OrigenFuente = Exclude<Origen, 'MANUAL'>;
 
-/** Un alimento de una tabla oficial, tal como se busca antes de guardarlo. */
+/** Un ingrediente de una tabla oficial, tal como se busca antes de guardarlo. */
 export interface RegistroFuente {
   readonly origen: OrigenFuente;
   readonly codigo: string;
@@ -15,7 +15,7 @@ export interface RegistroFuente {
 
 export interface FuenteAlimentos {
   readonly origen: OrigenFuente;
-  buscar(texto: string): Promise<readonly RegistroFuente[]>;
+  obtenerTodos(): Promise<readonly RegistroFuente[]>;
 }
 
 /**

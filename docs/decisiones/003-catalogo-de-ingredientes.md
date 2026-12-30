@@ -1,0 +1,14 @@
+# 003. Catálogo de ingredientes, confirmado por Miguel el 30 de diciembre de 2026
+
+- **Los ingredientes son fijos.** Se eligen del catálogo y cada uno devuelve siempre las mismas
+  macros. Un plato como «Arroz con leche» se forma con sus ingredientes.
+- **Platos ya hechos:** los que trae BEDCA no entran en el catálogo.
+- **Crudo:** cuando BEDCA tiene un alimento en crudo y cocinado, solo queda el crudo, y se pesa en
+  crudo. Los cocinados sin equivalente en crudo se conservan. Las listas están en
+  `herramientas/exclusiones-bedca.ts`.
+- **Valores:** los ingredientes de BEDCA y CIQUAL no se cambian desde el programa. Si hace falta,
+  Miguel los cambia en la base de datos. Lo único que se puede indicar es cuánto pesa una unidad.
+- **Añadidos a mano:** se permiten para lo que no está en las tablas, marcados como «añadido por
+  vosotros». No pueden llamarse igual que uno del catálogo, salvo que tengan marca.
+- **Búsqueda:** mira siempre en todo el catálogo y en lo añadido a mano, con los nombres más
+  parecidos primero, y no distingue el singular del plural.

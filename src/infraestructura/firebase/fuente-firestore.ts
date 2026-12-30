@@ -1,14 +1,13 @@
 import { getDocs, query, where, type CollectionReference } from 'firebase/firestore';
-import {
-  filtrarPorNombre,
-  type FuenteAlimentos,
-  type OrigenFuente,
-  type RegistroFuente,
+import type {
+  FuenteAlimentos,
+  OrigenFuente,
+  RegistroFuente,
 } from '../../dominio/alimentos/fuente-alimentos';
 import { traducirError } from './errores-firebase';
 import { leerFuente } from './formatos';
 
-/** Una tabla oficial cargada en Firestore. Se lee una vez y después se busca en memoria. */
+/** Una tabla oficial cargada en Firestore. Se lee una sola vez. */
 export class FuenteFirestore implements FuenteAlimentos {
   readonly origen: OrigenFuente;
   private readonly coleccion: CollectionReference;
@@ -19,10 +18,13 @@ export class FuenteFirestore implements FuenteAlimentos {
     this.coleccion = coleccion;
   }
 
-  async buscar(texto: string): Promise<readonly RegistroFuente[]> {
+  async obtenerTodos(): Promise<readonly RegistroFuente[]> {
     this.registros ??= this.cargar();
     try {
-      return filtrarPorNombre(await this.registros, texto);
+      const registros = await this.registros;
+      // Sin conexión llega vacía. No se recuerda, para volver a leerla cuando la haya.
+      if (registros.length === 0) this.registros = undefined;
+      return registros;
     } catch (error) {
       this.registros = undefined;
       throw traducirError(error);

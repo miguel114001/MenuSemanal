@@ -1,4 +1,5 @@
 import { exigirMayorQueCero } from '../comun/cantidad';
+import { IngredienteFijoError } from '../comun/errores';
 import type { Fecha } from '../comun/fecha';
 import { Historial } from '../comun/historial';
 import { exigirNombre } from '../comun/nombre';
@@ -66,15 +67,21 @@ export class Alimento {
     return this._activo;
   }
 
+  /** Viene de BEDCA o CIQUAL: su nombre y sus valores no se cambian desde el programa. */
+  get esFijo(): boolean {
+    return this.codigoOrigen !== undefined;
+  }
+
   /** El nombre nuevo se ve también en las semanas pasadas. */
   renombrar(nombre: string, marca?: string): void {
+    this.exigirQueNoSeaFijo();
     this._nombre = exigirNombre(nombre);
     this._marca = limpiarMarca(marca);
   }
 
-  /** Los datos de BEDCA y CIQUAL no se alteran: al corregirlos pasan a constar como manuales. */
   corregirValores(valoresPor100: ValoresNutricionales, hoy: Fecha): void {
-    const ficha = { ...this._fichas.actual, valoresPor100, origen: 'MANUAL' as const };
+    this.exigirQueNoSeaFijo();
+    const ficha = { ...this._fichas.actual, valoresPor100 };
     this._fichas = this._fichas.corregir(ficha, hoy);
   }
 
@@ -106,6 +113,10 @@ export class Alimento {
 
   reactivar(): void {
     this._activo = true;
+  }
+
+  private exigirQueNoSeaFijo(): void {
+    if (this.esFijo) throw new IngredienteFijoError(this._nombre);
   }
 }
 

@@ -11,9 +11,9 @@ import {
   type RegistroFuente,
 } from '../dominio/alimentos/fuente-alimentos';
 import type { RepositorioAlimentos } from '../dominio/alimentos/repositorio-alimentos';
-import { NombreRepetidoError } from '../dominio/comun/errores';
+import { IngredienteFijoError, NombreRepetidoError } from '../dominio/comun/errores';
 import { Historial } from '../dominio/comun/historial';
-import { comprobarNombreLibre } from '../dominio/comun/nombre';
+import { claveDeNombre, comprobarNombreLibre } from '../dominio/comun/nombre';
 import {
   ValoresNutricionales,
   type DatosNutricionales,
@@ -23,10 +23,10 @@ import type { RepositorioPlatos } from '../dominio/platos/repositorio-platos';
 import type { Entorno } from './entorno';
 import { obtenerExistente } from './obtener-existente';
 
-export type ResultadoBusqueda =
-  | { readonly lugar: 'GUARDADOS'; readonly alimentos: readonly Alimento[] }
-  | { readonly lugar: 'FUENTE'; readonly registros: readonly RegistroFuente[] }
-  | { readonly lugar: 'NINGUNO' };
+/** Uno que ya se ha usado o añadido, o uno de las tablas que todavía no. */
+export type IngredienteEncontrado =
+  | { readonly tipo: 'GUARDADO'; readonly nombre: string; readonly alimento: Alimento }
+  | { readonly tipo: 'DE_TABLA'; readonly nombre: string; readonly registro: RegistroFuente };
 
 export interface AlimentoManual {
   readonly nombre: string;
@@ -39,7 +39,7 @@ export interface AlimentoManual {
 export class ServicioAlimentos {
   private readonly alimentos: RepositorioAlimentos;
   private readonly platos: RepositorioPlatos;
-  /** En el orden en que se consultan: BEDCA y después CIQUAL. */
+  /** BEDCA y después CIQUAL: si las dos tienen el mismo nombre, vale la primera. */
   private readonly fuentes: readonly FuenteAlimentos[];
   private readonly entorno: Entorno;
 
@@ -55,21 +55,32 @@ export class ServicioAlimentos {
     this.entorno = entorno;
   }
 
-  /** Busca en los guardados y, solo si no hay ninguno, en cada fuente hasta encontrar algo. */
-  async buscar(texto: string): Promise<ResultadoBusqueda> {
-    const activos = (await this.alimentos.obtenerTodos()).filter((alimento) => alimento.activo);
-    const alimentos = filtrarPorNombre(activos, texto);
-    if (alimentos.length > 0) return { lugar: 'GUARDADOS', alimentos };
-    for (const fuente of this.fuentes) {
-      const registros = await fuente.buscar(texto);
-      if (registros.length > 0) return { lugar: 'FUENTE', registros };
-    }
-    return { lugar: 'NINGUNO' };
+  /** Busca siempre en todo: los guardados y las tablas, con los más parecidos primero. */
+  async buscar(texto: string): Promise<IngredienteEncontrado[]> {
+    const [todos, catalogo] = await Promise.all([
+      this.alimentos.obtenerTodos(),
+      this.obtenerCatalogo(),
+    ]);
+    const guardados = todos.filter((alimento) => alimento.activo);
+    const ids = new Set(guardados.map(({ id }) => id));
+    return filtrarPorNombre<IngredienteEncontrado>(
+      [
+        ...guardados.map((alimento) => ({
+          tipo: 'GUARDADO' as const,
+          nombre: alimento.nombre,
+          alimento,
+        })),
+        ...catalogo
+          .filter((registro) => !ids.has(idDeRegistro(registro)))
+          .map((registro) => ({ tipo: 'DE_TABLA' as const, nombre: registro.nombre, registro })),
+      ],
+      texto,
+    );
   }
 
   /** Si las dos personas eligen el mismo registro, comparten un solo alimento. */
   async guardarDeFuente(registro: RegistroFuente): Promise<Alimento> {
-    const id = `${registro.origen.toLowerCase()}-${registro.codigo}`;
+    const id = idDeRegistro(registro);
     const guardado = await this.alimentos.obtener(id);
     if (guardado?.activo) return guardado;
     if (guardado) throw new NombreRepetidoError(guardado.nombre, guardado);
@@ -83,6 +94,7 @@ export class ServicioAlimentos {
   }
 
   async crearManual(datos: AlimentoManual): Promise<Alimento> {
+    await this.exigirNombreFueraDelCatalogo(datos.nombre, datos.marca);
     return this.crear({
       id: this.entorno.generarId(),
       nombre: datos.nombre,
@@ -94,6 +106,7 @@ export class ServicioAlimentos {
 
   async renombrar(id: string, nombre: string, marca?: string): Promise<void> {
     const alimento = await obtenerExistente(this.alimentos, id);
+    await this.exigirNombreFueraDelCatalogo(nombre, marca);
     comprobarNombreLibre({ id, nombre, marca, activo: true }, await this.alimentos.obtenerTodos());
     alimento.renombrar(nombre, marca);
     await this.alimentos.guardar(alimento);
@@ -136,6 +149,26 @@ export class ServicioAlimentos {
     });
   }
 
+  private async obtenerCatalogo(): Promise<RegistroFuente[]> {
+    const tablas = await Promise.all(this.fuentes.map((fuente) => fuente.obtenerTodos()));
+    const porNombre = new Map<string, RegistroFuente>();
+    for (const registro of tablas.flat()) {
+      const clave = claveDeNombre(registro.nombre);
+      if (!porNombre.has(clave)) porNombre.set(clave, registro);
+    }
+    return [...porNombre.values()];
+  }
+
+  /** «Arroz» es siempre el del catálogo. Con marca sí se puede añadir, porque es otro producto. */
+  private async exigirNombreFueraDelCatalogo(nombre: string, marca = ''): Promise<void> {
+    if (marca.trim() !== '') return;
+    const clave = claveDeNombre(nombre);
+    const registro = (await this.obtenerCatalogo()).find(
+      (uno) => claveDeNombre(uno.nombre) === clave,
+    );
+    if (registro) throw new IngredienteFijoError(registro.nombre);
+  }
+
   private async crear(datos: DatosAlimento): Promise<Alimento> {
     const alimento = new Alimento(datos);
     comprobarNombreLibre(alimento, await this.alimentos.obtenerTodos());
@@ -148,6 +181,10 @@ export class ServicioAlimentos {
     cambio(alimento);
     await this.alimentos.guardar(alimento);
   }
+}
+
+function idDeRegistro({ origen, codigo }: RegistroFuente): string {
+  return `${origen.toLowerCase()}-${codigo}`;
 }
 
 function iniciarFicha(

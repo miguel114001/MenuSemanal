@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { convertirBedca } from './convertir-bedca';
+import type { RegistroFuente } from '../src/dominio/alimentos/fuente-alimentos';
+import { convertirBedca, elegirIngredientes } from './convertir-bedca';
+import { COCINADO_A_CRUDO, PLATOS_HECHOS } from './exclusiones-bedca';
 
 const CABECERA =
   '\uFEFFf_id,f_ori_name,ENERC,ENERC_unit,PROT,PROT_unit,CHO,CHO_unit,FAT,FAT_unit\r\n';
@@ -26,5 +28,31 @@ describe('convertirBedca', () => {
 
   it('se detiene ante una unidad desconocida', () => {
     expect(() => convertirBedca(`${CABECERA}3,Prueba,100,cal,1,g,1,g,1,g\r\n`)).toThrow('BEDCA 3');
+  });
+});
+
+describe('elegirIngredientes', () => {
+  const registro = (codigo: string): RegistroFuente => ({
+    origen: 'BEDCA',
+    codigo,
+    nombre: 'Prueba',
+    valoresPor100: { kcal: 1, proteinas: 0, hidratos: 0, grasas: 0 },
+  });
+  const elegidos = (...codigos: string[]) =>
+    elegirIngredientes(codigos.map(registro)).map(({ codigo }) => codigo);
+
+  it('quita los platos hechos y deja solo el crudo', () => {
+    // 2479 es «Arroz con leche»; 2660, «Arroz», y 2661, «Arroz, hervido».
+    expect(elegidos('2479', '2660', '2661')).toEqual(['2660']);
+  });
+
+  it('conserva el cocinado si no está el crudo', () => {
+    expect(elegidos('2661')).toEqual(['2661']);
+  });
+
+  it('ningún equivalente en crudo se quita a su vez', () => {
+    for (const crudo of COCINADO_A_CRUDO.values()) {
+      expect(COCINADO_A_CRUDO.has(crudo) || PLATOS_HECHOS.has(crudo)).toBe(false);
+    }
   });
 });

@@ -133,10 +133,9 @@ describe('Repositorios de Firestore', () => {
       origen: 'CIQUAL',
       registros: [{ codigo: '7', nombre: 'Prueba inventada', valoresPor100 }],
     });
-    expect(await ana.alimentos.buscar('prueba')).toMatchObject({
-      lugar: 'FUENTE',
-      registros: [{ origen: 'CIQUAL', codigo: '7' }],
-    });
+    expect(await ana.alimentos.buscar('prueba')).toMatchObject([
+      { tipo: 'DE_TABLA', registro: { origen: 'CIQUAL', codigo: '7' } },
+    ]);
   });
 
   it('cambia el nombre de una persona para las dos', async () => {

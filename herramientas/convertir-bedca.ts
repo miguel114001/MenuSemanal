@@ -1,5 +1,6 @@
 import { parse } from 'csv-parse/sync';
 import type { RegistroFuente } from '../src/dominio/alimentos/fuente-alimentos';
+import { COCINADO_A_CRUDO, PLATOS_HECHOS } from './exclusiones-bedca';
 
 const KILOJULIOS_POR_KILOCALORIA = 4.184;
 
@@ -19,6 +20,15 @@ export function convertirBedca(csv: string): RegistroFuente[] {
       grasas: leer(fila, 'FAT', { g: 1, mg: 0.001 }),
     },
   }));
+}
+
+/** Quita los platos ya hechos y los cocinados cuyo equivalente en crudo está en la tabla. */
+export function elegirIngredientes(registros: readonly RegistroFuente[]): RegistroFuente[] {
+  const codigos = new Set(registros.map(({ codigo }) => codigo));
+  return registros.filter(({ codigo }) => {
+    const crudo = COCINADO_A_CRUDO.get(codigo);
+    return !PLATOS_HECHOS.has(codigo) && (crudo === undefined || !codigos.has(crudo));
+  });
 }
 
 function exigir(fila: Fila, columna: string): string {
