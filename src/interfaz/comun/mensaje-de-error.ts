@@ -1,5 +1,8 @@
 import {
+  CantidadNoValidaError,
   DatosNoValidosError,
+  IngredienteFijoError,
+  NombreRepetidoError,
   SinConexionError,
   SinPermisoError,
   TablaYaCargadaError,
@@ -11,6 +14,9 @@ export function mensajeDeError(error: unknown): string {
   if (error instanceof SinConexionError) return TEXTOS.sinConexion;
   if (error instanceof SinPermisoError) return TEXTOS.accionNoPermitida;
   if (error instanceof TablaYaCargadaError) return TEXTOS.tablaYaCargada;
+  if (error instanceof NombreRepetidoError) return TEXTOS.nombreRepetido;
+  if (error instanceof IngredienteFijoError) return TEXTOS.ingredienteFijo;
+  if (error instanceof CantidadNoValidaError) return TEXTOS.numeroNoValido;
   if (error instanceof DatosNoValidosError) return TEXTOS.datosNoValidos;
   if (error instanceof VentanaBloqueadaError) return TEXTOS.ventanaBloqueada;
   // El código permite averiguar la causa cuando falla en un móvil, donde no se ve la consola.

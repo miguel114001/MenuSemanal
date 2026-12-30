@@ -63,10 +63,8 @@ export class ServicioPlatos {
     if (composicion.tipo !== 'RECETA') return;
     for (const { alimentoId, medida } of composicion.ingredientes) {
       const alimento = await obtenerExistente(this.alimentos, alimentoId);
-      if (medida === 'UNIDADES' && !alimento.admiteUnidades()) {
-        throw new DatosNoValidosError(
-          `Falta indicar cuánto pesa una unidad de ${alimento.nombre}.`,
-        );
+      if (!alimento.admite(medida)) {
+        throw new DatosNoValidosError(`«${alimento.nombre}» no se puede medir en ${medida}.`);
       }
     }
   }

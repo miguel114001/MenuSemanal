@@ -108,10 +108,10 @@ describe('Servicios', () => {
 
     it('no deja cambiar un ingrediente de las tablas, pero sí decir cuánto pesa una unidad', async () => {
       const { id } = await guardarPrimero('arroz');
-      await expect(alimentos.corregirValores(id, valoresPor100)).rejects.toThrow(
+      await expect(alimentos.editarManual(id, { nombre: 'Otro', valoresPor100 })).rejects.toThrow(
         IngredienteFijoError,
       );
-      await expect(alimentos.renombrar(id, 'Otro')).rejects.toThrow(IngredienteFijoError);
+      await expect(alimentos.eliminar(id)).rejects.toThrow(IngredienteFijoError);
       await expect(alimentos.indicarCantidadPorUnidad(id, 60)).resolves.toBeUndefined();
     });
 
@@ -141,6 +141,24 @@ describe('Servicios', () => {
       ).rejects.toMatchObject({ existenteId: pan.id, sePuedeRecuperar: true });
       await alimentos.recuperar(pan.id);
       expect(await nombresDe('pan')).toEqual(['GUARDADO: Pan']);
+    });
+
+    it('edita uno añadido a mano sin crear versiones iguales', async () => {
+      const pan = await alimentos.crearManual({ nombre: 'Pan', unidad: 'GRAMOS', valoresPor100 });
+      await alimentos.crearManual({ nombre: 'Queso', unidad: 'GRAMOS', valoresPor100 });
+      await alimentos.editarManual(pan.id, { nombre: 'Pan de pueblo', valoresPor100 });
+      expect(pan.nombre).toBe('Pan de pueblo');
+      expect(pan.fichas.versiones).toHaveLength(1);
+      const nuevos = { ...valoresPor100, kcal: 200 };
+      await alimentos.editarManual(pan.id, {
+        nombre: 'Pan',
+        valoresPor100: nuevos,
+        cantidadPorUnidad: 40,
+      });
+      expect(pan.fichas.actual).toMatchObject({ valoresPor100: nuevos, cantidadPorUnidad: 40 });
+      await expect(
+        alimentos.editarManual(pan.id, { nombre: 'queso', valoresPor100 }),
+      ).rejects.toThrow(NombreRepetidoError);
     });
 
     it('indica qué platos llevan un alimento', async () => {

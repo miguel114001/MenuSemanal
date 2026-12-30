@@ -4,13 +4,18 @@ import type { Fecha } from '../comun/fecha';
 import { Historial } from '../comun/historial';
 import { exigirNombre } from '../comun/nombre';
 import type { ValoresNutricionales } from '../nutricion/valores-nutricionales';
+import { gramosPorMililitro } from './densidades';
 
 /** En qué se miden los valores por 100 del alimento. */
 export type Unidad = 'GRAMOS' | 'MILILITROS';
 export type Origen = 'BEDCA' | 'CIQUAL' | 'MANUAL';
 
-/** `BASE` son los gramos o mililitros del alimento; `UNIDADES`, piezas como «2 huevos». */
-export type Medida = 'BASE' | 'UNIDADES';
+/**
+ * `BASE` es la unidad en la que están sus valores; `UNIDADES`, piezas como «2 huevos».
+ * `MILILITROS` es para los líquidos de las tablas, que tienen los valores por 100 g.
+ */
+export const MEDIDAS = ['BASE', 'UNIDADES', 'MILILITROS'] as const;
+export type Medida = (typeof MEDIDAS)[number];
 
 export interface FichaAlimento {
   readonly valoresPor100: ValoresNutricionales;
@@ -67,7 +72,7 @@ export class Alimento {
     return this._activo;
   }
 
-  /** Viene de BEDCA o CIQUAL: su nombre y sus valores no se cambian desde el programa. */
+  /** Viene de BEDCA o CIQUAL: no se cambia ni se elimina desde el programa. */
   get esFijo(): boolean {
     return this.codigoOrigen !== undefined;
   }
@@ -87,7 +92,7 @@ export class Alimento {
 
   indicarCantidadPorUnidad(cantidad: number, hoy: Fecha): void {
     exigirMayorQueCero(cantidad);
-    if (this.admiteUnidades()) {
+    if (this.admite('UNIDADES')) {
       const ficha = { ...this._fichas.actual, cantidadPorUnidad: cantidad };
       this._fichas = this._fichas.corregir(ficha, hoy);
       return;
@@ -96,18 +101,21 @@ export class Alimento {
     this._fichas = this._fichas.transformar((ficha) => ({ ...ficha, cantidadPorUnidad: cantidad }));
   }
 
-  admiteUnidades(): boolean {
-    return this._fichas.actual.cantidadPorUnidad !== undefined;
+  admite(medida: Medida): boolean {
+    return factorDe(this, medida, this._fichas.actual) !== undefined;
   }
 
-  /** Devuelve `undefined` si se pide por unidades y no se sabe cuánto pesa una. */
+  /** Devuelve `undefined` si el alimento no admite esa medida. */
   valoresPara(cantidad: number, medida: Medida, fecha: Fecha): ValoresNutricionales | undefined {
-    const { valoresPor100, cantidadPorUnidad } = this._fichas.vigenteEn(fecha);
-    const factor = medida === 'BASE' ? 1 : cantidadPorUnidad;
-    return factor === undefined ? undefined : valoresPor100.escalar((cantidad * factor) / 100);
+    const ficha = this._fichas.vigenteEn(fecha);
+    const factor = factorDe(this, medida, ficha);
+    return factor === undefined
+      ? undefined
+      : ficha.valoresPor100.escalar((cantidad * factor) / 100);
   }
 
   archivar(): void {
+    this.exigirQueNoSeaFijo();
     this._activo = false;
   }
 
@@ -117,6 +125,18 @@ export class Alimento {
 
   private exigirQueNoSeaFijo(): void {
     if (this.esFijo) throw new IngredienteFijoError(this._nombre);
+  }
+}
+
+/** Cuánto suma cada medida en la unidad base del alimento. */
+function factorDe(alimento: Alimento, medida: Medida, ficha: FichaAlimento): number | undefined {
+  switch (medida) {
+    case 'BASE':
+      return 1;
+    case 'UNIDADES':
+      return ficha.cantidadPorUnidad;
+    case 'MILILITROS':
+      return gramosPorMililitro(alimento.id);
   }
 }
 

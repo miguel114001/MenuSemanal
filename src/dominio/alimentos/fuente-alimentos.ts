@@ -15,6 +15,11 @@ export interface RegistroFuente {
   readonly habitual?: boolean | undefined;
 }
 
+/** El que tendrá al guardarlo, para que las dos personas compartan uno solo. */
+export function idDeRegistro({ origen, codigo }: RegistroFuente): string {
+  return `${origen.toLowerCase()}-${codigo}`;
+}
+
 export interface FuenteAlimentos {
   readonly origen: OrigenFuente;
   obtenerTodos(): Promise<readonly RegistroFuente[]>;

@@ -69,7 +69,10 @@ describe('Repositorios de Firestore', () => {
 
   it('la otra persona lee los alimentos y platos tal como se guardaron', async () => {
     const { arroz, paella } = await crearPaella();
-    await ana.alimentos.corregirValores(arroz.id, { ...valoresPor100, kcal: 360 });
+    await ana.alimentos.editarManual(arroz.id, {
+      nombre: 'Arroz',
+      valoresPor100: { ...valoresPor100, kcal: 360 },
+    });
     await ana.enviar();
     expect(await luis.repositorios.alimentos.obtener(arroz.id)).toEqual(
       await ana.repositorios.alimentos.obtener(arroz.id),

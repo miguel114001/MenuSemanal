@@ -24,9 +24,13 @@ npm run comprobar
 
 ## Publicación
 
-Cada cambio pasa los controles en GitHub. `npm run pruebas:datos` prueba las reglas de seguridad y el guardado con un emulador de Firestore, y
-necesita Java 21. Los que llegan a la rama `main` se publican solos en
-GitHub Pages.
+Cada cambio pasa los controles en GitHub, y los que llegan a la rama `main` se publican solos en
+GitHub Pages. Además de `npm run comprobar`, allí se pasan estas pruebas:
+
+- `npm run pruebas:datos`: las reglas de seguridad y el guardado, con un emulador de Firestore.
+  Necesita Java 21.
+- `npm run pruebas:pantallas`: las pantallas en un navegador, en tamaño de móvil y de ordenador.
+  La primera vez hay que ejecutar `npx playwright install chromium`.
 
 ## Capas
 

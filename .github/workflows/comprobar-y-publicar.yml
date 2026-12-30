@@ -28,6 +28,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm run pruebas:datos
+      - run: npx playwright install --with-deps chromium
+      - run: npm run pruebas:pantallas
       - run: npm run generar
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5

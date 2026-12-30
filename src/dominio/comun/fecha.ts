@@ -29,6 +29,11 @@ export class Fecha {
     throw new DatosNoValidosError(`La fecha «${texto}» no es válida.`);
   }
 
+  /** El día de hoy donde está la persona, no el de UTC. */
+  static hoy(ahora = new Date()): Fecha {
+    return new Fecha(ahora.getFullYear(), ahora.getMonth() + 1, ahora.getDate());
+  }
+
   sumarDias(dias: number): Fecha {
     return Fecha.desdeMilisegundos(this.aMilisegundos() + dias * MILISEGUNDOS_POR_DIA);
   }

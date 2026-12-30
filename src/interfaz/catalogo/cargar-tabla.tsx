@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import type { CargadorTablas, FuenteAlimentos } from '../../dominio/alimentos/fuente-alimentos';
+import { DatosNoValidosError } from '../../dominio/comun/errores';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { TEXTOS } from '../comun/textos';
 
@@ -41,7 +42,9 @@ export function CargarTabla({ fuentes, cargador }: Propiedades) {
       await cargador.cargar(await archivo.text());
       setTablas(await contar(fuentes));
     } catch (fallo) {
-      setError(mensajeDeError(fallo));
+      setError(
+        fallo instanceof DatosNoValidosError ? TEXTOS.archivoNoValido : mensajeDeError(fallo),
+      );
     } finally {
       setCargando(false);
     }
@@ -55,7 +58,7 @@ export function CargarTabla({ fuentes, cargador }: Propiedades) {
   };
 
   return (
-    <section className="tablas">
+    <section className="tarjeta">
       <h2>{TEXTOS.tablas}</h2>
       {tablas?.map(({ origen, cantidad }) => (
         <p key={origen}>{TEXTOS.estadoTabla(origen, cantidad)}</p>
@@ -72,6 +75,7 @@ export function CargarTabla({ fuentes, cargador }: Propiedades) {
         </label>
       )}
       {error && <p role="alert">{error}</p>}
+      <p className="tenue">{TEXTOS.citaTablas}</p>
     </section>
   );
 }

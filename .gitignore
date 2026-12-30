@@ -3,6 +3,7 @@ node_modules/
 datos/
 dist/
 coverage/
+test-results/
 .env
 .env.*
 *.log

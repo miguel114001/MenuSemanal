@@ -7,10 +7,12 @@ import {
 } from 'firebase/firestore';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ServicioAlimentos } from './aplicacion/servicio-alimentos';
 import { ServicioHogar } from './aplicacion/servicio-hogar';
 import { AccesoGoogle } from './infraestructura/firebase/acceso-google';
 import { CONFIGURACION_FIREBASE } from './infraestructura/firebase/configuracion';
 import { crearRepositorios } from './infraestructura/firebase/repositorios';
+import { Fecha } from './dominio/comun/fecha';
 import { Aplicacion } from './interfaz/aplicacion';
 import './interfaz/comun/estilos.css';
 
@@ -25,14 +27,17 @@ const base = initializeFirestore(firebase, {
 const repositorios = crearRepositorios(base, (error) => {
   console.error('No se ha podido guardar un cambio.', error);
 });
+const { hogar, alimentos, platos, fuentes, cargadorTablas } = repositorios;
+const entorno = { generarId: () => crypto.randomUUID(), hoy: () => Fecha.hoy() };
 
 createRoot(raiz).render(
   <StrictMode>
     <Aplicacion
       acceso={new AccesoGoogle(getAuth(firebase))}
-      hogares={new ServicioHogar(repositorios.hogar)}
-      fuentes={repositorios.fuentes}
-      cargadorTablas={repositorios.cargadorTablas}
+      hogares={new ServicioHogar(hogar)}
+      alimentos={new ServicioAlimentos(alimentos, platos, fuentes, entorno)}
+      fuentes={fuentes}
+      cargadorTablas={cargadorTablas}
     />
   </StrictMode>,
 );

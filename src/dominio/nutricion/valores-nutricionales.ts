@@ -50,6 +50,10 @@ export class ValoresNutricionales implements DatosNutricionales {
     });
   }
 
+  esIgualA(otros: ValoresNutricionales): boolean {
+    return NUTRIENTES.every((nutriente) => this[nutriente] === otros[nutriente]);
+  }
+
   faltanDatos(): boolean {
     return NUTRIENTES.some((nutriente) => this[nutriente] === null);
   }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Alimento } from '../../dominio/alimentos/alimento';
+import { Alimento, MEDIDAS } from '../../dominio/alimentos/alimento';
 import type { RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
 import { DatosNoValidosError } from '../../dominio/comun/errores';
 import { Fecha } from '../../dominio/comun/fecha';
@@ -55,7 +55,7 @@ const esquemaComposicion = z.discriminatedUnion('tipo', [
       z.object({
         alimentoId: z.string(),
         cantidad: z.number(),
-        medida: z.enum(['BASE', 'UNIDADES']),
+        medida: z.enum(MEDIDAS),
       }),
     ),
   }),

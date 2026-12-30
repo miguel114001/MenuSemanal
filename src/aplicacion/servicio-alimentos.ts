@@ -7,12 +7,14 @@ import {
 } from '../dominio/alimentos/alimento';
 import {
   filtrarPorNombre,
+  idDeRegistro,
   type FuenteAlimentos,
   type RegistroFuente,
 } from '../dominio/alimentos/fuente-alimentos';
 import type { RepositorioAlimentos } from '../dominio/alimentos/repositorio-alimentos';
 import { IngredienteFijoError, NombreRepetidoError } from '../dominio/comun/errores';
 import { Historial } from '../dominio/comun/historial';
+import type { AlFallar } from '../dominio/comun/repositorio';
 import { claveDeNombre, comprobarNombreLibre } from '../dominio/comun/nombre';
 import {
   ValoresNutricionales,
@@ -38,12 +40,16 @@ export type IngredienteEncontrado =
       readonly registro: RegistroFuente;
     };
 
-export interface AlimentoManual {
+export interface EdicionAlimento {
   readonly nombre: string;
-  readonly marca?: string;
-  readonly unidad: Unidad;
+  readonly marca?: string | undefined;
   readonly valoresPor100: DatosNutricionales;
-  readonly cantidadPorUnidad?: number;
+  readonly cantidadPorUnidad?: number | undefined;
+}
+
+export interface AlimentoManual extends EdicionAlimento {
+  /** No se cambia después, porque las recetas ya cuentan con ella. */
+  readonly unidad: Unidad;
 }
 
 export class ServicioAlimentos {
@@ -63,6 +69,11 @@ export class ServicioAlimentos {
     this.platos = platos;
     this.fuentes = fuentes;
     this.entorno = entorno;
+  }
+
+  /** Avisa ahora y cada vez que cambian los alimentos usados o añadidos, también los eliminados. */
+  escuchar(alCambiar: (alimentos: readonly Alimento[]) => void, alFallar: AlFallar) {
+    return this.alimentos.escuchar(alCambiar, alFallar);
   }
 
   /** Busca siempre en todo: los guardados y las tablas, con los más parecidos primero. */
@@ -121,19 +132,22 @@ export class ServicioAlimentos {
     });
   }
 
-  async renombrar(id: string, nombre: string, marca?: string): Promise<void> {
+  /** Las calorías solo se corrigen si cambian, para no guardar versiones iguales. */
+  async editarManual(id: string, datos: EdicionAlimento): Promise<void> {
+    const { nombre, marca, cantidadPorUnidad } = datos;
+    const valores = new ValoresNutricionales(datos.valoresPor100);
     const alimento = await obtenerExistente(this.alimentos, id);
-    await this.exigirNombreFueraDelCatalogo(nombre, marca);
+    if (!alimento.esFijo) await this.exigirNombreFueraDelCatalogo(nombre, marca);
     comprobarNombreLibre({ id, nombre, marca, activo: true }, await this.alimentos.obtenerTodos());
+    const { actual } = alimento.fichas;
     alimento.renombrar(nombre, marca);
-    await this.alimentos.guardar(alimento);
-  }
-
-  async corregirValores(id: string, valoresPor100: DatosNutricionales): Promise<void> {
-    const valores = new ValoresNutricionales(valoresPor100);
-    await this.modificar(id, (alimento) => {
+    if (!valores.esIgualA(actual.valoresPor100)) {
       alimento.corregirValores(valores, this.entorno.hoy());
-    });
+    }
+    if (cantidadPorUnidad !== undefined && cantidadPorUnidad !== actual.cantidadPorUnidad) {
+      alimento.indicarCantidadPorUnidad(cantidadPorUnidad, this.entorno.hoy());
+    }
+    await this.alimentos.guardar(alimento);
   }
 
   async indicarCantidadPorUnidad(id: string, cantidad: number): Promise<void> {
@@ -198,10 +212,6 @@ export class ServicioAlimentos {
     cambio(alimento);
     await this.alimentos.guardar(alimento);
   }
-}
-
-function idDeRegistro({ origen, codigo }: RegistroFuente): string {
-  return `${origen.toLowerCase()}-${codigo}`;
 }
 
 function iniciarFicha(
