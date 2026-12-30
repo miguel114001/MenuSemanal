@@ -64,12 +64,12 @@ service cloud.firestore {
         && datos.fichas is list && datos.fichas.size() > 0;
     }
 
+    // Los platos antiguos llevaban «tiposAptos». Se admite para poder leerlos y corregirlos.
     function esPlato(datos) {
       return datos.keys().hasOnly(['nombre', 'categoria', 'tiposAptos', 'minutos', 'notas',
           'activo', 'composiciones'])
         && datos.nombre is string && datos.nombre.size() > 0
         && datos.categoria is string
-        && datos.tiposAptos is list
         && (datos.minutos == null || datos.minutos is number)
         && esTextoOpcional(datos.notas)
         && datos.activo is bool

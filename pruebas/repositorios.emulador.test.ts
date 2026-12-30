@@ -17,6 +17,7 @@ import { abrirComo, abrirComoConsola, cerrarTodo, prepararHogar } from './entorn
 
 const martes = Fecha.desdeTexto('2027-01-05');
 const comida = { fecha: martes, tipo: 'MEDIA_MANANA' } as const;
+const unPlato = (platoId: string) => ({ tipo: 'PLATO', platoId }) as const;
 const cena = { fecha: martes.sumarDias(7), tipo: 'CENA' } as const;
 const valoresPor100 = { kcal: 350, proteinas: 7, hidratos: 78, grasas: null };
 
@@ -31,7 +32,7 @@ function iniciar(base: Firestore) {
     hogar: new ServicioHogar(hogar),
     alimentos: new ServicioAlimentos(alimentos, platos, fuentes, entorno),
     platos: new ServicioPlatos(platos, alimentos, entorno),
-    menu: new ServicioMenu(menus, platos, entorno),
+    menu: new ServicioMenu(menus, platos, alimentos, entorno),
     enviar: () => waitForPendingWrites(base),
   };
 }
@@ -58,7 +59,7 @@ describe('Repositorios de Firestore', () => {
       cantidadPorUnidad: 2,
     });
     const paella = await ana.platos.crear(
-      { nombre: 'Paella', categoria: 'PLATO_UNICO', tiposAptos: ['COMIDA'], minutos: 40 },
+      { nombre: 'Paella', categoria: 'PLATO_UNICO', minutos: 40 },
       new Receta([{ alimentoId: arroz.id, cantidad: 100, medida: 'UNIDADES' }], 2),
     );
     await ana.enviar();
@@ -88,8 +89,8 @@ describe('Repositorios de Firestore', () => {
   it('las dos personas añaden platos a la misma comida a la vez sin perder nada', async () => {
     const { paella } = await crearPaella();
     await Promise.all([
-      ana.menu.agregarPlato(comida, paella.id, ['persona1']),
-      luis.menu.agregarPlato(comida, paella.id, ['persona2']),
+      ana.menu.agregar(comida, unPlato(paella.id), ['persona1']),
+      luis.menu.agregar(comida, unPlato(paella.id), ['persona2']),
     ]);
     await Promise.all([ana.enviar(), luis.enviar()]);
     expect(await platosEn(ana, comida)).toHaveLength(2);
@@ -98,7 +99,7 @@ describe('Repositorios de Firestore', () => {
 
   it('al asignar un plato a una sola persona, la otra deja de tenerlo', async () => {
     const { paella } = await crearPaella();
-    await ana.menu.agregarPlato(comida, paella.id, ['persona1', 'persona2']);
+    await ana.menu.agregar(comida, unPlato(paella.id), ['persona1', 'persona2']);
     const [plato] = await platosEn(ana, comida);
     await ana.menu.asignar(comida, plato?.id ?? '', ['persona2']);
     await ana.enviar();
@@ -106,9 +107,18 @@ describe('Repositorios de Firestore', () => {
     expect(leido?.raciones).toEqual([{ personaId: 'persona2', cantidad: 1 }]);
   });
 
+  it('la otra persona lee un ingrediente suelto con la cantidad de cada una', async () => {
+    const { arroz } = await crearPaella();
+    const suelto = { tipo: 'ALIMENTO', alimentoId: arroz.id, medida: 'UNIDADES' } as const;
+    await ana.menu.agregar(comida, suelto, ['persona1', 'persona2'], 40);
+    await ana.enviar();
+    expect(await platosEn(luis, comida)).toEqual(await platosEn(ana, comida));
+    expect((await platosEn(luis, comida))[0]).toMatchObject({ contenido: suelto });
+  });
+
   it('duplica en otra semana y lo deshace', async () => {
     const { paella } = await crearPaella();
-    await ana.menu.agregarPlato(comida, paella.id, ['persona1']);
+    await ana.menu.agregar(comida, unPlato(paella.id), ['persona1']);
     const cambios = await ana.menu.duplicarComida(comida, [cena]);
     await ana.enviar();
     expect(await platosEn(luis, cena)).toHaveLength(1);
@@ -128,7 +138,7 @@ describe('Repositorios de Firestore', () => {
         throw error;
       },
     );
-    await ana.menu.agregarPlato(comida, paella.id, ['persona1']);
+    await ana.menu.agregar(comida, unPlato(paella.id), ['persona1']);
     await vi.waitFor(() => {
       expect(recibidos.at(-1)?.hueco(martes, 'MEDIA_MANANA').selecciones).toHaveLength(1);
     });

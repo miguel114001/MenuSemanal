@@ -14,7 +14,6 @@ const alimento = {
 const plato = {
   nombre: 'Sopa',
   categoria: 'PRIMERO',
-  tiposAptos: [],
   minutos: null,
   notas: null,
   activo: true,

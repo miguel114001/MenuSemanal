@@ -51,7 +51,7 @@ const yogur = await alimentos.crearManual({
 });
 const platos = new ServicioPlatos(repositorioPlatos, repositorioAlimentos, entorno);
 await platos.crear(
-  { nombre: 'Yogur con fruta', categoria: 'POSTRE', tiposAptos: ['MERIENDA'] },
+  { nombre: 'Yogur con fruta', categoria: 'POSTRE' },
   new Receta([{ alimentoId: yogur.id, cantidad: 125, medida: 'BASE' }], 1),
 );
 

@@ -1,14 +1,21 @@
+import type { Medida } from '../alimentos/alimento';
 import { exigirMayorQueCero } from '../comun/cantidad';
 import { DatosNoValidosError } from '../comun/errores';
 
+/** Lo que se pone en una comida: un plato o un ingrediente suelto. */
+export type Contenido =
+  | { readonly tipo: 'PLATO'; readonly platoId: string }
+  | { readonly tipo: 'ALIMENTO'; readonly alimentoId: string; readonly medida: Medida };
+
 export interface RacionPersona {
   readonly personaId: string;
+  /** Raciones si es un plato. Si es un ingrediente, su cantidad en la medida elegida. */
   readonly cantidad: number;
 }
 
 export interface DatosSeleccion {
   readonly id: string;
-  readonly platoId: string;
+  readonly contenido: Contenido;
   readonly raciones: readonly RacionPersona[];
   /** Posición dentro de la comida. */
   readonly orden?: number;
@@ -18,14 +25,14 @@ export interface DatosSeleccion {
 const RACIONES_INICIALES = 1;
 
 /**
- * Un plato puesto en una comida, con las raciones de cada persona que lo come.
+ * Un plato o un ingrediente puesto en una comida, con lo que come cada persona.
  *
  * No se modifica: cada cambio devuelve otra selección con el mismo id. Así se puede guardar cómo
  * estaba antes de una operación.
  */
 export class Seleccion {
   readonly id: string;
-  readonly platoId: string;
+  readonly contenido: Contenido;
   readonly raciones: readonly RacionPersona[];
   readonly orden: number;
   readonly nota: string | undefined;
@@ -39,20 +46,32 @@ export class Seleccion {
     }
     for (const racion of datos.raciones) exigirMayorQueCero(racion.cantidad);
     this.id = datos.id;
-    this.platoId = datos.platoId;
+    this.contenido = datos.contenido;
     this.raciones = datos.raciones.map((racion) => ({ ...racion }));
     this.orden = datos.orden ?? 0;
     this.nota = datos.nota;
   }
 
-  static para(id: string, platoId: string, personaIds: readonly string[]): Seleccion {
-    return new Seleccion({ id, platoId, raciones: personaIds.map(racionInicial) });
+  static para(
+    id: string,
+    contenido: Contenido,
+    personaIds: readonly string[],
+    cantidad = RACIONES_INICIALES,
+  ): Seleccion {
+    const raciones = personaIds.map((personaId) => ({ personaId, cantidad }));
+    return new Seleccion({ id, contenido, raciones });
   }
 
-  /** Quien ya lo tenía asignado conserva sus raciones. */
+  /**
+   * Quien ya lo tenía asignado conserva su cantidad. Quien se añade empieza con 1 ración, o con la
+   * cantidad de la otra persona si es un ingrediente: 1 gramo no serviría de nada.
+   */
   asignarA(personaIds: readonly string[]): Seleccion {
+    const cantidad =
+      this.contenido.tipo === 'ALIMENTO' ? this.raciones[0]?.cantidad : RACIONES_INICIALES;
     const raciones = personaIds.map(
-      (personaId) => this.racionDe(personaId) ?? racionInicial(personaId),
+      (personaId) =>
+        this.racionDe(personaId) ?? { personaId, cantidad: cantidad ?? RACIONES_INICIALES },
     );
     return this.con({ raciones });
   }
@@ -67,9 +86,18 @@ export class Seleccion {
     return this.con({ raciones });
   }
 
-  /** La nota se borra porque era del plato anterior. */
-  conPlato(platoId: string): Seleccion {
-    return this.con({ platoId, nota: undefined });
+  /**
+   * Sigue siendo para las mismas personas. La nota se borra porque era de lo anterior.
+   *
+   * De un plato a otro se conservan las raciones. En los demás casos no significan lo mismo, así que
+   * todas empiezan con la cantidad indicada.
+   */
+  conContenido(contenido: Contenido, cantidad = RACIONES_INICIALES): Seleccion {
+    const entrePlatos = this.contenido.tipo === 'PLATO' && contenido.tipo === 'PLATO';
+    const raciones = entrePlatos
+      ? this.raciones
+      : this.raciones.map(({ personaId }) => ({ personaId, cantidad }));
+    return this.con({ contenido, raciones, nota: undefined });
   }
 
   conNota(nota: string | undefined): Seleccion {
@@ -88,10 +116,10 @@ export class Seleccion {
     return this.raciones.find((racion) => racion.personaId === personaId);
   }
 
-  /** Compara lo que una persona puede cambiar: el plato, las raciones y la nota. */
+  /** Compara lo que una persona puede cambiar: el contenido, las raciones y la nota. */
   tieneLoMismoQue(otra: Seleccion): boolean {
     return (
-      this.platoId === otra.platoId &&
+      esElMismo(this.contenido, otra.contenido) &&
       this.nota === otra.nota &&
       this.raciones.length === otra.raciones.length &&
       this.raciones.every(
@@ -101,11 +129,14 @@ export class Seleccion {
   }
 
   private con(cambios: Partial<DatosSeleccion>): Seleccion {
-    const { id, platoId, raciones, orden, nota } = this;
-    return new Seleccion({ id, platoId, raciones, orden, nota, ...cambios });
+    const { id, contenido, raciones, orden, nota } = this;
+    return new Seleccion({ id, contenido, raciones, orden, nota, ...cambios });
   }
 }
 
-function racionInicial(personaId: string): RacionPersona {
-  return { personaId, cantidad: RACIONES_INICIALES };
+function esElMismo(uno: Contenido, otro: Contenido): boolean {
+  if (uno.tipo === 'PLATO') return otro.tipo === 'PLATO' && uno.platoId === otro.platoId;
+  return (
+    otro.tipo === 'ALIMENTO' && uno.alimentoId === otro.alimentoId && uno.medida === otro.medida
+  );
 }

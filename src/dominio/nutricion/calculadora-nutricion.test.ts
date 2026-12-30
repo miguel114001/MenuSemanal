@@ -4,12 +4,13 @@ import { Fecha } from '../comun/fecha';
 import { Historial } from '../comun/historial';
 import { HuecoComida } from '../menu/hueco-comida';
 import { MenuSemanal } from '../menu/menu-semanal';
-import { Seleccion } from '../menu/seleccion';
+import { Seleccion, type Contenido } from '../menu/seleccion';
 import { Receta, ValoresDirectos, type Composicion } from '../platos/composicion';
 import { Plato } from '../platos/plato';
 import { CalculadoraNutricion } from './calculadora-nutricion';
 import { ValoresNutricionales } from './valores-nutricionales';
 
+const unPlato = (platoId: string): Contenido => ({ tipo: 'PLATO', platoId });
 const martes = Fecha.desdeTexto('2027-01-05');
 const lunes = Fecha.desdeTexto('2027-01-04');
 const domingoAnterior = Fecha.desdeTexto('2027-01-03');
@@ -28,7 +29,6 @@ const crearPlato = (id: string, composicion: Composicion) =>
     id,
     nombre: id,
     categoria: 'PRIMERO',
-    tiposAptos: ['COMIDA'],
     composiciones: Historial.iniciar(composicion),
   });
 const recetaDeArroz = new Receta([{ alimentoId: 'arroz', cantidad: 160, medida: 'BASE' }], 2);
@@ -51,11 +51,22 @@ describe('CalculadoraNutricion', () => {
       [],
     );
     const comida = new HuecoComida(martes, 'COMIDA', [
-      Seleccion.para('s1', 'pizza', ['ana', 'luis']).cambiarRaciones('luis', 0.5),
-      Seleccion.para('s2', 'sopa', ['ana']),
+      Seleccion.para('s1', unPlato('pizza'), ['ana', 'luis']).cambiarRaciones('luis', 0.5),
+      Seleccion.para('s2', unPlato('sopa'), ['ana']),
     ]);
     expect(calculadora.deComida(comida, 'ana').valores.kcal).toBe(900);
     expect(calculadora.deComida(comida, 'luis').valores.kcal).toBe(400);
+  });
+
+  it('suma los ingredientes sueltos con la cantidad de cada persona', () => {
+    const calculadora = new CalculadoraNutricion([], [crearAlimento('manzana', valores(50, null))]);
+    const manzana = { tipo: 'ALIMENTO', alimentoId: 'manzana', medida: 'BASE' } as const;
+    const merienda = new HuecoComida(martes, 'MERIENDA', [
+      Seleccion.para('s1', manzana, ['ana', 'luis'], 200).cambiarRaciones('luis', 100),
+    ]);
+    expect(calculadora.deComida(merienda, 'ana').valores.kcal).toBe(100);
+    expect(calculadora.deComida(merienda, 'luis').valores.kcal).toBe(50);
+    expect([...calculadora.deComida(merienda, 'ana').alimentosSinDatos]).toEqual(['manzana']);
   });
 
   it('calcula el día, la semana y la media de los días en que la persona tiene platos', () => {
@@ -64,9 +75,9 @@ describe('CalculadoraNutricion', () => {
       [],
     );
     const menu = new MenuSemanal(martes, [
-      new HuecoComida(lunes, 'COMIDA', [Seleccion.para('s1', 'pizza', ['ana', 'luis'])]),
-      new HuecoComida(martes, 'COMIDA', [Seleccion.para('s2', 'pizza', ['ana'])]),
-      new HuecoComida(martes, 'CENA', [Seleccion.para('s3', 'pizza', ['ana'])]),
+      new HuecoComida(lunes, 'COMIDA', [Seleccion.para('s1', unPlato('pizza'), ['ana', 'luis'])]),
+      new HuecoComida(martes, 'COMIDA', [Seleccion.para('s2', unPlato('pizza'), ['ana'])]),
+      new HuecoComida(martes, 'CENA', [Seleccion.para('s3', unPlato('pizza'), ['ana'])]),
     ]);
     const [, diaMartes] = menu.dias;
     expect(diaMartes && calculadora.deDia(diaMartes, 'ana').valores.kcal).toBe(1600);

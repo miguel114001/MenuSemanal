@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import { filtrarPorNombre } from '../../dominio/alimentos/fuente-alimentos';
-import { TIPOS_COMIDA, type TipoComida } from '../../dominio/menu/tipo-comida';
 import { CATEGORIAS_PLATO, type CategoriaPlato, type Plato } from '../../dominio/platos/plato';
 import { AvisoDeshacer } from '../comun/aviso-deshacer';
 import { Eliminados } from '../comun/eliminados';
@@ -24,7 +23,6 @@ type Abierto = { readonly tipo: 'NUEVO' } | { readonly tipo: 'EXISTENTE'; readon
 
 export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
   const [texto, setTexto] = useState('');
-  const [comida, setComida] = useState<TipoComida | ''>('');
   const [categoria, setCategoria] = useState<CategoriaPlato | ''>('');
   const [abierto, setAbierto] = useState<Abierto>();
   const [eliminado, setEliminado] = useState<Plato>();
@@ -80,29 +78,19 @@ export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
           }}
         />
       </label>
-      <div className="filtros">
-        <Selector
-          etiqueta={platos.filtroComida}
-          valor={comida}
-          opciones={TIPOS_COMIDA}
-          textos={TEXTOS.comidas}
-          vacio={platos.todas}
-          alCambiar={setComida}
-        />
-        <Selector
-          etiqueta={platos.filtroCategoria}
-          valor={categoria}
-          opciones={CATEGORIAS_PLATO}
-          textos={TEXTOS.categorias}
-          vacio={platos.todas}
-          alCambiar={setCategoria}
-        />
-      </div>
+      <Selector
+        etiqueta={platos.filtroCategoria}
+        valor={categoria}
+        opciones={CATEGORIAS_PLATO}
+        textos={TEXTOS.categorias}
+        vacio={platos.todas}
+        alCambiar={setCategoria}
+      />
       {problema !== undefined && <p role="alert">{mensajeDeError(problema)}</p>}
       {activos ? (
         <ListaPlatos
           todos={activos}
-          visibles={filtrar(activos, texto, comida, categoria)}
+          visibles={filtrar(activos, texto, categoria)}
           alAbrir={(plato) => {
             setAbierto({ tipo: 'EXISTENTE', plato });
           }}
@@ -185,7 +173,7 @@ function ListaPlatos({ todos, visibles, alAbrir }: PropiedadesLista) {
           >
             <span className="fila-texto">
               <span className="fila-nombre">{plato.nombre}</span>
-              <span className="tenue">{describir(plato)}</span>
+              <span className="tenue">{TEXTOS.categorias[plato.descripcion.categoria]}</span>
               {racion && (
                 <span className="tenue">
                   {TEXTOS.alimentos.macros(
@@ -210,22 +198,13 @@ function ListaPlatos({ todos, visibles, alAbrir }: PropiedadesLista) {
   );
 }
 
-function describir({ descripcion: { categoria, tiposAptos } }: Plato): string {
-  return [TEXTOS.categorias[categoria], ...tiposAptos.map((tipo) => TEXTOS.comidas[tipo])].join(
-    ' · ',
-  );
-}
-
 function filtrar(
   platos: readonly PlatoCalculado[],
   texto: string,
-  comida: TipoComida | '',
   categoria: CategoriaPlato | '',
 ): readonly PlatoCalculado[] {
   const deLosFiltros = platos.filter(
-    ({ plato }) =>
-      (comida === '' || plato.sirvePara(comida)) &&
-      (categoria === '' || plato.descripcion.categoria === categoria),
+    ({ plato }) => categoria === '' || plato.descripcion.categoria === categoria,
   );
   if (texto.trim() === '') return deLosFiltros;
   return filtrarPorNombre(

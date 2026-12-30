@@ -4,11 +4,12 @@ import { Fecha } from '../comun/fecha';
 import { buscarConflictos, deshacerCambios, registrarCambios } from './cambios';
 import { duplicarComida } from './duplicar-comida';
 import { MenuSemanal } from './menu-semanal';
-import { Seleccion } from './seleccion';
+import { Seleccion, type Contenido } from './seleccion';
 
+const unPlato = (platoId: string): Contenido => ({ tipo: 'PLATO', platoId });
 const martes = Fecha.desdeTexto('2027-01-05');
 const jueves = Fecha.desdeTexto('2027-01-07');
-const plato = (id: string) => Seleccion.para(id, `plato-${id}`, ['ana']);
+const plato = (id: string) => Seleccion.para(id, unPlato(`plato-${id}`), ['ana']);
 
 describe('deshacerCambios', () => {
   let menu: MenuSemanal;
@@ -33,11 +34,14 @@ describe('deshacerCambios', () => {
   it('recupera el plato y la nota de antes de sustituirlo', () => {
     comida().actualizar(plato('b').conOrden(1).conNota('sin sal'));
     const cambios = registrarCambios([comida()], () => {
-      comida().sustituir('b', 'arroz');
+      comida().sustituir('b', unPlato('arroz'));
     });
     expect(cambios).toHaveLength(1);
     deshacerCambios(cambios, buscar);
-    expect(comida().seleccion('b')).toMatchObject({ platoId: 'plato-b', nota: 'sin sal' });
+    expect(comida().seleccion('b')).toMatchObject({
+      contenido: unPlato('plato-b'),
+      nota: 'sin sal',
+    });
   });
 
   it('deshace un duplicado en todos los días de una vez, con lo que se reemplazó', () => {
@@ -72,7 +76,7 @@ describe('deshacerCambios', () => {
         comida().agregar(plato('d'));
         comida().agregar(plato('e'));
       });
-      comida().sustituir('d', 'otro');
+      comida().sustituir('d', unPlato('otro'));
       return cambios;
     };
 
@@ -98,11 +102,11 @@ describe('deshacerCambios', () => {
 
   it('también es un conflicto que la otra persona haya quitado un plato cambiado', () => {
     const cambios = registrarCambios([comida()], () => {
-      comida().sustituir('b', 'arroz');
+      comida().sustituir('b', unPlato('arroz'));
     });
     comida().quitar('b');
     expect(buscarConflictos(cambios, buscar)).toHaveLength(1);
     deshacerCambios(cambios, buscar, 'DESHACER_IGUALMENTE');
-    expect(comida().seleccion('b')?.platoId).toBe('plato-b');
+    expect(comida().seleccion('b')?.contenido).toEqual(unPlato('plato-b'));
   });
 });

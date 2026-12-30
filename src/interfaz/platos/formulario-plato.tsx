@@ -2,7 +2,6 @@ import { useId, useState, type SyntheticEvent } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import { Historial } from '../../dominio/comun/historial';
-import { TIPOS_COMIDA, type TipoComida } from '../../dominio/menu/tipo-comida';
 import {
   NUTRIENTES,
   ValoresNutricionales,
@@ -53,7 +52,6 @@ export function FormularioPlato(propiedades: Propiedades) {
 
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [categoria, setCategoria] = useState<CategoriaPlato | ''>(inicial?.categoria ?? '');
-  const [tiposAptos, setTiposAptos] = useState<readonly TipoComida[]>(inicial?.tiposAptos ?? []);
   const [minutos, setMinutos] = useState(escribirParaEditar(inicial?.minutos));
   const [notas, setNotas] = useState(inicial?.notas ?? '');
   const [conReceta, setConReceta] = useState(directos === undefined);
@@ -78,10 +76,7 @@ export function FormularioPlato(propiedades: Propiedades) {
     evento.preventDefault();
     const leidos = leerValores(valores);
     const tiempo = leerNumero(minutos);
-    if (categoria === '' || tiposAptos.length === 0) {
-      avisar(platos.faltaComida);
-      return;
-    }
+    if (categoria === '') return;
     if (tiempo === undefined || tiempo === 0) {
       avisar(TEXTOS.numeroMayorQueCero);
       return;
@@ -95,7 +90,6 @@ export function FormularioPlato(propiedades: Propiedades) {
     const descripcion = {
       nombre,
       categoria,
-      tiposAptos,
       minutos: tiempo ?? undefined,
       notas: notas.trim() === '' ? undefined : notas.trim(),
     };
@@ -121,26 +115,6 @@ export function FormularioPlato(propiedades: Propiedades) {
           alCambiar={setCategoria}
           obligatorio
         />
-        <fieldset className="opciones">
-          <legend>{platos.sirvePara}</legend>
-          {TIPOS_COMIDA.map((tipo) => (
-            <label key={tipo}>
-              <input
-                type="checkbox"
-                checked={tiposAptos.includes(tipo)}
-                onChange={() => {
-                  // Se guardan en el orden del día, no en el que se marcan.
-                  setTiposAptos((anteriores) =>
-                    TIPOS_COMIDA.filter((otro) =>
-                      otro === tipo ? !anteriores.includes(otro) : anteriores.includes(otro),
-                    ),
-                  );
-                }}
-              />
-              {TEXTOS.comidas[tipo]}
-            </label>
-          ))}
-        </fieldset>
         <fieldset className="opciones">
           <legend>{platos.calorias}</legend>
           {[true, false].map((opcion) => (
@@ -234,7 +208,6 @@ function CaloriasPorRacion({ lineas, leida }: PropiedadesCalorias) {
     id: 'borrador',
     nombre: platos.nuevo,
     categoria: 'OTRO',
-    tiposAptos: [],
     composiciones: Historial.iniciar(leida.receta),
   });
   const racion = calcularRacion(borrador, leida.alimentos);

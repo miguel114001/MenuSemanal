@@ -10,16 +10,10 @@ const crear = () =>
     id: 'p1',
     nombre: 'Paella',
     categoria: 'PLATO_UNICO',
-    tiposAptos: ['COMIDA'],
     composiciones: Historial.iniciar(new Receta([arroz], 2)),
   });
 
 describe('Plato', () => {
-  it('sabe para qué comidas sirve', () => {
-    expect(crear().sirvePara('COMIDA')).toBe(true);
-    expect(crear().sirvePara('DESAYUNO')).toBe(false);
-  });
-
   it('no se puede elegir mientras está eliminado, y se puede recuperar', () => {
     const plato = crear();
     plato.archivar();

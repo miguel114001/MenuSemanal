@@ -70,15 +70,20 @@ const esquemaComposicion = z.discriminatedUnion('tipo', [
 const esquemaPlato = z.object({
   nombre: z.string(),
   categoria: z.enum(CATEGORIAS_PLATO),
-  tiposAptos: z.array(z.enum(TIPOS_COMIDA)),
   minutos: numeroOpcional,
   notas: textoOpcional,
   activo: z.boolean(),
   composiciones: z.array(esquemaComposicion),
 });
 
+const esquemaContenido = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('PLATO'), platoId: z.string() }),
+  z.object({ tipo: z.literal('ALIMENTO'), alimentoId: z.string(), medida: z.enum(MEDIDAS) }),
+]);
+
 const esquemaSeleccion = z.object({
-  platoId: z.string(),
+  contenido: esquemaContenido,
+  /** De un plato son raciones, y de un ingrediente suelto, su cantidad. */
   raciones: z.record(z.string(), z.number()),
   orden: z.number(),
   nota: textoOpcional,
@@ -145,11 +150,10 @@ export function leerAlimento(id: string, datos: unknown): Alimento {
 }
 
 export function escribirPlato(plato: Plato): DocumentoPlato {
-  const { nombre, categoria, tiposAptos, minutos, notas } = plato.descripcion;
+  const { nombre, categoria, minutos, notas } = plato.descripcion;
   return {
     nombre,
     categoria,
-    tiposAptos: [...tiposAptos],
     minutos: minutos ?? null,
     notas: notas ?? null,
     activo: plato.activo,
@@ -174,7 +178,7 @@ export function leerPlato(id: string, datos: unknown): Plato {
 
 export function escribirSeleccion(seleccion: Seleccion): DocumentoSeleccion {
   return {
-    platoId: seleccion.platoId,
+    contenido: { ...seleccion.contenido },
     raciones: Object.fromEntries(
       seleccion.raciones.map(({ personaId, cantidad }) => [personaId, cantidad]),
     ),
@@ -262,10 +266,10 @@ function leerHueco(
     Fecha.desdeTexto(fecha),
     tipo,
     Object.entries(selecciones).map(
-      ([id, { platoId, raciones, orden, nota }]) =>
+      ([id, { contenido, raciones, orden, nota }]) =>
         new Seleccion({
           id,
-          platoId,
+          contenido,
           orden,
           nota: nota ?? undefined,
           raciones: Object.entries(raciones).map(([personaId, cantidad]) => ({

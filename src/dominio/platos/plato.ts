@@ -3,7 +3,6 @@ import { PlatoArchivadoError } from '../comun/errores';
 import type { Fecha } from '../comun/fecha';
 import type { Historial } from '../comun/historial';
 import { exigirNombre } from '../comun/nombre';
-import type { TipoComida } from '../menu/tipo-comida';
 import type { Composicion } from './composicion';
 
 export const CATEGORIAS_PLATO = [
@@ -21,7 +20,6 @@ export type CategoriaPlato = (typeof CATEGORIAS_PLATO)[number];
 export interface DescripcionPlato {
   readonly nombre: string;
   readonly categoria: CategoriaPlato;
-  readonly tiposAptos: readonly TipoComida[];
   readonly minutos?: number | undefined;
   readonly notas?: string | undefined;
 }
@@ -59,10 +57,6 @@ export class Plato {
 
   get activo(): boolean {
     return this._activo;
-  }
-
-  sirvePara(tipo: TipoComida): boolean {
-    return this._descripcion.tiposAptos.includes(tipo);
   }
 
   /** El nombre nuevo se ve también en las semanas pasadas. */

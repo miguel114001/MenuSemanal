@@ -555,17 +555,6 @@ select {
 
 /* Platos */
 
-.filtros {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.filtros .selector span {
-  color: var(--tenue);
-  font-size: 0.875rem;
-}
-
 .ingrediente {
   display: grid;
   grid-template-columns: 1fr auto;

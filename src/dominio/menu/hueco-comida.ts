@@ -1,9 +1,9 @@
 import { DatosNoValidosError } from '../comun/errores';
 import type { Fecha } from '../comun/fecha';
-import type { Seleccion } from './seleccion';
+import type { Contenido, Seleccion } from './seleccion';
 import type { TipoComida } from './tipo-comida';
 
-/** Una casilla del menú, como la comida del martes. Admite cualquier cantidad de platos. */
+/** Una casilla del menú, como la comida del martes. Admite cualquier cantidad de platos e ingredientes. */
 export class HuecoComida {
   readonly fecha: Fecha;
   readonly tipo: TipoComida;
@@ -52,8 +52,8 @@ export class HuecoComida {
     this.actualizar(cambio(this.buscar(seleccionId)));
   }
 
-  sustituir(seleccionId: string, platoId: string): void {
-    this.modificar(seleccionId, (seleccion) => seleccion.conPlato(platoId));
+  sustituir(seleccionId: string, contenido: Contenido, cantidad?: number): void {
+    this.modificar(seleccionId, (seleccion) => seleccion.conContenido(contenido, cantidad));
   }
 
   quitar(seleccionId: string): void {

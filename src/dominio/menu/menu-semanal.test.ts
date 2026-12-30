@@ -3,11 +3,13 @@ import { CantidadNoValidaError, DatosNoValidosError } from '../comun/errores';
 import { Fecha } from '../comun/fecha';
 import { HuecoComida } from './hueco-comida';
 import { MenuSemanal } from './menu-semanal';
-import { Seleccion } from './seleccion';
+import { Seleccion, type Contenido } from './seleccion';
 
+const unPlato = (platoId: string): Contenido => ({ tipo: 'PLATO', platoId });
 const martes = Fecha.desdeTexto('2027-01-05');
-const lentejas = () => Seleccion.para('s1', 'lentejas', ['ana', 'luis']);
-const merluza = () => Seleccion.para('s2', 'merluza', ['ana']);
+const manzana: Contenido = { tipo: 'ALIMENTO', alimentoId: 'manzana', medida: 'BASE' };
+const lentejas = () => Seleccion.para('s1', unPlato('lentejas'), ['ana', 'luis']);
+const merluza = () => Seleccion.para('s2', unPlato('merluza'), ['ana']);
 
 describe('MenuSemanal', () => {
   it('tiene 7 días de lunes a domingo con las 5 comidas vacías', () => {
@@ -61,11 +63,19 @@ describe('HuecoComida', () => {
   it('al sustituir un plato mantiene su sitio y las raciones, y borra la nota', () => {
     const original = lentejas().cambiarRaciones('ana', 0.5).conNota('sin sal');
     const hueco = new HuecoComida(martes, 'COMIDA', [original, merluza()]);
-    hueco.sustituir('s1', 'arroz');
+    hueco.sustituir('s1', unPlato('arroz'));
     const [cambiada] = hueco.selecciones;
-    expect(cambiada?.platoId).toBe('arroz');
+    expect(cambiada?.contenido).toEqual(unPlato('arroz'));
     expect(cambiada?.raciones).toEqual(original.raciones);
     expect(cambiada?.nota).toBeUndefined();
+  });
+
+  it('al cambiar un plato por un ingrediente, cada persona empieza con la cantidad nueva', () => {
+    const hueco = new HuecoComida(martes, 'COMIDA', [lentejas().cambiarRaciones('ana', 2)]);
+    hueco.sustituir('s1', manzana, 150);
+    expect(hueco.selecciones[0]?.raciones.map(({ cantidad }) => cantidad)).toEqual([150, 150]);
+    hueco.sustituir('s1', unPlato('arroz'));
+    expect(hueco.selecciones[0]?.raciones.map(({ cantidad }) => cantidad)).toEqual([1, 1]);
   });
 
   it('avisa si el plato ya no está', () => {
@@ -85,6 +95,11 @@ describe('Seleccion', () => {
     const paraLosDos = merluza().cambiarRaciones('ana', 2).asignarA(['ana', 'luis']);
     expect(paraLosDos.racionDe('ana')?.cantidad).toBe(2);
     expect(paraLosDos.racionDe('luis')?.cantidad).toBe(1);
+  });
+
+  it('al asignar un ingrediente a otra persona, empieza con la misma cantidad', () => {
+    const paraLosDos = Seleccion.para('s3', manzana, ['ana'], 150).asignarA(['ana', 'luis']);
+    expect(paraLosDos.racionDe('luis')?.cantidad).toBe(150);
   });
 
   it('no admite un plato para nadie ni raciones de 0', () => {

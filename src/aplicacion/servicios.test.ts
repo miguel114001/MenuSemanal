@@ -26,6 +26,7 @@ import { ServicioPlatos } from './servicio-platos';
 
 const martes = Fecha.desdeTexto('2027-01-05');
 const comida = { fecha: martes, tipo: 'COMIDA' } as const;
+const unPlato = (platoId: string) => ({ tipo: 'PLATO', platoId }) as const;
 const cena = { fecha: martes, tipo: 'CENA' } as const;
 const valoresPor100 = { kcal: 350, proteinas: 7, hidratos: 78, grasas: 1 };
 
@@ -73,7 +74,7 @@ describe('Servicios', () => {
       entorno,
     );
     platos = new ServicioPlatos(repositorioPlatos, repositorioAlimentos, entorno);
-    menu = new ServicioMenu(repositorioMenus, repositorioPlatos, entorno);
+    menu = new ServicioMenu(repositorioMenus, repositorioPlatos, repositorioAlimentos, entorno);
     nutricion = new ServicioNutricion(repositorioPlatos, repositorioAlimentos);
   });
 
@@ -87,7 +88,7 @@ describe('Servicios', () => {
   const crearPlato = async (nombre: string) => {
     const manual = await alimentos.crearManual({ nombre, unidad: 'GRAMOS', valoresPor100 });
     return platos.crear(
-      { nombre, categoria: 'PRIMERO', tiposAptos: ['COMIDA'] },
+      { nombre, categoria: 'PRIMERO' },
       new Receta([{ alimentoId: manual.id, cantidad: 100, medida: 'BASE' }], 1),
     );
   };
@@ -225,7 +226,7 @@ describe('Servicios', () => {
         valoresPor100,
       });
       const receta = new Receta([{ alimentoId: huevo.id, cantidad: 2, medida: 'UNIDADES' }], 1);
-      const descripcion = { nombre: 'Tortilla', categoria: 'SEGUNDO', tiposAptos: [] } as const;
+      const descripcion = { nombre: 'Tortilla', categoria: 'SEGUNDO' } as const;
       await expect(platos.crear(descripcion, receta)).rejects.toThrow(DatosNoValidosError);
       await alimentos.indicarCantidadPorUnidad(huevo.id, 60);
       await expect(platos.crear(descripcion, receta)).resolves.toMatchObject({
@@ -237,7 +238,7 @@ describe('Servicios', () => {
   describe('ServicioMenu', () => {
     it('planifica una comida y calcula sus calorías', async () => {
       const paella = await crearPlato('Paella');
-      await menu.agregarPlato(comida, paella.id, ['ana']);
+      await menu.agregar(comida, unPlato(paella.id), ['ana']);
       const semana = await repositorioMenus.obtener(martes);
       const calculadora = await nutricion.prepararCalculadora();
       expect(calculadora.deSemana(semana, 'ana').valores.kcal).toBeCloseTo(350);
@@ -246,27 +247,37 @@ describe('Servicios', () => {
 
     it('no deja elegir un plato eliminado, pero sí duplicar una comida que lo tiene', async () => {
       const paella = await crearPlato('Paella');
-      await menu.agregarPlato(comida, paella.id, ['ana']);
+      await menu.agregar(comida, unPlato(paella.id), ['ana']);
       await platos.eliminar(paella.id);
-      await expect(menu.agregarPlato(cena, paella.id, ['ana'])).rejects.toThrow(
+      await expect(menu.agregar(cena, unPlato(paella.id), ['ana'])).rejects.toThrow(
         PlatoArchivadoError,
       );
       await menu.duplicarComida(comida, [cena]);
       expect(await platosEn(cena)).toHaveLength(1);
     });
 
+    it('admite ingredientes sueltos, medidos solo como permite cada uno', async () => {
+      const arroz = await guardarPrimero('arroz');
+      const suelto = { tipo: 'ALIMENTO', alimentoId: arroz.id } as const;
+      await menu.agregar(comida, { ...suelto, medida: 'BASE' }, ['ana'], 80);
+      expect((await platosEn(comida))[0]?.racionDe('ana')?.cantidad).toBe(80);
+      await expect(
+        menu.agregar(comida, { ...suelto, medida: 'UNIDADES' }, ['ana'], 1),
+      ).rejects.toThrow(DatosNoValidosError);
+    });
+
     it('conserva los platos que las dos personas añaden a la vez', async () => {
       const paella = await crearPlato('Paella');
       await Promise.all([
-        menu.agregarPlato(comida, paella.id, ['ana']),
-        menu.agregarPlato(comida, paella.id, ['luis']),
+        menu.agregar(comida, unPlato(paella.id), ['ana']),
+        menu.agregar(comida, unPlato(paella.id), ['luis']),
       ]);
       expect(await platosEn(comida)).toHaveLength(2);
     });
 
     it('deshace un duplicado y pregunta si la otra persona lo ha cambiado', async () => {
       const paella = await crearPlato('Paella');
-      await menu.agregarPlato(comida, paella.id, ['ana']);
+      await menu.agregar(comida, unPlato(paella.id), ['ana']);
       const cambios = await menu.duplicarComida(comida, [cena]);
       const [copia] = await platosEn(cena);
       await menu.cambiarRaciones(cena, copia?.id ?? '', 'ana', 2);

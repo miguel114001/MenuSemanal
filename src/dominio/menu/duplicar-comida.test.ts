@@ -3,12 +3,15 @@ import { DatosNoValidosError } from '../comun/errores';
 import { Fecha } from '../comun/fecha';
 import { duplicarComida } from './duplicar-comida';
 import { HuecoComida } from './hueco-comida';
-import { Seleccion } from './seleccion';
+import { Seleccion, type Contenido } from './seleccion';
 
+const unPlato = (platoId: string): Contenido => ({ tipo: 'PLATO', platoId });
 const martes = Fecha.desdeTexto('2027-01-05');
 const jueves = Fecha.desdeTexto('2027-01-07');
 const otraSemana = Fecha.desdeTexto('2027-01-19');
-const platos = (hueco: HuecoComida) => hueco.selecciones.map((seleccion) => seleccion.platoId);
+const idDe = (contenido: Contenido | undefined) =>
+  contenido?.tipo === 'PLATO' ? contenido.platoId : contenido?.alimentoId;
+const platos = (hueco: HuecoComida) => hueco.selecciones.map((una) => idDe(una.contenido));
 
 describe('duplicarComida', () => {
   let origen: HuecoComida;
@@ -19,12 +22,12 @@ describe('duplicarComida', () => {
   beforeEach(() => {
     siguienteId = 1;
     origen = new HuecoComida(martes, 'COMIDA', [
-      Seleccion.para('s1', 'lentejas', ['ana', 'luis'])
+      Seleccion.para('s1', unPlato('lentejas'), ['ana', 'luis'])
         .cambiarRaciones('luis', 2)
         .conNota('sin sal'),
-      Seleccion.para('s2', 'merluza', ['ana']),
+      Seleccion.para('s2', unPlato('merluza'), ['ana']),
     ]);
-    ocupada = new HuecoComida(jueves, 'COMIDA', [Seleccion.para('s3', 'arroz', ['ana'])]);
+    ocupada = new HuecoComida(jueves, 'COMIDA', [Seleccion.para('s3', unPlato('arroz'), ['ana'])]);
   });
 
   it('copia platos, raciones y notas en varios destinos, también de otra semana y otra comida', () => {
@@ -40,7 +43,7 @@ describe('duplicarComida', () => {
   it('cambiar una copia no altera la original', () => {
     const cena = new HuecoComida(martes, 'CENA');
     duplicarComida(origen, [{ hueco: cena }], generarId);
-    cena.sustituir('copia-1', 'arroz');
+    cena.sustituir('copia-1', unPlato('arroz'));
     expect(platos(origen)).toEqual(['lentejas', 'merluza']);
   });
 
@@ -52,11 +55,15 @@ describe('duplicarComida', () => {
   it('reemplaza los que ya había y lo anota en los cambios', () => {
     const cambios = duplicarComida(origen, [{ hueco: ocupada, modo: 'REEMPLAZAR' }], generarId);
     expect(platos(ocupada)).toEqual(['lentejas', 'merluza']);
-    expect(cambios.map((cambio) => cambio.antes?.platoId)).toEqual(['arroz', undefined, undefined]);
+    expect(cambios.map((cambio) => idDe(cambio.antes?.contenido))).toEqual([
+      'arroz',
+      undefined,
+      undefined,
+    ]);
   });
 
   it('aplica a cada destino su propio modo', () => {
-    const cena = new HuecoComida(jueves, 'CENA', [Seleccion.para('s4', 'sopa', ['ana'])]);
+    const cena = new HuecoComida(jueves, 'CENA', [Seleccion.para('s4', unPlato('sopa'), ['ana'])]);
     duplicarComida(
       origen,
       [

@@ -9,10 +9,6 @@ test('crea un plato con sus ingredientes y calcula sus calorías por ración', a
   const panel = page.getByRole('dialog', { name: 'Nuevo plato' });
   await panel.getByLabel('Nombre').fill('Arroz con yogur');
   await panel.getByLabel('Categoría').selectOption('Plato único');
-  await panel.getByRole('button', { name: 'Guardar' }).click();
-  await expect(panel.getByText('Marca al menos una comida')).toBeVisible();
-  await panel.getByLabel('Cena').check();
-  await panel.getByLabel('Comida', { exact: true }).check();
   await expect(panel.getByLabel('Raciones de la receta')).toHaveValue('2');
 
   const buscador = panel.getByRole('searchbox');
@@ -33,7 +29,7 @@ test('crea un plato con sus ingredientes y calcula sus calorías por ración', a
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const fila = page.getByRole('button', { name: /^Arroz con yogur/ });
-  await expect(fila).toContainText('Plato único · Comida · Cena');
+  await expect(fila).toContainText('Plato único');
   await expect(fila).toContainText('268 kcal');
   // El arroz se ha guardado al usarlo.
   await page.getByRole('link', { name: 'Alimentos' }).click();
@@ -59,7 +55,6 @@ test('crea un plato comprado, lo edita, lo elimina y lo recupera', async ({ page
   const panel = page.getByRole('dialog');
   await panel.getByLabel('Nombre').fill('Pizza');
   await panel.getByLabel('Categoría').selectOption('Otro');
-  await panel.getByLabel('Cena').check();
   await panel.getByLabel('Valores por ración').check();
   await panel.getByLabel('Calorías').fill('800');
   await page.getByRole('button', { name: 'Guardar' }).click();
@@ -86,16 +81,13 @@ test('repetir el nombre de un plato eliminado ofrece recuperarlo', async ({ page
   const panel = page.getByRole('dialog');
   await panel.getByLabel('Nombre').fill('yogur con fruta');
   await panel.getByLabel('Categoría').selectOption('Postre');
-  await panel.getByLabel('Merienda').check();
   await panel.getByRole('button', { name: 'Guardar' }).click();
   await panel.getByRole('button', { name: 'Recuperar' }).click();
   await expect(page.getByRole('button', { name: /^Yogur con fruta/ })).toBeVisible();
 });
 
-test('filtra por comida, categoría y nombre', async ({ page }) => {
+test('filtra por categoría y nombre', async ({ page }) => {
   const fila = page.getByRole('button', { name: /^Yogur con fruta/ });
-  await page.getByLabel('Comida').selectOption('Merienda');
-  await expect(fila).toBeVisible();
   await page.getByLabel('Categoría').selectOption('Primero');
   await expect(page.getByText('No hay ningún plato así')).toBeVisible();
   await page.getByLabel('Categoría').selectOption('Todas');

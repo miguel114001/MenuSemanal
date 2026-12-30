@@ -2,6 +2,7 @@ import type { Alimento } from '../alimentos/alimento';
 import { DatosNoValidosError } from '../comun/errores';
 import type { Fecha } from '../comun/fecha';
 import type { HuecoComida } from '../menu/hueco-comida';
+import type { Seleccion } from '../menu/seleccion';
 import type { MenuDia, MenuSemanal } from '../menu/menu-semanal';
 import type { IngredientePlato, Receta } from '../platos/composicion';
 import type { Plato } from '../platos/plato';
@@ -16,7 +17,7 @@ export interface ResultadoNutricion {
 }
 
 export interface ResultadoSemana extends ResultadoNutricion {
-  /** Media de los días en que la persona tiene algún plato, o `undefined` si no tiene ninguno. */
+  /** Media de los días en que la persona tiene algo planificado, o `undefined` si no tiene ninguno. */
   readonly mediaDiaria: ValoresNutricionales | undefined;
 }
 
@@ -54,6 +55,20 @@ export class CalculadoraNutricion {
     };
   }
 
+  /** Lo que come una persona de un plato o ingrediente del menú, o `undefined` si no es para ella. */
+  deSeleccion(
+    seleccion: Seleccion,
+    personaId: string,
+    fecha: Fecha,
+  ): ResultadoNutricion | undefined {
+    const cantidad = seleccion.racionDe(personaId)?.cantidad;
+    if (cantidad === undefined) return undefined;
+    const { contenido } = seleccion;
+    return contenido.tipo === 'PLATO'
+      ? escalar(this.deRacion(contenido.platoId, fecha), cantidad)
+      : this.deIngrediente({ ...contenido, cantidad }, fecha);
+  }
+
   deComida(hueco: HuecoComida, personaId: string): ResultadoNutricion {
     return this.deComidas([hueco], personaId);
   }
@@ -78,9 +93,8 @@ export class CalculadoraNutricion {
     return sumar(
       huecos.flatMap((hueco) =>
         hueco.selecciones.flatMap((seleccion) => {
-          const racion = seleccion.racionDe(personaId);
-          if (!racion) return [];
-          return [escalar(this.deRacion(seleccion.platoId, hueco.fecha), racion.cantidad)];
+          const resultado = this.deSeleccion(seleccion, personaId, hueco.fecha);
+          return resultado ? [resultado] : [];
         }),
       ),
     );

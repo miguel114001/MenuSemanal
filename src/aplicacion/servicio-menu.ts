@@ -1,3 +1,5 @@
+import type { RepositorioAlimentos } from '../dominio/alimentos/repositorio-alimentos';
+import { DatosNoValidosError } from '../dominio/comun/errores';
 import type { Fecha } from '../dominio/comun/fecha';
 import {
   buscarConflictos,
@@ -9,9 +11,10 @@ import {
 } from '../dominio/menu/cambios';
 import { duplicarComida, type ModoDuplicar } from '../dominio/menu/duplicar-comida';
 import type { HuecoComida } from '../dominio/menu/hueco-comida';
+import type { AlFallar } from '../dominio/comun/repositorio';
 import type { MenuSemanal } from '../dominio/menu/menu-semanal';
 import type { RepositorioMenus } from '../dominio/menu/repositorio-menus';
-import { Seleccion } from '../dominio/menu/seleccion';
+import { Seleccion, type Contenido } from '../dominio/menu/seleccion';
 import type { TipoComida } from '../dominio/menu/tipo-comida';
 import type { RepositorioPlatos } from '../dominio/platos/repositorio-platos';
 import type { Entorno } from './entorno';
@@ -31,37 +34,52 @@ export interface LugarDestino extends LugarComida {
 export class ServicioMenu {
   private readonly menus: RepositorioMenus;
   private readonly platos: RepositorioPlatos;
+  private readonly alimentos: RepositorioAlimentos;
   private readonly entorno: Entorno;
 
-  constructor(menus: RepositorioMenus, platos: RepositorioPlatos, entorno: Entorno) {
+  constructor(
+    menus: RepositorioMenus,
+    platos: RepositorioPlatos,
+    alimentos: RepositorioAlimentos,
+    entorno: Entorno,
+  ) {
     this.menus = menus;
     this.platos = platos;
+    this.alimentos = alimentos;
     this.entorno = entorno;
   }
 
-  async agregarPlato(
+  /** Avisa ahora y cada vez que cambia la semana de esa fecha. */
+  escuchar(fecha: Fecha, alCambiar: (menu: MenuSemanal) => void, alFallar: AlFallar) {
+    return this.menus.escuchar(fecha, alCambiar, alFallar);
+  }
+
+  /** Cada persona empieza con la cantidad indicada, o con 1 ración si es un plato. */
+  async agregar(
     lugar: LugarComida,
-    platoId: string,
+    contenido: Contenido,
     personaIds: readonly string[],
+    cantidad?: number,
   ): Promise<CambioSeleccion[]> {
-    await this.exigirPlatoActivo(platoId);
+    await this.comprobarContenido(contenido);
     return this.cambiar(lugar, (hueco) => {
-      hueco.agregar(Seleccion.para(this.entorno.generarId(), platoId, personaIds));
+      hueco.agregar(Seleccion.para(this.entorno.generarId(), contenido, personaIds, cantidad));
     });
   }
 
-  async sustituirPlato(
+  async sustituir(
     lugar: LugarComida,
     seleccionId: string,
-    platoId: string,
+    contenido: Contenido,
+    cantidad?: number,
   ): Promise<CambioSeleccion[]> {
-    await this.exigirPlatoActivo(platoId);
+    await this.comprobarContenido(contenido);
     return this.cambiar(lugar, (hueco) => {
-      hueco.sustituir(seleccionId, platoId);
+      hueco.sustituir(seleccionId, contenido, cantidad);
     });
   }
 
-  async quitarPlato(lugar: LugarComida, seleccionId: string): Promise<CambioSeleccion[]> {
+  async quitar(lugar: LugarComida, seleccionId: string): Promise<CambioSeleccion[]> {
     return this.cambiar(lugar, (hueco) => {
       hueco.quitar(seleccionId);
     });
@@ -163,7 +181,14 @@ export class ServicioMenu {
     };
   }
 
-  private async exigirPlatoActivo(platoId: string): Promise<void> {
-    (await obtenerExistente(this.platos, platoId)).exigirActivo();
+  private async comprobarContenido(contenido: Contenido): Promise<void> {
+    if (contenido.tipo === 'PLATO') {
+      (await obtenerExistente(this.platos, contenido.platoId)).exigirActivo();
+      return;
+    }
+    const alimento = await obtenerExistente(this.alimentos, contenido.alimentoId);
+    if (!alimento.activo || !alimento.admite(contenido.medida)) {
+      throw new DatosNoValidosError(`«${alimento.nombre}» no se puede medir así o está eliminado.`);
+    }
   }
 }
