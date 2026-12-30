@@ -1,4 +1,4 @@
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { Copy, Plus, Search, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
@@ -19,7 +19,8 @@ interface Propiedades {
   readonly servicioAlimentos: ServicioAlimentos;
 }
 
-type Abierto = { readonly tipo: 'NUEVO' } | { readonly tipo: 'EXISTENTE'; readonly plato: Plato };
+type Abierto =
+  { readonly tipo: 'NUEVO' } | { readonly tipo: 'EXISTENTE' | 'COPIA'; readonly plato: Plato };
 
 export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
   const [texto, setTexto] = useState('');
@@ -100,12 +101,27 @@ export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
       )}
       <Eliminados elementos={eliminados} alRecuperar={recuperar} />
       {abierto && (
+        // La copia es otro formulario: no hereda lo que se estuviera escribiendo.
         <Panel
+          key={abierto.tipo}
           titulo={abierto.tipo === 'EXISTENTE' ? abierto.plato.nombre : platos.nuevo}
           alCerrar={cerrar}
         >
+          {abierto.tipo === 'EXISTENTE' && (
+            <button
+              type="button"
+              className="boton secundario"
+              onClick={() => {
+                setAbierto({ tipo: 'COPIA', plato: abierto.plato });
+              }}
+            >
+              <Copy aria-hidden />
+              {platos.duplicar}
+            </button>
+          )}
           <FormularioPlato
             {...(abierto.tipo === 'EXISTENTE' && { plato: abierto.plato })}
+            {...(abierto.tipo === 'COPIA' && { copiaDe: abierto.plato })}
             alimentos={alimentos}
             servicioAlimentos={servicioAlimentos}
             alGuardar={guardar}

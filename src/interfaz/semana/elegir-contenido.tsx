@@ -1,11 +1,11 @@
-import { Plus, Search } from 'lucide-react';
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { Copy, Plus, Search } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { alimentoDe, type ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import { filtrarPorNombre } from '../../dominio/alimentos/fuente-alimentos';
 import type { Contenido } from '../../dominio/menu/seleccion';
-import { CATEGORIAS_PLATO, type CategoriaPlato } from '../../dominio/platos/plato';
+import { CATEGORIAS_PLATO, type CategoriaPlato, type Plato } from '../../dominio/platos/plato';
 import { usarBusqueda } from '../alimentos/usar-alimentos';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirKcal } from '../comun/numeros';
@@ -40,7 +40,8 @@ export function ElegirContenido(propiedades: Propiedades) {
   const [texto, setTexto] = useState('');
   const [categoria, setCategoria] = useState<CategoriaPlato | ''>('');
   const [linea, setLinea] = useState<LineaReceta>();
-  const [creando, setCreando] = useState(false);
+  /** El plato nuevo que se está creando, y de cuál parte si es una copia. */
+  const [creando, setCreando] = useState<{ readonly copiaDe?: Plato }>();
   const { encontrados, error } = usarBusqueda(servicioAlimentos, texto, undefined);
   const { semana } = TEXTOS;
 
@@ -51,7 +52,7 @@ export function ElegirContenido(propiedades: Propiedades) {
   const elegir = (contenido: Contenido, cantidad?: number) => {
     setTexto('');
     setLinea(undefined);
-    setCreando(false);
+    setCreando(undefined);
     alElegir(contenido, cantidad);
   };
   if (linea) {
@@ -101,7 +102,7 @@ export function ElegirContenido(propiedades: Propiedades) {
         type="button"
         className={visibles.length > 0 ? 'boton secundario' : 'boton'}
         onClick={() => {
-          setCreando(true);
+          setCreando({});
         }}
       >
         <Plus aria-hidden />
@@ -118,7 +119,21 @@ export function ElegirContenido(propiedades: Propiedades) {
               alElegir={() => {
                 elegir({ tipo: 'PLATO', platoId: plato.id });
               }}
-            />
+            >
+              <button
+                type="button"
+                className="boton-icono"
+                aria-label={semana.duplicarPlato(plato.nombre)}
+                title={TEXTOS.platos.duplicar}
+                // Si aún falta un ingrediente por llegar, la copia lo perdería.
+                disabled={!racion}
+                onClick={() => {
+                  setCreando({ copiaDe: plato });
+                }}
+              >
+                <Copy aria-hidden />
+              </button>
+            </Opcion>
           ))}
         </ul>
       )}
@@ -156,11 +171,12 @@ export function ElegirContenido(propiedades: Propiedades) {
         <Panel
           titulo={TEXTOS.platos.nuevo}
           alCerrar={() => {
-            setCreando(false);
+            setCreando(undefined);
           }}
         >
           <FormularioPlato
             nombreInicial={texto.trim()}
+            {...creando}
             textoGuardar={textoGuardar}
             alimentos={alimentos}
             servicioAlimentos={servicioAlimentos}
@@ -185,11 +201,13 @@ interface PropiedadesOpcion {
   readonly kcal: number | null;
   readonly por: string;
   readonly alElegir: () => void;
+  /** Otro botón, al lado. */
+  readonly children?: ReactNode;
 }
 
-function Opcion({ nombre, kcal, por, alElegir }: PropiedadesOpcion) {
+function Opcion({ nombre, kcal, por, alElegir, children }: PropiedadesOpcion) {
   return (
-    <li>
+    <li className="opcion">
       <button type="button" className="fila" onClick={alElegir}>
         <span className="fila-texto">
           <span className="fila-nombre">{nombre}</span>
@@ -199,6 +217,7 @@ function Opcion({ nombre, kcal, por, alElegir }: PropiedadesOpcion) {
         </span>
         <Plus aria-hidden />
       </button>
+      {children}
     </li>
   );
 }

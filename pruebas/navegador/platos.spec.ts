@@ -76,6 +76,31 @@ test('crea un plato comprado, lo edita, lo elimina y lo recupera', async ({ page
   await expect(fila).toBeVisible();
 });
 
+test('duplica un plato, le cambia un ingrediente y conserva el original', async ({ page }) => {
+  await page.getByRole('button', { name: /^Yogur con fruta/ }).click();
+  await page.getByRole('button', { name: 'Duplicar plato' }).click();
+  const copia = page.getByRole('dialog', { name: 'Nuevo plato' });
+  await expect(copia.getByLabel('Nombre')).toHaveValue('Yogur con fruta');
+  await expect(copia.getByLabel('Cantidad de Yogur de prueba')).toHaveValue('125');
+  await copia.getByRole('button', { name: 'Guardar' }).click();
+  await expect(copia.getByText('Ya hay otro con ese nombre.')).toBeVisible();
+
+  await copia.getByLabel('Nombre').fill('Arroz con fruta');
+  await copia.getByLabel('Quitar Yogur de prueba').click();
+  await copia.getByRole('searchbox').fill('arroz');
+  await copia.getByRole('button', { name: /^Arroz 386/ }).click();
+  await copia.getByLabel('Cantidad de Arroz').fill('100');
+  await copia.getByRole('button', { name: 'Guardar' }).click();
+  await expect(copia).toHaveCount(0);
+  // Conserva la categoría y las raciones, y el original sigue igual.
+  await expect(
+    page.getByRole('button', { name: /^Arroz con fruta Postre.* 386 kcal/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Yogur con fruta Postre.* 75 kcal/ }),
+  ).toBeVisible();
+});
+
 test('repetir el nombre de un plato eliminado ofrece recuperarlo', async ({ page }) => {
   await page.getByRole('button', { name: /^Yogur con fruta/ }).click();
   await page.getByRole('button', { name: 'Eliminar' }).click();

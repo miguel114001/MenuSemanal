@@ -110,6 +110,7 @@ export const TEXTOS = {
     ningunPlato: 'No hay ningún plato así.',
     crearPlato: (nombre: string) =>
       nombre === '' ? 'Crear un plato nuevo' : `Crear plato «${nombre}»`,
+    duplicarPlato: (nombre: string) => `Duplicar el plato ${nombre}`,
     guardarYAnadir: 'Guardar y añadir a la comida',
     guardarYCambiar: 'Guardar y cambiarlo',
     ningunIngrediente: 'No hay ninguno así. Puedes añadirlo a mano en la pantalla Alimentos.',
@@ -148,6 +149,8 @@ export const TEXTOS = {
   platos: {
     titulo: 'Platos',
     nuevo: 'Nuevo plato',
+    duplicar: 'Duplicar plato',
+    cambiaNombre: 'Cámbialo, porque no puede haber dos platos con el mismo nombre.',
     buscar: 'Buscar un plato',
     filtroCategoria: 'Categoría',
     todas: 'Todas',

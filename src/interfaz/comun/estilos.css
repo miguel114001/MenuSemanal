@@ -1008,6 +1008,19 @@ select {
   color: var(--acento);
 }
 
+.opcion {
+  display: flex;
+  align-items: center;
+}
+
+.opcion .boton-icono {
+  margin-inline-end: 0.6rem;
+}
+
+.opcion .boton-icono svg {
+  width: 1.15rem;
+}
+
 .calendario-cabecera {
   display: flex;
   align-items: center;
@@ -1057,7 +1070,8 @@ select {
   content: '';
 }
 
-.boton:disabled {
+.boton:disabled,
+.boton-icono:disabled {
   opacity: 0.5;
   cursor: default;
 }

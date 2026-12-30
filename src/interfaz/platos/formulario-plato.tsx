@@ -36,6 +36,8 @@ export interface PlatoEscrito {
 interface Propiedades {
   /** El que se edita. Sin él, se crea uno nuevo. */
   readonly plato?: Plato;
+  /** Para uno nuevo que empieza igual que otro. */
+  readonly copiaDe?: Plato;
   /** Para uno nuevo, lo que se estaba buscando. */
   readonly nombreInicial?: string;
   readonly textoGuardar?: string;
@@ -46,10 +48,11 @@ interface Propiedades {
 }
 
 export function FormularioPlato(propiedades: Propiedades) {
-  const { plato, nombreInicial = '', textoGuardar = TEXTOS.guardar } = propiedades;
+  const { plato, copiaDe, nombreInicial = '', textoGuardar = TEXTOS.guardar } = propiedades;
   const { alimentos, servicioAlimentos, alGuardar, alRecuperar } = propiedades;
-  const inicial = plato?.descripcion;
-  const composicion = plato?.composiciones.actual;
+  const partida = plato ?? copiaDe;
+  const inicial = partida?.descripcion;
+  const composicion = partida?.composiciones.actual;
   const receta = composicion?.tipo === 'RECETA' ? composicion : undefined;
   const directos = composicion?.tipo === 'VALORES_DIRECTOS' ? composicion.porRacion : undefined;
 
@@ -107,7 +110,13 @@ export function FormularioPlato(propiedades: Propiedades) {
   return (
     <div className="formulario">
       <form id={idFormulario} className="formulario" onSubmit={enviar}>
-        <Campo etiqueta={platos.nombre} valor={nombre} alCambiar={setNombre} obligatorio />
+        <Campo
+          etiqueta={platos.nombre}
+          valor={nombre}
+          alCambiar={setNombre}
+          obligatorio
+          {...(copiaDe && { ayuda: platos.cambiaNombre })}
+        />
         {conReceta && (
           <>
             <label className="raciones">

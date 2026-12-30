@@ -98,9 +98,23 @@ test('crea un plato desde una comida y lo deja puesto', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Arroz blanco Otro/ })).toBeVisible();
 });
 
+test('duplica un plato al elegirlo y pone la copia en la comida', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
+  await panel(page).getByRole('button', { name: 'Duplicar el plato Yogur con fruta' }).click();
+  const copia = page.getByRole('dialog', { name: 'Nuevo plato' });
+  await expect(copia.getByLabel('Cantidad de Yogur de prueba')).toHaveValue('125');
+  await copia.getByLabel('Nombre').fill('Yogur grande');
+  await copia.getByLabel('Cantidad de Yogur de prueba').fill('250');
+  await copia.getByRole('button', { name: 'Guardar y añadir a la comida' }).click();
+  await expect(copia).toHaveCount(0);
+  await expect(panel(page).getByLabel('Quitar Yogur grande')).toBeVisible();
+  await expect(panel(page).getByLabel('Quitar Yogur con fruta')).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: /^Yogur con fruta 75 kcal/ })).toBeVisible();
+});
+
 test('duplica en varios días, pregunta en el ocupado y lo deshace de una vez', async ({ page }) => {
   await ponerYogur(page);
-  await panel(page).getByRole('button', { name: 'Duplicar' }).click();
+  await panel(page).getByRole('button', { name: 'Duplicar', exact: true }).click();
   const duplicar = page.getByRole('dialog', { name: 'Duplicar comida del martes 5' });
   await expect(duplicar.getByRole('button', { name: /^martes 5 de enero/ })).toBeDisabled();
   await duplicar.getByRole('button', { name: 'jueves 7 de enero' }).click();
@@ -111,7 +125,7 @@ test('duplica en varios días, pregunta en el ocupado y lo deshace de una vez', 
   await martes(page)
     .getByRole('button', { name: /^Yogur con fruta/ })
     .click();
-  await panel(page).getByRole('button', { name: 'Duplicar' }).click();
+  await panel(page).getByRole('button', { name: 'Duplicar', exact: true }).click();
   await duplicar.getByRole('button', { name: 'jueves 7 de enero, ya planificado' }).click();
   await duplicar.getByRole('button', { name: 'Mes siguiente' }).click();
   await duplicar.getByRole('button', { name: 'lunes 1 de febrero' }).click();
