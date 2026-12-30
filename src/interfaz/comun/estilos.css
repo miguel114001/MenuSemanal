@@ -46,7 +46,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   color: inherit;
   font: inherit;
 }
@@ -526,6 +527,79 @@ legend {
 }
 
 .eliminar p {
+  margin: 0;
+}
+
+select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+  background: var(--superficie);
+}
+
+.selector {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.formulario .selector {
+  font-weight: 600;
+}
+
+.formulario select {
+  background: var(--fondo);
+  font-weight: 400;
+}
+
+/* Platos */
+
+.filtros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.filtros .selector span {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.ingrediente {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.ingrediente-cantidad,
+.ingrediente .campo {
+  grid-column: 1 / -1;
+}
+
+.ingrediente-cantidad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.ingrediente-cantidad input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+  background: var(--fondo);
+}
+
+.buscador-ingredientes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.buscador-ingredientes > p {
   margin: 0;
 }
 

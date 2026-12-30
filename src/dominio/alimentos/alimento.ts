@@ -101,6 +101,13 @@ export class Alimento {
     this._fichas = this._fichas.transformar((ficha) => ({ ...ficha, cantidadPorUnidad: cantidad }));
   }
 
+  /** Una copia que ya sabe cuánto pesa una unidad, para calcular antes de guardar. */
+  conCantidadPorUnidad(cantidad: number): Alimento {
+    const { id, nombre, marca, unidad, codigoOrigen, activo } = this;
+    const fichas = this._fichas.transformar((ficha) => ({ ...ficha, cantidadPorUnidad: cantidad }));
+    return new Alimento({ id, nombre, marca, unidad, codigoOrigen, activo, fichas });
+  }
+
   admite(medida: Medida): boolean {
     return factorDe(this, medida, this._fichas.actual) !== undefined;
   }

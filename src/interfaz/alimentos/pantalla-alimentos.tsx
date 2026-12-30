@@ -4,6 +4,7 @@ import type { IngredienteEncontrado, ServicioAlimentos } from '../../aplicacion/
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import type { RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
 import { AvisoDeshacer } from '../comun/aviso-deshacer';
+import { Eliminados } from '../comun/eliminados';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { Panel } from '../comun/panel';
 import { TEXTOS } from '../comun/textos';
@@ -95,7 +96,7 @@ export function PantallaAlimentos({ servicio }: { readonly servicio: ServicioAli
       {eliminado && (
         <AvisoDeshacer
           key={eliminado.id}
-          texto={alimentos.hasEliminado(eliminado.nombre)}
+          texto={TEXTOS.hasEliminado(eliminado.nombre)}
           alDeshacer={() => {
             recuperar(eliminado.id);
           }}
@@ -170,30 +171,7 @@ function Guardados({ activos, eliminados, alAbrir, alRecuperar }: PropiedadesGua
           <FilaGuardado key={alimento.id} alimento={alimento} alAbrir={alAbrir} />
         ))}
       </ul>
-      {eliminados.length > 0 && (
-        <details>
-          <summary>{alimentos.eliminados(eliminados.length)}</summary>
-          <ul className="lista">
-            {eliminados.map(({ id, nombre, marca }) => (
-              <li key={id} className="fila">
-                <span className="fila-nombre">
-                  {nombre}
-                  {marca && <span className="tenue"> · {marca}</span>}
-                </span>
-                <button
-                  type="button"
-                  className="boton secundario"
-                  onClick={() => {
-                    alRecuperar(id);
-                  }}
-                >
-                  {alimentos.recuperar}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <Eliminados elementos={eliminados} alRecuperar={alRecuperar} />
     </>
   );
 }

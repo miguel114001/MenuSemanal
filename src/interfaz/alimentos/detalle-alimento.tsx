@@ -12,7 +12,7 @@ import { TEXTOS } from '../comun/textos';
 import { EliminarAlimento } from './eliminar-alimento';
 import { FormularioAlimento } from './formulario-alimento';
 import { PesoUnidad } from './peso-unidad';
-import { TablaValores } from './tabla-valores';
+import { TablaValores } from '../comun/tabla-valores';
 
 interface DeTabla {
   readonly registro: RegistroFuente;
@@ -26,7 +26,7 @@ export function DetalleRegistro({ registro, servicio, alGuardar }: DeTabla) {
   return (
     <>
       <p className="tenue">{TEXTOS.alimentos.origenFijo(registro.origen)}</p>
-      <TablaValores valores={registro.valoresPor100} unidad="GRAMOS" />
+      <TablaValores valores={registro.valoresPor100} titulo={TEXTOS.alimentos.por100.GRAMOS} />
       <Completados id={idDeRegistro(registro)} valores={registro.valoresPor100} />
       <Equivalencia id={idDeRegistro(registro)} />
       {error && <p role="alert">{error}</p>}
@@ -61,7 +61,7 @@ export function DetalleGuardado({ alimento, servicio, alTerminar, alEliminar }: 
     return (
       <>
         <p className="tenue">{TEXTOS.alimentos.origenFijo(origen)}</p>
-        <TablaValores valores={valoresPor100} unidad={unidad} />
+        <TablaValores valores={valoresPor100} titulo={TEXTOS.alimentos.por100[unidad]} />
         <Completados id={id} valores={valoresPor100} />
         <Equivalencia id={id} />
         <PesoUnidad

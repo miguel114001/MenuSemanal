@@ -7,6 +7,10 @@ interface Propiedades {
   readonly ayuda?: string;
   /** Lo que se escribe detrás del número, como «g». Si está, el campo es numérico. */
   readonly unidad?: string;
+  /** Para un número que no lleva nada detrás. */
+  readonly numerico?: boolean;
+  /** El `id` de su formulario, si el campo está fuera de él. */
+  readonly formulario?: string;
   readonly obligatorio?: boolean;
 }
 
@@ -16,6 +20,8 @@ export function Campo({
   alCambiar,
   ayuda,
   unidad,
+  numerico = unidad !== undefined,
+  formulario,
   obligatorio = false,
 }: Propiedades) {
   const id = useId();
@@ -27,7 +33,8 @@ export function Campo({
           id={id}
           value={valor}
           required={obligatorio}
-          inputMode={unidad ? 'decimal' : undefined}
+          form={formulario}
+          inputMode={numerico ? 'decimal' : undefined}
           autoComplete="off"
           aria-describedby={ayuda ? `${id}-ayuda` : undefined}
           onChange={(evento) => {

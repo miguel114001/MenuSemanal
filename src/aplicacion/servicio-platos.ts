@@ -2,7 +2,8 @@ import type { RepositorioAlimentos } from '../dominio/alimentos/repositorio-alim
 import { DatosNoValidosError } from '../dominio/comun/errores';
 import { Historial } from '../dominio/comun/historial';
 import { comprobarNombreLibre } from '../dominio/comun/nombre';
-import type { Composicion } from '../dominio/platos/composicion';
+import type { AlFallar } from '../dominio/comun/repositorio';
+import { sonIguales, type Composicion } from '../dominio/platos/composicion';
 import { Plato, type DescripcionPlato } from '../dominio/platos/plato';
 import type { RepositorioPlatos } from '../dominio/platos/repositorio-platos';
 import type { Entorno } from './entorno';
@@ -19,6 +20,11 @@ export class ServicioPlatos {
     this.entorno = entorno;
   }
 
+  /** Avisa ahora y cada vez que cambian los platos, también los eliminados. */
+  escuchar(alCambiar: (platos: readonly Plato[]) => void, alFallar: AlFallar) {
+    return this.platos.escuchar(alCambiar, alFallar);
+  }
+
   async crear(descripcion: DescripcionPlato, composicion: Composicion): Promise<Plato> {
     await this.comprobarIngredientes(composicion);
     const id = this.entorno.generarId();
@@ -32,18 +38,16 @@ export class ServicioPlatos {
     return plato;
   }
 
-  async describir(id: string, cambios: Partial<DescripcionPlato>): Promise<void> {
-    const plato = await obtenerExistente(this.platos, id);
-    const nombre = cambios.nombre ?? plato.nombre;
-    comprobarNombreLibre({ id, nombre, activo: true }, await this.platos.obtenerTodos());
-    plato.describir(cambios);
-    await this.platos.guardar(plato);
-  }
-
-  async cambiarComposicion(id: string, composicion: Composicion): Promise<void> {
+  /** La receta solo se corrige si cambia, para no guardar versiones iguales. */
+  async editar(id: string, descripcion: DescripcionPlato, composicion: Composicion): Promise<void> {
     await this.comprobarIngredientes(composicion);
+    const { nombre } = descripcion;
+    comprobarNombreLibre({ id, nombre, activo: true }, await this.platos.obtenerTodos());
     await this.modificar(id, (plato) => {
-      plato.cambiarComposicion(composicion, this.entorno.hoy());
+      plato.describir(descripcion);
+      if (!sonIguales(plato.composiciones.actual, composicion)) {
+        plato.cambiarComposicion(composicion, this.entorno.hoy());
+      }
     });
   }
 

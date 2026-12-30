@@ -113,13 +113,21 @@ export class ServicioAlimentos {
     const guardado = await this.alimentos.obtener(id);
     if (guardado?.activo) return guardado;
     if (guardado) throw new NombreRepetidoError(guardado.nombre, guardado);
-    return this.crear({
-      id,
-      nombre: registro.nombre,
-      unidad: 'GRAMOS',
-      codigoOrigen: registro.codigo,
-      fichas: iniciarFicha(registro.valoresPor100, registro.origen),
-    });
+    return this.crear(datosDeRegistro(registro));
+  }
+
+  /** Guarda lo que falte de un ingrediente elegido para un plato: él mismo o el peso de una unidad. */
+  async guardarUsado(elegido: Alimento): Promise<void> {
+    const guardado = await this.alimentos.obtener(elegido.id);
+    if (!guardado) {
+      comprobarNombreLibre(elegido, await this.alimentos.obtenerTodos());
+      await this.alimentos.guardar(elegido);
+      return;
+    }
+    const { cantidadPorUnidad } = elegido.fichas.actual;
+    if (cantidadPorUnidad !== undefined && !guardado.admite('UNIDADES')) {
+      await this.indicarCantidadPorUnidad(guardado.id, cantidadPorUnidad);
+    }
   }
 
   async crearManual(datos: AlimentoManual): Promise<Alimento> {
@@ -175,8 +183,8 @@ export class ServicioAlimentos {
     });
   }
 
-  async recuperar(id: string): Promise<void> {
-    await this.modificar(id, (alimento) => {
+  async recuperar(id: string): Promise<Alimento> {
+    return this.modificar(id, (alimento) => {
       alimento.reactivar();
     });
   }
@@ -212,10 +220,11 @@ export class ServicioAlimentos {
     return alimento;
   }
 
-  private async modificar(id: string, cambio: (alimento: Alimento) => void): Promise<void> {
+  private async modificar(id: string, cambio: (alimento: Alimento) => void): Promise<Alimento> {
     const alimento = await obtenerExistente(this.alimentos, id);
     cambio(alimento);
     await this.alimentos.guardar(alimento);
+    return alimento;
   }
 }
 
@@ -226,4 +235,21 @@ function iniciarFicha(
 ): Historial<FichaAlimento> {
   const valores = new ValoresNutricionales(valoresPor100);
   return Historial.iniciar({ valoresPor100: valores, origen, cantidadPorUnidad });
+}
+
+/** El ingrediente encontrado, aunque todavía no se haya guardado. */
+export function alimentoDe(encontrado: IngredienteEncontrado): Alimento {
+  return encontrado.tipo === 'GUARDADO'
+    ? encontrado.alimento
+    : new Alimento(datosDeRegistro(encontrado.registro));
+}
+
+function datosDeRegistro(registro: RegistroFuente): DatosAlimento {
+  return {
+    id: idDeRegistro(registro),
+    nombre: registro.nombre,
+    unidad: 'GRAMOS',
+    codigoOrigen: registro.codigo,
+    fichas: iniciarFicha(registro.valoresPor100, registro.origen),
+  };
 }

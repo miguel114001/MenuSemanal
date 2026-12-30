@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('pruebas/navegador/');
+  await page.goto('pruebas/navegador/#alimentos');
 });
 
 test('busca en las tablas y añade el ingrediente a la lista', async ({ page }) => {
@@ -79,7 +79,7 @@ test('no deja añadir otro «Arroz» y limita los resultados', async ({ page }) 
 });
 
 test('se mueve entre pantallas sin desbordar', async ({ page }) => {
-  for (const nombre of ['Más', 'Alimentos']) {
+  for (const nombre of ['Más', 'Platos', 'Alimentos']) {
     await page.getByRole('link', { name: nombre }).click();
     await expect(page.getByRole('heading', { name: nombre, level: 1 })).toBeVisible();
     const sobra = await page.evaluate(

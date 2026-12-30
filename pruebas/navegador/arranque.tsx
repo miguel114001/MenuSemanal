@@ -49,7 +49,8 @@ const yogur = await alimentos.crearManual({
   unidad: 'GRAMOS',
   valoresPor100: { kcal: 60, proteinas: 4, hidratos: 5, grasas: null },
 });
-await new ServicioPlatos(repositorioPlatos, repositorioAlimentos, entorno).crear(
+const platos = new ServicioPlatos(repositorioPlatos, repositorioAlimentos, entorno);
+await platos.crear(
   { nombre: 'Yogur con fruta', categoria: 'POSTRE', tiposAptos: ['MERIENDA'] },
   new Receta([{ alimentoId: yogur.id, cantidad: 125, medida: 'BASE' }], 1),
 );
@@ -74,6 +75,7 @@ createRoot(raiz).render(
         })
       }
       alimentos={alimentos}
+      platos={platos}
       fuentes={[bedca]}
       cargadorTablas={{ cargar: () => Promise.resolve() }}
     />

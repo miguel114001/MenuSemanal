@@ -1,12 +1,11 @@
 import { useState, type SyntheticEvent } from 'react';
 import type { AlimentoManual } from '../../aplicacion/servicio-alimentos';
 import type { Alimento, Unidad } from '../../dominio/alimentos/alimento';
-import { NombreRepetidoError } from '../../dominio/comun/errores';
 import { NUTRIENTES, type Nutriente } from '../../dominio/nutricion/valores-nutricionales';
 import { Campo } from '../comun/campo';
-import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirParaEditar, leerNumero } from '../comun/numeros';
 import { TEXTOS } from '../comun/textos';
+import { usarIntento } from '../comun/usar-intento';
 
 interface Propiedades {
   /** El que se edita. Sin él, se añade uno nuevo. */
@@ -34,20 +33,9 @@ export function FormularioAlimento({
     hidratos: escribirParaEditar(ficha?.valoresPor100.hidratos),
     grasas: escribirParaEditar(ficha?.valoresPor100.grasas),
   });
-  const [mensaje, setMensaje] = useState<string>();
-  const [eliminadoId, setEliminadoId] = useState<string>();
+  const { avisar, intentar, resultado } = usarIntento(alRecuperar);
   const { alimentos } = TEXTOS;
   const simbolo = unidad === 'GRAMOS' ? 'g' : 'ml';
-
-  const intentar = (accion: Promise<void>) => {
-    setMensaje(undefined);
-    setEliminadoId(undefined);
-    accion.catch((error: unknown) => {
-      const recuperable = error instanceof NombreRepetidoError && error.sePuedeRecuperar;
-      setMensaje(recuperable ? alimentos.yaEliminado : mensajeDeError(error));
-      if (recuperable) setEliminadoId(error.existenteId);
-    });
-  };
 
   const enviar = (evento: SyntheticEvent) => {
     evento.preventDefault();
@@ -60,15 +48,15 @@ export function FormularioAlimento({
       grasas === undefined ||
       cantidadPorUnidad === undefined
     ) {
-      setMensaje(TEXTOS.numeroNoValido);
+      avisar(TEXTOS.numeroNoValido);
       return;
     }
     // Quitarlo dejaría sin calcular las recetas que ya usan unidades.
     if (cantidadPorUnidad === 0 || (cantidadPorUnidad === null && ficha?.cantidadPorUnidad)) {
-      setMensaje(alimentos.faltaPesoUnidad);
+      avisar(alimentos.faltaPesoUnidad);
       return;
     }
-    intentar(
+    intentar(() =>
       alGuardar({
         nombre,
         marca,
@@ -123,18 +111,7 @@ export function FormularioAlimento({
         valor={peso}
         alCambiar={setPeso}
       />
-      {mensaje && <p role="alert">{mensaje}</p>}
-      {eliminadoId !== undefined && (
-        <button
-          type="button"
-          className="boton secundario"
-          onClick={() => {
-            intentar(alRecuperar(eliminadoId));
-          }}
-        >
-          {alimentos.recuperar}
-        </button>
-      )}
+      {resultado}
       <button type="submit" className="boton">
         {TEXTOS.guardar}
       </button>

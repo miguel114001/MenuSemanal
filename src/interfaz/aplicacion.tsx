@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import type { ServicioAlimentos } from '../aplicacion/servicio-alimentos';
 import type { ServicioHogar } from '../aplicacion/servicio-hogar';
+import type { ServicioPlatos } from '../aplicacion/servicio-platos';
 import type { Acceso } from '../dominio/acceso/acceso';
 import type { CargadorTablas, FuenteAlimentos } from '../dominio/alimentos/fuente-alimentos';
 import { usarSesion, type Sesion } from './acceso/usar-sesion';
@@ -9,17 +10,27 @@ import { mensajeDeError } from './comun/mensaje-de-error';
 import { TEXTOS } from './comun/textos';
 import { PantallaMas } from './mas/pantalla-mas';
 import { Navegacion } from './navegacion/navegacion';
+import type { IdPantalla } from './navegacion/pantallas';
 import { usarPantalla } from './navegacion/usar-pantalla';
+import { PantallaPlatos } from './platos/pantalla-platos';
 
 export interface Piezas {
   readonly acceso: Acceso;
   readonly hogares: ServicioHogar;
   readonly alimentos: ServicioAlimentos;
+  readonly platos: ServicioPlatos;
   readonly fuentes: readonly FuenteAlimentos[];
   readonly cargadorTablas: CargadorTablas;
 }
 
-export function Aplicacion({ acceso, hogares, alimentos, fuentes, cargadorTablas }: Piezas) {
+export function Aplicacion({
+  acceso,
+  hogares,
+  alimentos,
+  platos,
+  fuentes,
+  cargadorTablas,
+}: Piezas) {
   const sesion = usarSesion(acceso, hogares);
   const pantalla = usarPantalla();
   const [error, setError] = useState<string>();
@@ -35,21 +46,24 @@ export function Aplicacion({ acceso, hogares, alimentos, fuentes, cargadorTablas
   };
 
   if (sesion.estado === 'DENTRO') {
+    const pantallas: Readonly<Record<IdPantalla, () => ReactElement>> = {
+      platos: () => <PantallaPlatos servicio={platos} servicioAlimentos={alimentos} />,
+      alimentos: () => <PantallaAlimentos servicio={alimentos} />,
+      mas: () => (
+        <PantallaMas
+          nombre={sesion.persona.nombre}
+          fuentes={fuentes}
+          cargadorTablas={cargadorTablas}
+          alSalir={salir}
+        />
+      ),
+    };
     return (
       <div className="marco">
         <Navegacion actual={pantalla} />
         <main className="pantalla">
           {error && <p role="alert">{error}</p>}
-          {pantalla === 'alimentos' ? (
-            <PantallaAlimentos servicio={alimentos} />
-          ) : (
-            <PantallaMas
-              nombre={sesion.persona.nombre}
-              fuentes={fuentes}
-              cargadorTablas={cargadorTablas}
-              alSalir={salir}
-            />
-          )}
+          {pantallas[pantalla]()}
         </main>
       </div>
     );

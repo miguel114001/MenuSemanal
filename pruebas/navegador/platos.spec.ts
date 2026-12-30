@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('pruebas/navegador/#platos');
+});
+
+test('crea un plato con sus ingredientes y calcula sus calorías por ración', async ({ page }) => {
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  const panel = page.getByRole('dialog', { name: 'Nuevo plato' });
+  await panel.getByLabel('Nombre').fill('Arroz con yogur');
+  await panel.getByLabel('Categoría').selectOption('Plato único');
+  await panel.getByRole('button', { name: 'Guardar' }).click();
+  await expect(panel.getByText('Marca al menos una comida')).toBeVisible();
+  await panel.getByLabel('Cena').check();
+  await panel.getByLabel('Comida', { exact: true }).check();
+  await expect(panel.getByLabel('Raciones de la receta')).toHaveValue('2');
+
+  const buscador = panel.getByRole('searchbox');
+  await buscador.fill('arroz');
+  await panel.getByRole('button', { name: /^Arroz 386/ }).click();
+  await panel.getByLabel('Cantidad de Arroz').fill('100');
+  await expect(panel.getByRole('row', { name: 'Calorías 193 kcal' })).toBeVisible();
+
+  await buscador.fill('yogur');
+  await panel.getByRole('button', { name: /^Yogur de prueba/ }).click();
+  await expect(panel.getByText('Escribe las raciones y la cantidad')).toBeVisible();
+  await panel.getByLabel('Cantidad de Yogur de prueba').fill('2');
+  await panel.getByLabel('Medida de Yogur de prueba').selectOption('unidades');
+  await panel.getByLabel('Peso de una unidad de Yogur de prueba').fill('125');
+  await expect(panel.getByRole('row', { name: 'Calorías 268 kcal' })).toBeVisible();
+  await expect(panel.getByText('Faltan datos de: Yogur de prueba.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const fila = page.getByRole('button', { name: /^Arroz con yogur/ });
+  await expect(fila).toContainText('Plato único · Comida · Cena');
+  await expect(fila).toContainText('268 kcal');
+  // El arroz se ha guardado al usarlo.
+  await page.getByRole('link', { name: 'Alimentos' }).click();
+  await expect(page.getByRole('list', { name: 'Alimentos' }).getByRole('button')).toHaveCount(2);
+});
+
+test('añade un ingrediente a mano sin perder el plato a medias', async ({ page }) => {
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  const plato = page.getByRole('dialog', { name: 'Nuevo plato' });
+  await plato.getByLabel('Nombre').fill('Tostada');
+  await plato.getByRole('searchbox').fill('mermelada');
+  await plato.getByRole('button', { name: 'Añadir «mermelada» a mano' }).click();
+  const alimento = page.getByRole('dialog', { name: 'Añadir a mano' });
+  await alimento.getByLabel('Calorías').fill('240');
+  await alimento.getByRole('button', { name: 'Guardar' }).click();
+  await expect(alimento).toHaveCount(0);
+  await expect(plato.getByLabel('Cantidad de mermelada')).toBeVisible();
+  await expect(plato.getByLabel('Nombre')).toHaveValue('Tostada');
+});
+
+test('crea un plato comprado, lo edita, lo elimina y lo recupera', async ({ page }) => {
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Nombre').fill('Pizza');
+  await panel.getByLabel('Categoría').selectOption('Otro');
+  await panel.getByLabel('Cena').check();
+  await panel.getByLabel('Valores por ración').check();
+  await panel.getByLabel('Calorías').fill('800');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const fila = page.getByRole('button', { name: /^Pizza/ });
+  await expect(fila).toContainText('Faltan datos');
+  await fila.click();
+  await panel.getByLabel('Calorías').fill('750');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(fila).toContainText('750 kcal');
+
+  await fila.click();
+  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await expect(page.getByText('Has eliminado «Pizza»')).toBeVisible();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(fila).toBeVisible();
+});
+
+test('repetir el nombre de un plato eliminado ofrece recuperarlo', async ({ page }) => {
+  await page.getByRole('button', { name: /^Yogur con fruta/ }).click();
+  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Nombre').fill('yogur con fruta');
+  await panel.getByLabel('Categoría').selectOption('Postre');
+  await panel.getByLabel('Merienda').check();
+  await panel.getByRole('button', { name: 'Guardar' }).click();
+  await panel.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(page.getByRole('button', { name: /^Yogur con fruta/ })).toBeVisible();
+});
+
+test('filtra por comida, categoría y nombre', async ({ page }) => {
+  const fila = page.getByRole('button', { name: /^Yogur con fruta/ });
+  await page.getByLabel('Comida').selectOption('Merienda');
+  await expect(fila).toBeVisible();
+  await page.getByLabel('Categoría').selectOption('Primero');
+  await expect(page.getByText('No hay ningún plato así')).toBeVisible();
+  await page.getByLabel('Categoría').selectOption('Todas');
+  await page.getByRole('searchbox').fill('frutas');
+  await expect(fila).toBeVisible();
+});

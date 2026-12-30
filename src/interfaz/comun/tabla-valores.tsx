@@ -1,18 +1,18 @@
-import type { Unidad } from '../../dominio/alimentos/alimento';
 import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
-import { escribirGramos, escribirKcal } from '../comun/numeros';
-import { TEXTOS } from '../comun/textos';
+import { escribirGramos, escribirKcal } from './numeros';
+import { TEXTOS } from './textos';
 
 interface Propiedades {
   readonly valores: DatosNutricionales;
-  readonly unidad: Unidad;
+  /** A qué cantidad se refieren, como «por 100 g». */
+  readonly titulo: string;
 }
 
-export function TablaValores({ valores, unidad }: Propiedades) {
-  const { nutrientes, por100 } = TEXTOS.alimentos;
+export function TablaValores({ valores, titulo }: Propiedades) {
+  const { nutrientes } = TEXTOS.alimentos;
   return (
     <table className="valores">
-      <caption>{por100[unidad]}</caption>
+      <caption>{titulo}</caption>
       <tbody>
         <tr>
           <th scope="row">{nutrientes.kcal}</th>

@@ -5,6 +5,7 @@ import type {
   OrigenFuente,
   RegistroFuente,
 } from '../dominio/alimentos/fuente-alimentos';
+import { ValoresNutricionales } from '../dominio/nutricion/valores-nutricionales';
 import {
   DatosNoValidosError,
   IngredienteFijoError,
@@ -12,13 +13,13 @@ import {
   PlatoArchivadoError,
 } from '../dominio/comun/errores';
 import { Fecha } from '../dominio/comun/fecha';
-import { Receta } from '../dominio/platos/composicion';
+import { Receta, ValoresDirectos } from '../dominio/platos/composicion';
 import type { Plato } from '../dominio/platos/plato';
 import {
   CatalogoEnMemoria,
   MenusEnMemoria,
 } from '../infraestructura/memoria/repositorios-en-memoria';
-import { ServicioAlimentos } from './servicio-alimentos';
+import { alimentoDe, ServicioAlimentos } from './servicio-alimentos';
 import { ServicioMenu } from './servicio-menu';
 import { ServicioNutricion } from './servicio-nutricion';
 import { ServicioPlatos } from './servicio-platos';
@@ -187,10 +188,34 @@ describe('Servicios', () => {
     it('no admite nombres repetidos, tampoco al renombrar', async () => {
       await crearPlato('Paella');
       const sopa = await crearPlato('Sopa');
-      await expect(platos.describir(sopa.id, { nombre: 'PAELLA' })).rejects.toThrow(
-        NombreRepetidoError,
-      );
+      const editar = (nombre: string, composicion = sopa.composiciones.actual) =>
+        platos.editar(sopa.id, { ...sopa.descripcion, nombre }, composicion);
+      await expect(editar('PAELLA')).rejects.toThrow(NombreRepetidoError);
       expect(sopa.nombre).toBe('Sopa');
+      await editar('Sopa de ajo');
+      expect(sopa.nombre).toBe('Sopa de ajo');
+      expect(sopa.composiciones.versiones).toHaveLength(1);
+      await editar('Sopa de ajo', new ValoresDirectos(new ValoresNutricionales(valoresPor100)));
+      expect(sopa.composiciones.versiones).toHaveLength(2);
+    });
+
+    it('guarda los ingredientes de las tablas al usarlos en un plato', async () => {
+      const [arroz] = await alimentos.buscar('arroz');
+      if (!arroz) throw new Error('No se encuentra el arroz.');
+      const elegido = alimentoDe(arroz).conCantidadPorUnidad(80);
+      expect((await alimentos.buscar('arroz'))[0]?.tipo).toBe('DE_TABLA');
+      await alimentos.guardarUsado(elegido);
+      const [guardado] = await alimentos.buscar('arroz');
+      expect(guardado?.tipo === 'GUARDADO' && guardado.alimento.admite('UNIDADES')).toBe(true);
+    });
+
+    it('al usar uno ya guardado solo añade el peso de una unidad, si no lo tenía', async () => {
+      const guardado = await guardarPrimero('arroz');
+      await alimentos.guardarUsado(guardado.conCantidadPorUnidad(80));
+      await alimentos.guardarUsado(guardado.conCantidadPorUnidad(90));
+      const [arroz] = await alimentos.buscar('arroz');
+      if (arroz?.tipo !== 'GUARDADO') throw new Error('No está guardado.');
+      expect(arroz.alimento.fichas.actual.cantidadPorUnidad).toBe(80);
     });
 
     it('solo admite unidades si se sabe cuánto pesa una', async () => {

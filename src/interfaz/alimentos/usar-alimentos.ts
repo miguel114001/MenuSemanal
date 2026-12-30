@@ -14,10 +14,32 @@ interface Alimentos {
 /** Los alimentos usados o añadidos, siempre al día, y lo que se encuentra al buscar. */
 export function usarAlimentos(servicio: ServicioAlimentos, texto: string): Alimentos {
   const [todos, setTodos] = useState<readonly Alimento[]>();
-  const [encontrados, setEncontrados] = useState<readonly IngredienteEncontrado[]>();
   const [error, setError] = useState<unknown>();
 
+  const busqueda = usarBusqueda(servicio, texto, todos);
+
   useEffect(() => servicio.escuchar(setTodos, setError), [servicio]);
+
+  const ordenados = useMemo(
+    () => todos?.toSorted((uno, otro) => uno.nombre.localeCompare(otro.nombre, 'es')),
+    [todos],
+  );
+  return {
+    activos: ordenados?.filter(({ activo }) => activo),
+    eliminados: ordenados?.filter(({ activo }) => !activo) ?? [],
+    encontrados: busqueda.encontrados,
+    error: error ?? busqueda.error,
+  };
+}
+
+/** Lo que se encuentra al buscar. Se repite cuando cambian los guardados, porque también salen. */
+export function usarBusqueda(
+  servicio: ServicioAlimentos,
+  texto: string,
+  guardados: readonly Alimento[] | undefined,
+): Pick<Alimentos, 'encontrados' | 'error'> {
+  const [encontrados, setEncontrados] = useState<readonly IngredienteEncontrado[]>();
+  const [error, setError] = useState<unknown>();
 
   useEffect(() => {
     let vigente = true;
@@ -36,17 +58,7 @@ export function usarAlimentos(servicio: ServicioAlimentos, texto: string): Alime
     return () => {
       vigente = false;
     };
-    // También se repite cuando cambian los guardados, porque aparecen en la búsqueda.
-  }, [servicio, texto, todos]);
+  }, [servicio, texto, guardados]);
 
-  const ordenados = useMemo(
-    () => todos?.toSorted((uno, otro) => uno.nombre.localeCompare(otro.nombre, 'es')),
-    [todos],
-  );
-  return {
-    activos: ordenados?.filter(({ activo }) => activo),
-    eliminados: ordenados?.filter(({ activo }) => !activo) ?? [],
-    encontrados,
-    error,
-  };
+  return { encontrados, error };
 }

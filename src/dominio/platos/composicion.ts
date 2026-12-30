@@ -53,3 +53,26 @@ export class ValoresDirectos {
 }
 
 export type Composicion = Receta | ValoresDirectos;
+
+/** Para no guardar una versión nueva cuando no ha cambiado nada. */
+export function sonIguales(una: Composicion, otra: Composicion): boolean {
+  if (una.tipo === 'VALORES_DIRECTOS' || otra.tipo === 'VALORES_DIRECTOS') {
+    return (
+      una.tipo === 'VALORES_DIRECTOS' &&
+      otra.tipo === 'VALORES_DIRECTOS' &&
+      una.porRacion.esIgualA(otra.porRacion)
+    );
+  }
+  return (
+    una.raciones === otra.raciones &&
+    una.ingredientes.length === otra.ingredientes.length &&
+    una.ingredientes.every((ingrediente, posicion) => {
+      const correspondiente = otra.ingredientes[posicion];
+      return (
+        ingrediente.alimentoId === correspondiente?.alimentoId &&
+        ingrediente.cantidad === correspondiente.cantidad &&
+        ingrediente.medida === correspondiente.medida
+      );
+    })
+  );
+}

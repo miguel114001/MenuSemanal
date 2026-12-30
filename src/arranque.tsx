@@ -9,6 +9,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ServicioAlimentos } from './aplicacion/servicio-alimentos';
 import { ServicioHogar } from './aplicacion/servicio-hogar';
+import { ServicioPlatos } from './aplicacion/servicio-platos';
 import { AccesoGoogle } from './infraestructura/firebase/acceso-google';
 import { CONFIGURACION_FIREBASE } from './infraestructura/firebase/configuracion';
 import { crearRepositorios } from './infraestructura/firebase/repositorios';
@@ -36,6 +37,7 @@ createRoot(raiz).render(
       acceso={new AccesoGoogle(getAuth(firebase))}
       hogares={new ServicioHogar(hogar)}
       alimentos={new ServicioAlimentos(alimentos, platos, fuentes, entorno)}
+      platos={new ServicioPlatos(platos, alimentos, entorno)}
       fuentes={fuentes}
       cargadorTablas={cargadorTablas}
     />
