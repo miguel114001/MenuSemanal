@@ -117,10 +117,12 @@ export function FormularioAlimento({
         valor={peso}
         alCambiar={setPeso}
       />
-      {resultado}
-      <button type="submit" className="boton">
-        {TEXTOS.guardar}
-      </button>
+      <div className="guardar">
+        {resultado}
+        <button type="submit" className="boton">
+          {TEXTOS.guardar}
+        </button>
+      </div>
     </form>
   );
 }

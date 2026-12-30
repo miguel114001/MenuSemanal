@@ -7,9 +7,10 @@ import { CATEGORIAS_PLATO, type CategoriaPlato, type Plato } from '../../dominio
 import { AvisoDeshacer } from '../comun/aviso-deshacer';
 import { Eliminados } from '../comun/eliminados';
 import { mensajeDeError } from '../comun/mensaje-de-error';
-import { escribirGramos, escribirKcal } from '../comun/numeros';
+import { escribirGramosEnteros, escribirKcal } from '../comun/numeros';
 import { Panel } from '../comun/panel';
 import { Selector } from '../comun/selector';
+import { usarSalida } from '../comun/sin-guardar';
 import { TEXTOS } from '../comun/textos';
 import { FormularioPlato, type PlatoEscrito } from './formulario-plato';
 import { usarPlatos, type PlatoCalculado } from './usar-platos';
@@ -108,16 +109,11 @@ export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
           alCerrar={cerrar}
         >
           {abierto.tipo === 'EXISTENTE' && (
-            <button
-              type="button"
-              className="boton secundario"
-              onClick={() => {
+            <BotonDuplicar
+              alPulsar={() => {
                 setAbierto({ tipo: 'COPIA', plato: abierto.plato });
               }}
-            >
-              <Copy aria-hidden />
-              {platos.duplicar}
-            </button>
+            />
           )}
           <FormularioPlato
             {...(abierto.tipo === 'EXISTENTE' && { plato: abierto.plato })}
@@ -164,6 +160,23 @@ export function PantallaPlatos({ servicio, servicioAlimentos }: Propiedades) {
   );
 }
 
+/** La copia sale del plato guardado, así que descarta lo que se estuviera escribiendo. */
+function BotonDuplicar({ alPulsar }: { readonly alPulsar: () => void }) {
+  const salir = usarSalida();
+  return (
+    <button
+      type="button"
+      className="boton secundario"
+      onClick={() => {
+        salir(alPulsar);
+      }}
+    >
+      <Copy aria-hidden />
+      {TEXTOS.platos.duplicar}
+    </button>
+  );
+}
+
 interface PropiedadesLista {
   readonly todos: readonly PlatoCalculado[];
   readonly visibles: readonly PlatoCalculado[];
@@ -193,9 +206,9 @@ function ListaPlatos({ todos, visibles, alAbrir }: PropiedadesLista) {
               {racion && (
                 <span className="tenue">
                   {TEXTOS.alimentos.macros(
-                    escribirGramos(racion.valores.proteinas),
-                    escribirGramos(racion.valores.hidratos),
-                    escribirGramos(racion.valores.grasas),
+                    escribirGramosEnteros(racion.valores.proteinas),
+                    escribirGramosEnteros(racion.valores.hidratos),
+                    escribirGramosEnteros(racion.valores.grasas),
                   )}
                 </span>
               )}

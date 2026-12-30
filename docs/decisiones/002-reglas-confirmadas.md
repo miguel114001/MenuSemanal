@@ -34,3 +34,11 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
 - **Buscar un plato que ya existe:** se ofrece añadirlo o duplicarlo, no crearlo otra vez.
 - **Para quién es:** lo que se añade empieza siendo para los dos, con 1 ración o la misma cantidad.
 - **Nombres:** los escriben ellos en la pantalla «Más», porque el código es público.
+- **Facilidad de uso:** en el ordenador, la semana y el panel de una comida se ven a la vez, desde 1280
+  píxeles de ancho. Con menos, el panel va encima. «Siguiente» lleva a la próxima comida vacía de la
+  semana.
+- **Salir de un formulario:** pregunta solo si hay algo escrito sin guardar.
+- **Platos más usados:** al añadir, van primero los que están en más comidas de esta semana y las tres
+  anteriores.
+- **Ingredientes de las tablas:** se guardan solos al usarlos, sin un botón para añadirlos.
+- **Para quién es, en la semana:** solo se indica cuando no es para los dos.

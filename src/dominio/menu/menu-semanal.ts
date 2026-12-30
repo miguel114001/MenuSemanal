@@ -53,4 +53,13 @@ export class MenuSemanal {
     if (!dia) throw new DatosNoValidosError('Ese día no pertenece a esta semana.');
     return dia.hueco(tipo);
   }
+
+  /** La primera comida vacía después de esa. Al llegar al domingo, sigue desde el lunes. */
+  siguienteVacia({ fecha, tipo }: HuecoComida): HuecoComida | undefined {
+    const huecos = this.dias.flatMap((dia) => dia.huecos);
+    const posicion = huecos.indexOf(this.hueco(fecha, tipo));
+    return [...huecos.slice(posicion + 1), ...huecos.slice(0, posicion)].find((hueco) =>
+      hueco.estaVacia(),
+    );
+  }
 }

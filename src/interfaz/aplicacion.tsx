@@ -4,6 +4,7 @@ import type { ServicioHogar } from '../aplicacion/servicio-hogar';
 import type { ServicioMenu } from '../aplicacion/servicio-menu';
 import type { ServicioPlatos } from '../aplicacion/servicio-platos';
 import type { Acceso } from '../dominio/acceso/acceso';
+import { Fecha } from '../dominio/comun/fecha';
 import type { CargadorTablas, FuenteAlimentos } from '../dominio/alimentos/fuente-alimentos';
 import { usarSesion, type Sesion } from './acceso/usar-sesion';
 import { PantallaAlimentos } from './alimentos/pantalla-alimentos';
@@ -38,6 +39,8 @@ export function Aplicacion({
   const { sesion, recargar } = usarSesion(acceso, hogares);
   const pantalla = usarPantalla();
   const [error, setError] = useState<string>();
+  /** Está aquí para volver al mismo día después de pasar por otra pantalla. */
+  const [dia, setDia] = useState(() => Fecha.hoy());
 
   const ejecutar = (accion: () => Promise<void>) => {
     setError(undefined);
@@ -53,6 +56,8 @@ export function Aplicacion({
     const pantallas: Readonly<Record<IdPantalla, () => ReactElement>> = {
       semana: () => (
         <PantallaSemana
+          dia={dia}
+          alCambiarDia={setDia}
           personas={sesion.hogar.personas}
           servicio={menu}
           servicioPlatos={platos}

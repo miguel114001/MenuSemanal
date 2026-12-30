@@ -25,12 +25,14 @@ interface Propiedades {
   /** Lleva al buscador al aparecer, por si queda fuera de la vista. */
   readonly enfocar: boolean;
   readonly platos: readonly PlatoCalculado[];
+  /** En cuántas comidas recientes está cada plato. */
+  readonly usos: ReadonlyMap<string, number>;
   readonly alimentos: readonly Alimento[];
   readonly servicioPlatos: ServicioPlatos;
   readonly servicioAlimentos: ServicioAlimentos;
   /** El botón que guarda un plato nuevo y lo pone en la comida. */
   readonly textoGuardar: string;
-  readonly alElegir: (contenido: Contenido, cantidad?: number) => void;
+  readonly alElegir: (contenido: Contenido, nombre: string, cantidad?: number) => void;
 }
 
 /** Busca a la vez en los platos y en los ingredientes. */
@@ -44,17 +46,22 @@ export function ElegirContenido(propiedades: Propiedades) {
   /** El plato nuevo que se está creando, y de cuál parte si es una copia. */
   const [creando, setCreando] = useState<{ readonly copiaDe?: Plato }>();
   const { encontrados, error } = usarBusqueda(servicioAlimentos, texto, undefined);
+  // Los de cuando se abrió, para que la lista no se mueva al añadir.
+  const [usos] = useState(propiedades.usos);
   const { semana } = TEXTOS;
 
   useEffect(() => {
-    if (enfocar) buscador.current?.focus();
+    if (!enfocar) return;
+    // El panel, si se está abriendo ahora, enfoca lo que tenga este atributo.
+    buscador.current?.setAttribute('autofocus', '');
+    buscador.current?.focus();
   }, [enfocar]);
 
-  const elegir = (contenido: Contenido, cantidad?: number) => {
+  const elegir = (contenido: Contenido, nombre: string, cantidad?: number) => {
     setTexto('');
     setLinea(undefined);
     setCreando(undefined);
-    alElegir(contenido, cantidad);
+    alElegir(contenido, nombre, cantidad);
   };
   if (linea) {
     return (
@@ -67,9 +74,12 @@ export function ElegirContenido(propiedades: Propiedades) {
     );
   }
 
+  const usosDe = ({ plato }: PlatoCalculado) => usos.get(plato.id) ?? 0;
   const deLaCategoria = platos
     .filter(({ plato }) => categoria === '' || plato.descripcion.categoria === categoria)
-    .map((uno) => ({ ...uno, nombre: uno.plato.nombre }));
+    .map((uno) => ({ ...uno, nombre: uno.plato.nombre }))
+    .sort((uno, otro) => usosDe(otro) - usosDe(uno));
+  const hayUsos = deLaCategoria.some((uno) => usosDe(uno) > 0);
   const visibles = texto.trim() === '' ? deLaCategoria : filtrarPorNombre(deLaCategoria, texto);
   const clave = claveDeNombre(texto);
   const yaExiste = visibles.some(({ nombre }) => claveDeNombre(nombre) === clave);
@@ -90,28 +100,19 @@ export function ElegirContenido(propiedades: Propiedades) {
         />
       </label>
       {error !== undefined && <p role="alert">{mensajeDeError(error)}</p>}
-      <Selector
-        etiqueta={TEXTOS.platos.filtroCategoria}
-        valor={categoria}
-        opciones={CATEGORIAS_PLATO}
-        textos={TEXTOS.categorias}
-        vacio={TEXTOS.platos.todas}
-        alCambiar={setCategoria}
-      />
+      <div className="cabecera">
+        <span className="tenue">{texto.trim() === '' && hayUsos && semana.losMasUsados}</span>
+        <Selector
+          etiqueta={TEXTOS.platos.filtroCategoria}
+          valor={categoria}
+          opciones={CATEGORIAS_PLATO}
+          textos={TEXTOS.categorias}
+          vacio={TEXTOS.platos.todas}
+          alCambiar={setCategoria}
+        />
+      </div>
       {visibles.length === 0 && (
         <p className="tenue">{platos.length === 0 ? semana.sinPlatos : semana.ningunPlato}</p>
-      )}
-      {!yaExiste && (
-        <button
-          type="button"
-          className={visibles.length > 0 ? 'boton secundario' : 'boton'}
-          onClick={() => {
-            setCreando({});
-          }}
-        >
-          <Plus aria-hidden />
-          {semana.crearPlato(texto.trim())}
-        </button>
       )}
       {visibles.length > 0 && (
         <ul className="lista" aria-label={TEXTOS.platos.titulo}>
@@ -122,7 +123,7 @@ export function ElegirContenido(propiedades: Propiedades) {
               kcal={racion?.valores.kcal ?? null}
               por={TEXTOS.platos.porRacion}
               alElegir={() => {
-                elegir({ tipo: 'PLATO', platoId: plato.id });
+                elegir({ tipo: 'PLATO', platoId: plato.id }, plato.nombre);
               }}
             >
               <button
@@ -172,6 +173,18 @@ export function ElegirContenido(propiedades: Propiedades) {
         </>
       )}
       {!encontrados && <p className="tenue">{semana.ayudaIngredientes}</p>}
+      {!yaExiste && (
+        <button
+          type="button"
+          className={visibles.length > 0 ? 'boton secundario' : 'boton'}
+          onClick={() => {
+            setCreando({});
+          }}
+        >
+          <Plus aria-hidden />
+          {semana.crearPlato(texto.trim())}
+        </button>
+      )}
       {creando && (
         <Panel
           titulo={TEXTOS.platos.nuevo}
@@ -187,12 +200,12 @@ export function ElegirContenido(propiedades: Propiedades) {
             servicioAlimentos={servicioAlimentos}
             alGuardar={async ({ descripcion, composicion, alimentos: usados }) => {
               for (const alimento of usados) await servicioAlimentos.guardarUsado(alimento);
-              const { id } = await servicioPlatos.crear(descripcion, composicion);
-              elegir({ tipo: 'PLATO', platoId: id });
+              const { id, nombre } = await servicioPlatos.crear(descripcion, composicion);
+              elegir({ tipo: 'PLATO', platoId: id }, nombre);
             }}
             alRecuperar={async (id) => {
-              await servicioPlatos.recuperar(id);
-              elegir({ tipo: 'PLATO', platoId: id });
+              const { nombre } = await servicioPlatos.recuperar(id);
+              elegir({ tipo: 'PLATO', platoId: id }, nombre);
             }}
           />
         </Panel>
@@ -231,7 +244,7 @@ interface PropiedadesCantidad {
   readonly linea: LineaReceta;
   readonly servicio: ServicioAlimentos;
   readonly alCambiar: (linea: LineaReceta | undefined) => void;
-  readonly alAnadir: (contenido: Contenido, cantidad: number) => void;
+  readonly alAnadir: (contenido: Contenido, nombre: string, cantidad: number) => void;
 }
 
 /** Se escribe una cantidad para empezar. Después se puede cambiar la de cada persona. */
@@ -249,7 +262,7 @@ function CantidadIngrediente({ linea, servicio, alCambiar, alAnadir }: Propiedad
     const { alimentoId, medida, cantidad } = ingrediente;
     servicio.guardarUsado(alimento).then(
       () => {
-        alAnadir({ tipo: 'ALIMENTO', alimentoId, medida }, cantidad);
+        alAnadir({ tipo: 'ALIMENTO', alimentoId, medida }, alimento.nombre, cantidad);
       },
       (error: unknown) => {
         setMensaje(mensajeDeError(error));

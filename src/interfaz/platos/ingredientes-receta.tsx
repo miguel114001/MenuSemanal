@@ -1,4 +1,4 @@
-import { Plus, Search, X } from 'lucide-react';
+import { Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { alimentoDe, type ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import { MEDIDAS, type Alimento, type Medida } from '../../dominio/alimentos/alimento';
@@ -69,7 +69,7 @@ export function LineasReceta({ lineas, alCambiar }: Propiedades) {
                 alCambiar(lineas.filter((otra) => otra !== linea));
               }}
             >
-              <X aria-hidden />
+              <Trash2 aria-hidden />
             </button>
             {faltaPesoUnidad(linea) && (
               <Campo

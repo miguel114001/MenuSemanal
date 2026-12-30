@@ -50,6 +50,7 @@ export function CargarTabla({ fuentes, cargador }: Propiedades) {
     }
   };
 
+  const faltaAlguna = tablas?.some(({ cantidad }) => cantidad === 0) ?? false;
   const alElegir = (evento: ChangeEvent<HTMLInputElement>) => {
     const archivo = evento.target.files?.[0];
     // Se vacía para poder elegir otra vez el mismo archivo si falla.
@@ -58,12 +59,15 @@ export function CargarTabla({ fuentes, cargador }: Propiedades) {
   };
 
   return (
-    <section className="tarjeta">
-      <h2>{TEXTOS.tablas}</h2>
+    // Se abre sola si falta alguna por cargar.
+    <details className="tarjeta fuentes" open={faltaAlguna}>
+      <summary>
+        <h2>{TEXTOS.tablas}</h2>
+      </summary>
       {tablas?.map(({ origen, cantidad }) => (
         <p key={origen}>{TEXTOS.estadoTabla(origen, cantidad)}</p>
       ))}
-      {tablas?.some(({ cantidad }) => cantidad === 0) && (
+      {faltaAlguna && (
         <label className="boton">
           {cargando ? TEXTOS.cargando : TEXTOS.cargarTabla}
           <input
@@ -76,7 +80,7 @@ export function CargarTabla({ fuentes, cargador }: Propiedades) {
       )}
       {error && <p role="alert">{error}</p>}
       <p className="tenue">{TEXTOS.citaTablas}</p>
-    </section>
+    </details>
   );
 }
 

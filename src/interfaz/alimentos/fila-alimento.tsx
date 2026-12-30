@@ -1,6 +1,6 @@
 import type { Unidad } from '../../dominio/alimentos/alimento';
 import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
-import { escribirGramos, escribirKcal } from '../comun/numeros';
+import { escribirGramosEnteros, escribirKcal } from '../comun/numeros';
 import { TEXTOS } from '../comun/textos';
 
 interface Propiedades {
@@ -25,9 +25,9 @@ export function FilaAlimento({ nombre, marca, unidad, valores, deTabla, alAbrir 
           </span>
           <span className="tenue">
             {TEXTOS.alimentos.macros(
-              escribirGramos(proteinas),
-              escribirGramos(hidratos),
-              escribirGramos(grasas),
+              escribirGramosEnteros(proteinas),
+              escribirGramosEnteros(hidratos),
+              escribirGramosEnteros(grasas),
             )}
           </span>
           {!deTabla && <span className="etiqueta">{TEXTOS.alimentos.anadidoPorVosotros}</span>}

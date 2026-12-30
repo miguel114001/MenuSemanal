@@ -138,10 +138,6 @@ h2 {
   background: var(--superficie);
 }
 
-.navegacion-nombre {
-  display: none;
-}
-
 .navegacion a {
   display: grid;
   flex: 1;
@@ -162,7 +158,7 @@ h2 {
 @media (min-width: 50rem) {
   .marco {
     display: grid;
-    grid-template-columns: 14rem 1fr;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
   }
 
   .navegacion {
@@ -171,28 +167,15 @@ h2 {
     flex-direction: column;
     gap: 0.25rem;
     height: 100dvh;
-    padding: 1.5rem 0.75rem;
+    padding: 1.25rem 0.4rem;
     border-top: 0;
     border-right: 1px solid var(--borde);
   }
 
-  .navegacion-nombre {
-    display: block;
-    margin: 0 0 0.75rem 0.75rem;
-    font-size: 1.15rem;
-    font-weight: 700;
-  }
-
   .navegacion a {
-    display: flex;
     flex: none;
-    justify-content: start;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 2.75rem;
-    padding: 0 0.75rem;
+    min-height: 3.75rem;
     border-radius: 0.6rem;
-    font-size: 1rem;
   }
 
   .navegacion a[aria-current] {
@@ -200,7 +183,7 @@ h2 {
   }
 
   .pantalla {
-    padding: 1.5rem 2rem 6rem;
+    padding: 1.25rem 1.25rem 6rem;
   }
 }
 
@@ -398,6 +381,7 @@ summary {
   margin: auto 0 0;
   padding: 0;
   overflow-y: auto;
+  scroll-padding-bottom: 5rem;
   border: 0;
   border-radius: 1rem 1rem 0 0;
   color: var(--texto);
@@ -433,6 +417,18 @@ summary {
     margin: 0 0 0 auto;
     border-radius: 0;
   }
+
+  .panel.al-lado {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 1;
+    width: 24rem;
+    border-left: 1px solid var(--borde);
+  }
+
+  .marco:has(.panel.al-lado) .pantalla {
+    padding-right: 25.25rem;
+  }
 }
 
 .valores {
@@ -462,7 +458,42 @@ summary {
   text-align: end;
 }
 
+/* Pregunta */
+
+.pregunta {
+  width: min(24rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 1rem;
+  color: var(--texto);
+  background: var(--superficie);
+}
+
+.pregunta::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.pregunta .boton {
+  flex: 1 1 auto;
+}
+
 /* Formularios */
+
+/* Siempre a la vista, aunque el formulario sea más largo que el panel. */
+.guardar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.6rem;
+  background: var(--superficie);
+  /* Tapa el borde de lo que pasa por debajo. */
+  box-shadow: 0 0 0 2px var(--superficie);
+}
+
+.guardar p {
+  margin: 0;
+}
 
 .formulario {
   display: grid;
@@ -699,7 +730,6 @@ select {
 }
 
 .semana-titulo,
-.semana-ir,
 .acciones {
   display: flex;
   flex-wrap: wrap;
@@ -715,12 +745,35 @@ select {
   font-size: 1.3rem;
 }
 
-.semana-ir input {
-  min-height: 44px;
-  padding: 0 0.6rem;
-  border: 1px solid var(--borde);
-  border-radius: 0.6rem;
-  background: var(--superficie);
+.semana-controles {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.semana-controles .segmentos {
+  flex: 1;
+}
+
+.semana-controles .boton {
+  padding-inline: 0.9rem;
+}
+
+.semana-fecha {
+  position: relative;
+}
+
+.semana-fecha:focus-within {
+  outline: 3px solid var(--acento);
+}
+
+.semana-fecha input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .dias {
@@ -730,9 +783,10 @@ select {
 }
 
 .dias button {
+  position: relative;
   display: grid;
   justify-items: center;
-  padding: 0.5rem 0;
+  padding: 0.4rem 0 0.75rem;
   border: 0;
   border-radius: 0.75rem;
   background: none;
@@ -783,8 +837,18 @@ select {
   padding: 0.6rem 0.9rem;
 }
 
+.hueco.abierta {
+  border-color: transparent;
+  outline: 3px solid var(--acento);
+  outline-offset: -2px;
+  background: var(--acento-suave);
+}
+
 .hueco.vacia {
   border-style: dashed;
+}
+
+.hueco.vacia:not(.abierta) {
   background: none;
 }
 
@@ -828,11 +892,6 @@ select {
   gap: 0.25rem;
 }
 
-.etiqueta.todos {
-  color: var(--texto);
-  background: var(--borde);
-}
-
 .etiqueta.persona1 {
   color: var(--persona1);
   background: var(--persona1-suave);
@@ -843,9 +902,12 @@ select {
   background: var(--persona2-suave);
 }
 
+/* En el móvil va justo debajo de los días, para verlo sin bajar. */
 .dia-kcal {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  order: -1;
+  gap: 0.5rem;
 }
 
 .dia-kcal button {
@@ -859,6 +921,12 @@ select {
   border: 0;
   border-radius: 0.6rem;
   font-weight: 600;
+}
+
+.dia-kcal .sin-nada {
+  color: var(--tenue);
+  background: none;
+  font-weight: 400;
 }
 
 .dia-kcal button:hover {
@@ -906,7 +974,7 @@ select {
   width: 1.1rem;
 }
 
-@media (min-width: 72rem) {
+@media (min-width: 62rem) {
   .dias {
     display: none;
   }
@@ -950,9 +1018,28 @@ select {
     font-size: 0.9rem;
   }
 
-  .hueco h3,
-  .hueco-duplicar {
+  .hueco h3 {
     display: none;
+  }
+
+  /* Va debajo del plato, solo con el icono: el nombre lo leen los lectores de pantalla. */
+  .hueco .hueco-duplicar {
+    order: 1;
+    justify-self: end;
+    min-height: 2rem;
+    padding: 0 0.5rem;
+  }
+
+  .hueco-duplicar:hover {
+    background: var(--acento-suave);
+  }
+
+  .hueco-duplicar span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 
   .hueco .hueco-abrir {
@@ -975,6 +1062,9 @@ select {
   }
 
   .dia-kcal {
+    grid-template-columns: 1fr;
+    order: 0;
+    gap: 0.25rem;
     align-content: start;
     font-size: 0.875rem;
   }
@@ -1023,6 +1113,12 @@ select {
 .elegir > :where(:not(dialog)) {
   min-width: 0;
   margin-block: 0;
+}
+
+.elegir .cabecera .selector {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .elegir .fila svg {
@@ -1081,6 +1177,7 @@ select {
   background: var(--acento);
 }
 
+.dias .con-platos::after,
 .calendario-dias .con-platos::after {
   position: absolute;
   bottom: 0.3rem;
@@ -1209,6 +1306,11 @@ select {
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
 
+/* El panel tapa la barra de navegación. */
+.panel .aviso {
+  bottom: calc(env(safe-area-inset-bottom) + 1rem);
+}
+
 .aviso button {
   display: inline-flex;
   align-items: center;
@@ -1225,4 +1327,13 @@ select {
   .aviso {
     bottom: 1.5rem;
   }
+}
+
+.fuentes summary {
+  padding: 0;
+}
+
+.fuentes summary h2 {
+  display: inline;
+  color: var(--texto);
 }

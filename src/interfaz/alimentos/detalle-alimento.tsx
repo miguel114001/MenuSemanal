@@ -1,5 +1,3 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { Alimento, Origen } from '../../dominio/alimentos/alimento';
 import { gramosPorMililitro } from '../../dominio/alimentos/densidades';
@@ -7,7 +5,6 @@ import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuent
 import { valorPropioDe } from '../../dominio/alimentos/tabla-propia';
 import { loCompletado } from '../../dominio/alimentos/valores-completados';
 import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
-import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirGramos } from '../comun/numeros';
 import { TEXTOS } from '../comun/textos';
 import { EliminarAlimento } from './eliminar-alimento';
@@ -15,15 +12,8 @@ import { FormularioAlimento } from './formulario-alimento';
 import { PesoUnidad } from './peso-unidad';
 import { TablaValores } from '../comun/tabla-valores';
 
-interface DeTabla {
-  readonly registro: RegistroFuente;
-  readonly servicio: ServicioAlimentos;
-  readonly alGuardar: (alimento: Alimento) => void;
-}
-
 /** Un ingrediente de las tablas que todavía no se ha usado. */
-export function DetalleRegistro({ registro, servicio, alGuardar }: DeTabla) {
-  const [error, setError] = useState<string>();
+export function DetalleRegistro({ registro }: { readonly registro: RegistroFuente }) {
   return (
     <>
       <p className="tenue">{textoDeOrigen(registro.enTablaPropia ? 'PROPIA' : registro.origen)}</p>
@@ -34,19 +24,6 @@ export function DetalleRegistro({ registro, servicio, alGuardar }: DeTabla) {
         enTablaPropia={registro.enTablaPropia ?? false}
       />
       <Equivalencia id={idDeRegistro(registro)} />
-      {error && <p role="alert">{error}</p>}
-      <button
-        type="button"
-        className="boton"
-        onClick={() => {
-          servicio.guardarDeFuente(registro).then(alGuardar, (fallo: unknown) => {
-            setError(mensajeDeError(fallo));
-          });
-        }}
-      >
-        <Plus aria-hidden />
-        {TEXTOS.alimentos.anadirALista}
-      </button>
     </>
   );
 }

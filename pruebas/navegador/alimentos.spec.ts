@@ -4,26 +4,17 @@ test.beforeEach(async ({ page }) => {
   await page.goto('pruebas/navegador/#alimentos');
 });
 
-test('busca en las tablas y añade el ingrediente a la lista', async ({ page }) => {
+test('busca en las tablas y enseña el ingrediente', async ({ page }) => {
   await page.getByRole('searchbox').fill('arroz');
   const resultados = page.getByRole('list', { name: 'Resultados' }).getByRole('button');
   await expect(resultados).toHaveCount(2);
   await resultados.first().click();
   const panel = page.getByRole('dialog', { name: 'Arroz' });
   await expect(panel.getByRole('row', { name: 'Hidratos 50,3 g' })).toBeVisible();
-  await panel.getByRole('button', { name: 'Añadir a vuestra lista' }).click();
-  await panel.getByLabel('Peso de una unidad').fill('0');
-  await panel.getByRole('button', { name: 'Guardar peso' }).click();
-  await expect(panel.getByText('Escribe un número mayor que 0')).toBeVisible();
-  await panel.getByLabel('Peso de una unidad').fill('2,5');
-  await panel.getByRole('button', { name: 'Guardar peso' }).click();
-  await expect(panel.getByText('Guardado.')).toBeVisible();
-  // Los ingredientes de las tablas son fijos.
-  await expect(panel.getByRole('button', { name: 'Eliminar' })).toHaveCount(0);
+  // Los ingredientes de las tablas son fijos y no hace falta añadirlos para usarlos.
+  await expect(panel.getByRole('button')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
-  await page.getByRole('searchbox').fill('');
-  await expect(page.getByRole('list', { name: 'Alimentos' }).getByRole('button')).toHaveCount(2);
 });
 
 test('añade uno a mano, lo corrige, lo elimina y lo recupera', async ({ page }) => {
@@ -75,6 +66,7 @@ test('no deja añadir otro «Arroz» y limita los resultados', async ({ page }) 
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Ese nombre ya está en las tablas')).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('button', { name: 'Salir sin guardar' }).click();
   await page.getByRole('searchbox').fill('prueba');
   await expect(page.getByText('Hay 11 más')).toBeVisible();
 });

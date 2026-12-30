@@ -12,6 +12,11 @@ export function escribirGramos(valor: number | null): string {
   return valor === null ? '—' : `${DECIMAL.format(valor)}\u00A0g`;
 }
 
+/** Sin decimales, para las listas. */
+export function escribirGramosEnteros(valor: number | null): string {
+  return valor === null ? '—' : `${ENTERO.format(valor)}\u00A0g`;
+}
+
 /** Sin unidad ni decimales, para donde hay poco sitio. */
 export function escribirEntero(valor: number | null): string {
   return valor === null ? '—' : ENTERO.format(valor);

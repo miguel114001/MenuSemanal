@@ -85,7 +85,6 @@ export function PantallaAlimentos({ servicio }: { readonly servicio: ServicioAli
           abierto={abierto}
           activos={activos ?? []}
           servicio={servicio}
-          alAbrir={setAbierto}
           alCerrar={cerrar}
           alEliminar={(alimento) => {
             cerrar();
@@ -200,13 +199,12 @@ interface PropiedadesPanel {
   readonly abierto: Abierto;
   readonly activos: readonly Alimento[];
   readonly servicio: ServicioAlimentos;
-  readonly alAbrir: (abierto: Abierto) => void;
   readonly alCerrar: () => void;
   readonly alEliminar: (alimento: Alimento) => void;
 }
 
 function PanelAlimento(propiedades: PropiedadesPanel) {
-  const { abierto, activos, servicio, alAbrir, alCerrar, alEliminar } = propiedades;
+  const { abierto, activos, servicio, alCerrar, alEliminar } = propiedades;
   switch (abierto.tipo) {
     case 'NUEVO':
       return (
@@ -227,13 +225,7 @@ function PanelAlimento(propiedades: PropiedadesPanel) {
     case 'DE_TABLA':
       return (
         <Panel titulo={abierto.registro.nombre} alCerrar={alCerrar}>
-          <DetalleRegistro
-            registro={abierto.registro}
-            servicio={servicio}
-            alGuardar={({ id }) => {
-              alAbrir({ tipo: 'GUARDADO', id });
-            }}
-          />
+          <DetalleRegistro registro={abierto.registro} />
         </Panel>
       );
     case 'GUARDADO': {

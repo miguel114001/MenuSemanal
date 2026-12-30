@@ -150,3 +150,39 @@ test('filtra por categoría y nombre', async ({ page }) => {
   await page.getByRole('searchbox').fill('frutas');
   await expect(fila).toBeVisible();
 });
+
+test('pregunta antes de perder un plato a medio escribir', async ({ page }) => {
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  const nuevo = page.getByRole('dialog', { name: 'Nuevo plato' });
+  const pregunta = page.getByRole('dialog', { name: '¿Salir sin guardar?' });
+  // Sin nada escrito no pregunta.
+  await page.keyboard.press('Escape');
+  await expect(nuevo).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  await nuevo.getByLabel('Nombre').fill('Lentejas');
+  for (const salir of [
+    () => page.keyboard.press('Escape'),
+    () => nuevo.getByRole('button', { name: 'Cerrar' }).click(),
+    () => page.mouse.click(5, 5),
+  ]) {
+    await salir();
+    await pregunta.getByRole('button', { name: 'Seguir escribiendo' }).click();
+    await expect(pregunta).toHaveCount(0);
+  }
+  await expect(nuevo.getByLabel('Nombre')).toHaveValue('Lentejas');
+
+  // Seleccionar texto arrastrando hasta fuera no es querer salir.
+  const campo = await nuevo.getByLabel('Nombre').boundingBox();
+  if (!campo) throw new Error('No se ve el nombre.');
+  await page.mouse.move(campo.x + 50, campo.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await expect(pregunta).toHaveCount(0);
+  await expect(nuevo).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await pregunta.getByRole('button', { name: 'Salir sin guardar' }).click();
+  await expect(nuevo).toHaveCount(0);
+});

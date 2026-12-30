@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { LugarComida, ServicioMenu } from '../../aplicacion/servicio-menu';
@@ -19,12 +19,16 @@ import { PanelDuplicar } from './panel-duplicar';
 import { PanelNutricion } from './panel-nutricion';
 import { colorDe, ParaQuien } from './personas';
 import { usarOperaciones } from './usar-operaciones';
+import { usarUsos } from './usar-usos';
 import { usarConsulta, usarMenu, type Consulta } from './usar-semana';
 
 const DIAS_POR_SEMANA = 7;
 const TODOS = 'TODOS';
 
 interface Propiedades {
+  /** El día elegido. Se ve su semana. */
+  readonly dia: Fecha;
+  readonly alCambiarDia: (dia: Fecha) => void;
   readonly personas: readonly Persona[];
   readonly servicio: ServicioMenu;
   readonly servicioPlatos: ServicioPlatos;
@@ -36,8 +40,8 @@ type Abierto =
   | { readonly tipo: 'NUTRICION'; readonly fecha: Fecha; readonly personaId: string };
 
 export function PantallaSemana(propiedades: Propiedades) {
+  const { dia: elegido, alCambiarDia: setElegido } = propiedades;
   const { personas, servicio, servicioPlatos, servicioAlimentos } = propiedades;
-  const [elegido, setElegido] = useState(() => Fecha.hoy());
   const [filtro, setFiltro] = useState(TODOS);
   const [abierto, setAbierto] = useState<Abierto>();
   const idSemana = elegido.lunesDeSuSemana().aTexto();
@@ -45,6 +49,7 @@ export function PantallaSemana(propiedades: Propiedades) {
   const { menu, error: errorMenu } = usarMenu(servicio, lunes);
   const catalogo = usarPlatos(servicioPlatos, servicioAlimentos);
   const consulta = usarConsulta(catalogo.todos, catalogo.alimentos);
+  const usos = usarUsos(servicio);
   const { operar, avisos } = usarOperaciones(servicio);
   const { semana } = TEXTOS;
   const problema = errorMenu ?? catalogo.error;
@@ -84,7 +89,16 @@ export function PantallaSemana(propiedades: Propiedades) {
             <ChevronRight aria-hidden />
           </button>
         </div>
-        <div className="semana-ir">
+        <div className="semana-controles">
+          <Segmentos
+            etiqueta={semana.ver}
+            opciones={[
+              { valor: TODOS, texto: semana.losDos },
+              ...personas.map(({ id, nombre }) => ({ valor: id, texto: nombre })),
+            ]}
+            valor={filtro}
+            alCambiar={setFiltro}
+          />
           <button
             type="button"
             className="boton secundario"
@@ -94,42 +108,44 @@ export function PantallaSemana(propiedades: Propiedades) {
           >
             {semana.hoy}
           </button>
-          <input
-            type="date"
-            aria-label={semana.irA}
-            value={elegido.aTexto()}
-            onChange={(evento) => {
-              // Vacío mientras se borra o se escribe a medias.
-              if (evento.target.value) setElegido(Fecha.desdeTexto(evento.target.value));
-            }}
-          />
+          <label className="boton-icono semana-fecha">
+            <CalendarDays aria-hidden />
+            <input
+              type="date"
+              aria-label={semana.irA}
+              value={elegido.aTexto()}
+              // Al pulsar en cualquier parte se abre el calendario, no solo en su icono.
+              onClick={(evento) => {
+                evento.currentTarget.showPicker();
+              }}
+              onChange={(evento) => {
+                // Vacío mientras se borra o se escribe a medias.
+                if (evento.target.value) setElegido(Fecha.desdeTexto(evento.target.value));
+              }}
+            />
+          </label>
         </div>
       </header>
-      <Segmentos
-        etiqueta={semana.ver}
-        opciones={[
-          { valor: TODOS, texto: semana.losDos },
-          ...personas.map(({ id, nombre }) => ({ valor: id, texto: nombre })),
-        ]}
-        valor={filtro}
-        alCambiar={setFiltro}
-      />
       <nav className="dias" aria-label={semana.dias}>
         {Array.from({ length: DIAS_POR_SEMANA }, (_, indice) => lunes.sumarDias(indice)).map(
-          (fecha) => (
-            <button
-              key={fecha.aTexto()}
-              type="button"
-              aria-label={escribirDia(fecha)}
-              aria-current={fecha.esIgualA(elegido) ? 'date' : undefined}
-              onClick={() => {
-                setElegido(fecha);
-              }}
-            >
-              <span>{escribirInicial(fecha)}</span>
-              <strong>{fecha.dia}</strong>
-            </button>
-          ),
+          (fecha, indice) => {
+            const planificado = menu?.dias[indice]?.huecos.some((hueco) => !hueco.estaVacia());
+            return (
+              <button
+                key={fecha.aTexto()}
+                type="button"
+                className={planificado ? 'con-platos' : undefined}
+                aria-label={`${escribirDia(fecha)}${planificado ? semana.conPlatos : ''}`}
+                aria-current={fecha.esIgualA(elegido) ? 'date' : undefined}
+                onClick={() => {
+                  setElegido(fecha);
+                }}
+              >
+                <span>{escribirInicial(fecha)}</span>
+                <strong>{fecha.dia}</strong>
+              </button>
+            );
+          },
         )}
       </nav>
       {problema !== undefined && <p role="alert">{mensajeDeError(problema)}</p>}
@@ -152,6 +168,7 @@ export function PantallaSemana(propiedades: Propiedades) {
               personas={personas}
               visibles={visibles}
               consulta={consulta}
+              abierta={abierto?.tipo === 'COMIDA' ? abierto.lugar : undefined}
               alAbrir={setAbierto}
             />
           ))}
@@ -161,7 +178,14 @@ export function PantallaSemana(propiedades: Propiedades) {
       {abierto?.tipo !== 'COMIDA' && avisos}
       {menu && abierto?.tipo === 'COMIDA' && (
         <PanelComida
+          key={`${abierto.lugar.fecha.aTexto()} ${abierto.lugar.tipo}`}
           hueco={menu.hueco(abierto.lugar.fecha, abierto.lugar.tipo)}
+          usos={usos}
+          siguiente={menu.siguienteVacia(menu.hueco(abierto.lugar.fecha, abierto.lugar.tipo))}
+          alSeguir={({ fecha, tipo }) => {
+            setElegido(fecha);
+            setAbierto({ tipo: 'COMIDA', lugar: { fecha, tipo } });
+          }}
           personas={personas}
           platos={catalogo.activos ?? []}
           alimentos={catalogo.alimentos}
@@ -213,10 +237,21 @@ interface PropiedadesDia {
   /** Las del filtro. */
   readonly visibles: readonly Persona[];
   readonly consulta: Consulta;
+  /** La comida que se ve en el panel. */
+  readonly abierta: LugarComida | undefined;
   readonly alAbrir: (abierto: Abierto) => void;
 }
 
-function Dia({ dia, elegido, esHoy, personas, visibles, consulta, alAbrir }: PropiedadesDia) {
+function Dia({
+  dia,
+  elegido,
+  esHoy,
+  personas,
+  visibles,
+  consulta,
+  abierta,
+  alAbrir,
+}: PropiedadesDia) {
   const { semana } = TEXTOS;
   const titulo = conMayuscula(escribirDia(dia.fecha));
   return (
@@ -229,6 +264,7 @@ function Dia({ dia, elegido, esHoy, personas, visibles, consulta, alAbrir }: Pro
           personas={personas}
           visibles={visibles}
           consulta={consulta}
+          abierta={abierta}
           alAbrir={alAbrir}
         />
       ))}
@@ -243,12 +279,17 @@ function Dia({ dia, elegido, esHoy, personas, visibles, consulta, alAbrir }: Pro
             <button
               key={id}
               type="button"
-              className={colorDe(personas, id)}
+              className={tieneAlgo ? colorDe(personas, id) : 'sin-nada'}
               onClick={() => {
                 alAbrir({ tipo: 'NUTRICION', fecha: dia.fecha, personaId: id });
               }}
             >
-              <span>{semana.kcalDe(nombre, escribirKcal(total?.valores.kcal ?? null))}</span>
+              <span>
+                {semana.kcalDe(
+                  nombre,
+                  escribirKcal(tieneAlgo && total ? total.valores.kcal : null),
+                )}
+              </span>
               {total && tieneAlgo && (
                 <span className="macros">
                   {semana.macrosCortos(
@@ -269,23 +310,24 @@ function Dia({ dia, elegido, esHoy, personas, visibles, consulta, alAbrir }: Pro
 
 interface PropiedadesHueco extends Pick<
   PropiedadesDia,
-  'personas' | 'visibles' | 'consulta' | 'alAbrir'
+  'personas' | 'visibles' | 'consulta' | 'abierta' | 'alAbrir'
 > {
   readonly hueco: HuecoComida;
 }
 
-function Hueco({ hueco, personas, visibles, consulta, alAbrir }: PropiedadesHueco) {
+function Hueco({ hueco, personas, visibles, consulta, abierta, alAbrir }: PropiedadesHueco) {
   const { semana } = TEXTOS;
   const lugar = { fecha: hueco.fecha, tipo: hueco.tipo };
   const comida = TEXTOS.comidas[hueco.tipo];
   const suyas = hueco.selecciones.filter((seleccion) =>
     visibles.some(({ id }) => seleccion.racionDe(id)),
   );
+  const esAbierta = abierta?.tipo === hueco.tipo && abierta.fecha.esIgualA(hueco.fecha);
   const abrir = () => {
     alAbrir({ tipo: 'COMIDA', lugar });
   };
   return (
-    <div className={`hueco${hueco.estaVacia() ? ' vacia' : ''}`}>
+    <div className={`hueco${hueco.estaVacia() ? ' vacia' : ''}${esAbierta ? ' abierta' : ''}`}>
       <h3>{comida}</h3>
       {hueco.estaVacia() ? (
         <button
@@ -301,12 +343,13 @@ function Hueco({ hueco, personas, visibles, consulta, alAbrir }: PropiedadesHuec
           <button
             type="button"
             className="enlace hueco-duplicar"
+            title={semana.duplicarTitulo(comida.toLowerCase(), escribirDia(hueco.fecha))}
             onClick={() => {
               alAbrir({ tipo: 'DUPLICAR', lugar });
             }}
           >
             <Copy aria-hidden />
-            {semana.duplicar}
+            <span>{semana.duplicar}</span>
           </button>
           <button type="button" className="hueco-abrir" onClick={abrir}>
             {suyas.map((seleccion) => (

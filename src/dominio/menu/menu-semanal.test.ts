@@ -34,6 +34,17 @@ describe('MenuSemanal', () => {
     expect(menu.hueco(martes, 'CENA').estaVacia()).toBe(true);
   });
 
+  it('encuentra la siguiente comida vacía, dando la vuelta a la semana', () => {
+    const domingo = Fecha.desdeTexto('2027-01-10');
+    const menu = new MenuSemanal(martes, [new HuecoComida(martes, 'MERIENDA', [lentejas()])]);
+    const siguiente = (fecha: Fecha, tipo: 'COMIDA' | 'CENA') => {
+      const hueco = menu.siguienteVacia(menu.hueco(fecha, tipo));
+      return `${String(hueco?.fecha.aTexto())} ${String(hueco?.tipo)}`;
+    };
+    expect(siguiente(martes, 'COMIDA')).toBe('2027-01-05 CENA');
+    expect(siguiente(domingo, 'CENA')).toBe('2027-01-04 DESAYUNO');
+  });
+
   it('rechaza comidas de otra semana o repetidas', () => {
     const otraSemana = new HuecoComida(martes.sumarDias(7), 'COMIDA');
     expect(() => new MenuSemanal(martes, [otraSemana])).toThrow(DatosNoValidosError);

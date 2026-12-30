@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NombreRepetidoError } from '../../dominio/comun/errores';
 import { mensajeDeError } from './mensaje-de-error';
+import { usarSinGuardar } from './sin-guardar';
 import { TEXTOS } from './textos';
 
 interface Aviso {
@@ -21,6 +22,7 @@ export function usarIntento(alRecuperar: (id: string) => Promise<void>, datos: u
   const [ocupado, setOcupado] = useState(false);
 
   const escrito = JSON.stringify(datos);
+  usarSinGuardar(escrito);
   const vigente = aviso?.escrito === escrito ? aviso : undefined;
 
   const avisar = (texto: string) => {

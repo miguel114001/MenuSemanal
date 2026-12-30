@@ -111,7 +111,7 @@ test('crea un plato desde una comida y lo deja puesto', async ({ page }) => {
 
 test('edita un plato puesto, en el original o como plato nuevo', async ({ page }) => {
   await ponerYogur(page);
-  await panel(page).getByRole('button', { name: 'Editar el plato Yogur con fruta' }).click();
+  await panel(page).getByRole('button', { name: 'Editar receta de Yogur con fruta' }).click();
   const editar = page.getByRole('dialog', { name: 'Editar plato' });
   await editar.getByLabel('Cantidad de Yogur de prueba').fill('250');
   await editar.getByRole('button', { name: 'Guardar cambios en el plato' }).click();
@@ -119,11 +119,11 @@ test('edita un plato puesto, en el original o como plato nuevo', async ({ page }
   await expect(panel(page).getByText('150 kcal', { exact: true })).toHaveCount(2);
 
   await panel(page).getByText('Luis', { exact: true }).first().click();
-  await panel(page).getByRole('button', { name: 'Editar el plato Yogur con fruta' }).click();
+  await panel(page).getByRole('button', { name: 'Editar receta de Yogur con fruta' }).click();
   // Escape cierra solo el panel de arriba.
   await page.keyboard.press('Escape');
   await expect(editar).toHaveCount(0);
-  await panel(page).getByRole('button', { name: 'Editar el plato Yogur con fruta' }).click();
+  await panel(page).getByRole('button', { name: 'Editar receta de Yogur con fruta' }).click();
   await editar.getByLabel('Cantidad de Yogur de prueba').fill('500');
   await editar.getByRole('button', { name: 'Guardar como plato nuevo' }).click();
   await expect(
@@ -194,7 +194,7 @@ test('duplica en varios días, pregunta en el ocupado y lo deshace de una vez', 
 
   const jueves = page.getByRole('region', { name: 'Jueves 7' });
   const abrirJueves = async () => {
-    const dia = page.getByRole('button', { name: 'jueves 7', exact: true });
+    const dia = page.getByRole('button', { name: /^jueves 7(,|$)/ });
     if (await dia.isVisible()) await dia.click();
   };
   await abrirJueves();
@@ -228,12 +228,12 @@ test('los nombres se cambian en «Más» y se ven en la semana', async ({ page }
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Guardado.')).toBeVisible();
   await page.getByRole('link', { name: 'Semana' }).click();
-  await expect(martes(page).getByRole('button', { name: /^Lucas: 0 kcal/ })).toBeVisible();
+  await expect(martes(page).getByRole('button', { name: /^Lucas: —/ })).toBeVisible();
 });
 
 test('muestra los macros del día y su reparto', async ({ page }) => {
   const ana = martes(page).getByRole('button', { name: /^Ana:/ });
-  await expect(ana).toHaveText(/^Ana: 0\skcal$/);
+  await expect(ana).toHaveText('Ana: —');
   await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
   await panel(page).getByRole('searchbox').fill('arroz');
   await panel(page)
@@ -247,4 +247,49 @@ test('muestra los macros del día y su reparto', async ({ page }) => {
   await expect(panel(page).getByText('7 g · 12 %')).toBeVisible();
   await expect(panel(page).getByText('50,3 g · 85 %')).toBeVisible();
   await expect(panel(page).getByText('0,9 g · 4 %')).toBeVisible();
+});
+
+test('deshace lo añadido y vuelve al mismo día desde otra pantalla', async ({ page }) => {
+  await ponerYogur(page);
+  await expect(panel(page).getByText('Has añadido «Yogur con fruta»')).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Deshacer' }).click();
+  await expect(panel(page).getByLabel('Quitar Yogur con fruta')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Semana siguiente' }).click();
+  const titulo = page.getByRole('heading', { level: 1 });
+  await expect(titulo).toHaveText('11 al 17 de enero de 2027');
+  await page.getByRole('link', { name: 'Platos' }).click();
+  await expect(titulo).toHaveText('Platos');
+  await page.getByRole('link', { name: 'Semana' }).click();
+  await expect(titulo).toHaveText('11 al 17 de enero de 2027');
+});
+
+test('duplica una comida sin abrirla', async ({ page }) => {
+  await ponerYogur(page);
+  await page.keyboard.press('Escape');
+  await martes(page).getByRole('button', { name: 'Duplicar' }).click();
+  await expect(page.getByRole('dialog', { name: 'Duplicar comida del martes 5' })).toBeVisible();
+});
+
+test('sigue con la próxima comida vacía sin cerrar el panel', async ({ page }) => {
+  await ponerYogur(page);
+  await panel(page).getByRole('button', { name: 'Siguiente: merienda del martes 5' }).click();
+  await expect(page.getByRole('dialog', { name: 'Martes 5, merienda' })).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Siguiente: cena del martes 5' }).click();
+  await panel(page).getByRole('button', { name: 'Siguiente: desayuno del miércoles 6' }).click();
+  await expect(page.getByRole('dialog', { name: 'Miércoles 6, desayuno' })).toBeVisible();
+});
+
+test('en el ordenador se cambia de comida con el panel abierto', async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 1280, 'Solo caben a la vez en pantallas anchas.');
+  await ponerYogur(page);
+  // Lo que se estaba escribiendo se guarda al pasar a otra comida.
+  await panel(page).getByRole('textbox', { name: 'Ana' }).fill('2');
+  await page.getByRole('button', { name: 'Añadir a cena del jueves 7' }).click();
+  await expect(page.getByRole('dialog', { name: 'Jueves 7, cena' })).toBeVisible();
+  await expect(panel(page).getByRole('searchbox')).toBeFocused();
+  await expect(martes(page).getByRole('button', { name: /^Ana: 150 kcal/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
 });

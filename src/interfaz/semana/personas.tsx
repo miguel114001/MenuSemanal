@@ -1,6 +1,5 @@
 import type { Persona } from '../../dominio/hogar/hogar';
 import type { Seleccion } from '../../dominio/menu/seleccion';
-import { TEXTOS } from '../comun/textos';
 
 /** Colores disponibles en los estilos. */
 const COLORES = 2;
@@ -15,11 +14,10 @@ interface Propiedades {
   readonly personas: readonly Persona[];
 }
 
+/** Solo se indica cuando no es para todos. */
 export function ParaQuien({ seleccion, personas }: Propiedades) {
   const suyas = personas.filter(({ id }) => seleccion.racionDe(id));
-  if (suyas.length === personas.length) {
-    return <span className="etiqueta todos">{TEXTOS.semana.losDos}</span>;
-  }
+  if (suyas.length === personas.length) return null;
   return suyas.map(({ id, nombre }) => (
     <span key={id} className={`etiqueta ${colorDe(personas, id)}`}>
       {nombre}

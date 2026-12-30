@@ -81,7 +81,9 @@ describe('Servicios', () => {
   const guardarPrimero = async (texto: string) => {
     const [primero] = await alimentos.buscar(texto);
     if (primero?.tipo !== 'DE_TABLA') throw new Error('No viene de las tablas.');
-    return alimentos.guardarDeFuente(primero.registro);
+    const alimento = alimentoDe(primero);
+    await alimentos.guardarUsado(alimento);
+    return alimento;
   };
   const nombresDe = async (texto: string) =>
     (await alimentos.buscar(texto)).map(({ tipo, nombre }) => `${tipo}: ${nombre}`);
@@ -145,8 +147,10 @@ describe('Servicios', () => {
 
     it('comparte un solo registro si se guarda dos veces', async () => {
       const registro = { origen: 'BEDCA', codigo: '1', nombre: 'Pan', valoresPor100 } as const;
-      const primero = await alimentos.guardarDeFuente(registro);
-      expect(await alimentos.guardarDeFuente(registro)).toBe(primero);
+      const encontrado = { tipo: 'DE_TABLA', nombre: 'Pan', habitual: false, registro } as const;
+      await alimentos.guardarUsado(alimentoDe(encontrado));
+      await alimentos.guardarUsado(alimentoDe(encontrado));
+      expect(await nombresDe('pan')).toEqual(['GUARDADO: Pan']);
     });
 
     it('ofrece recuperar uno eliminado', async () => {

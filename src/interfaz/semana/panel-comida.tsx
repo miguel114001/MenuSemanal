@@ -1,4 +1,4 @@
-import { Copy, Trash2, X } from 'lucide-react';
+import { ChevronRight, Copy, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { LugarComida, ServicioMenu } from '../../aplicacion/servicio-menu';
@@ -13,6 +13,7 @@ import { escribirKcal, escribirParaEditar, leerNumero } from '../comun/numeros';
 import { Panel } from '../comun/panel';
 import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
+import { usarPanelAlLado } from '../comun/usar-ancho';
 import type { Plato } from '../../dominio/platos/plato';
 import { FormularioPlato } from '../platos/formulario-plato';
 import { textoDeMedida } from '../platos/ingredientes-receta';
@@ -33,6 +34,10 @@ interface Propiedades {
   readonly servicioPlatos: ServicioPlatos;
   readonly servicioAlimentos: ServicioAlimentos;
   readonly operar: Operar;
+  readonly usos: ReadonlyMap<string, number>;
+  /** La próxima comida vacía de la semana, si queda alguna. */
+  readonly siguiente: HuecoComida | undefined;
+  readonly alSeguir: (siguiente: HuecoComida) => void;
   readonly alDuplicar: () => void;
   readonly alCerrar: () => void;
   /** Los avisos van dentro, porque el panel tapa el resto de la pantalla. */
@@ -42,6 +47,8 @@ interface Propiedades {
 export function PanelComida(propiedades: Propiedades) {
   const { hueco, personas, platos, alimentos, consulta, servicio } = propiedades;
   const { servicioPlatos, servicioAlimentos, operar, alDuplicar, alCerrar, children } = propiedades;
+  const { usos, siguiente, alSeguir } = propiedades;
+  const alLado = usarPanelAlLado();
   const [cambiandoId, setCambiandoId] = useState<string>();
   const [editando, setEditando] = useState<Editando>();
   const { semana } = TEXTOS;
@@ -61,7 +68,7 @@ export function PanelComida(propiedades: Propiedades) {
     );
   };
 
-  const elegir = (contenido: Contenido, cantidad?: number) => {
+  const elegir = (contenido: Contenido, nombre: string, cantidad?: number) => {
     setCambiandoId(undefined);
     if (cambiando) {
       operar(
@@ -72,12 +79,13 @@ export function PanelComida(propiedades: Propiedades) {
     }
     // Empieza siendo para todos, y se puede cambiar.
     const ids = personas.map(({ id }) => id);
-    operar(() => servicio.agregar(lugar, contenido, ids, cantidad));
+    operar(() => servicio.agregar(lugar, contenido, ids, cantidad), semana.hasAnadido(nombre));
   };
 
   return (
     <Panel
       titulo={`${conMayuscula(escribirDia(hueco.fecha))}, ${TEXTOS.comidas[hueco.tipo].toLowerCase()}`}
+      alLado={alLado}
       alCerrar={alCerrar}
     >
       {children}
@@ -128,13 +136,30 @@ export function PanelComida(propiedades: Propiedades) {
           </div>
         </>
       )}
+      {siguiente && (
+        <button
+          type="button"
+          className={hueco.estaVacia() ? 'boton secundario' : 'boton'}
+          onClick={() => {
+            alSeguir(siguiente);
+          }}
+        >
+          {semana.siguienteComida(
+            TEXTOS.comidas[siguiente.tipo].toLowerCase(),
+            escribirDia(siguiente.fecha),
+          )}
+          <ChevronRight aria-hidden />
+        </button>
+      )}
       <ElegirContenido
         key={cambiando?.id}
-        enfocar={cambiando !== undefined}
+        // En el móvil saldría el teclado y taparía la lista.
+        enfocar={cambiando !== undefined || (alLado && hueco.estaVacia())}
         titulo={
           cambiando ? semana.cambiarPor(consulta.nombreDe(cambiando.contenido)) : semana.anadirAlgo
         }
         platos={platos}
+        usos={usos}
         alimentos={alimentos}
         servicioPlatos={servicioPlatos}
         servicioAlimentos={servicioAlimentos}
@@ -217,7 +242,7 @@ function Puesto(propiedades: PropiedadesPuesto) {
             operar(() => servicio.quitar(lugar, id), semana.hasQuitado(nombre));
           }}
         >
-          <X aria-hidden />
+          <Trash2 aria-hidden />
         </button>
       </div>
       <Segmentos

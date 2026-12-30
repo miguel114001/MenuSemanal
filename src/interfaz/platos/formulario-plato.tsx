@@ -242,10 +242,12 @@ export function FormularioPlato(propiedades: Propiedades) {
         </div>
       </details>
       {plato && <p className="tenue">{platos.avisoCorregir}</p>}
-      {resultado}
-      <button type="submit" form={idFormulario} className="boton">
-        {textoGuardar}
-      </button>
+      <div className="guardar">
+        {resultado}
+        <button type="submit" form={idFormulario} className="boton">
+          {textoGuardar}
+        </button>
+      </div>
       {alGuardarComoNuevo && (
         <>
           <button type="submit" form={idFormulario} className="boton secundario" value={COMO_NUEVO}>

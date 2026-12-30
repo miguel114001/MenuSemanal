@@ -13,7 +13,7 @@ import {
   type RegistroFuente,
 } from '../dominio/alimentos/fuente-alimentos';
 import type { RepositorioAlimentos } from '../dominio/alimentos/repositorio-alimentos';
-import { IngredienteFijoError, NombreRepetidoError } from '../dominio/comun/errores';
+import { IngredienteFijoError } from '../dominio/comun/errores';
 import { Historial } from '../dominio/comun/historial';
 import type { AlFallar } from '../dominio/comun/repositorio';
 import { claveDeNombre, comprobarNombreLibre } from '../dominio/comun/nombre';
@@ -105,15 +105,6 @@ export class ServicioAlimentos {
       ],
       texto,
     );
-  }
-
-  /** Si las dos personas eligen el mismo registro, comparten un solo alimento. */
-  async guardarDeFuente(registro: RegistroFuente): Promise<Alimento> {
-    const id = idDeRegistro(registro);
-    const guardado = await this.alimentos.obtener(id);
-    if (guardado?.activo) return guardado;
-    if (guardado) throw new NombreRepetidoError(guardado.nombre, guardado);
-    return this.crear(datosDeRegistro(registro));
   }
 
   /** Guarda lo que falte de un ingrediente elegido para un plato: él mismo o el peso de una unidad. */

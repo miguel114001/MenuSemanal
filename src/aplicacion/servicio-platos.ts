@@ -57,8 +57,8 @@ export class ServicioPlatos {
     });
   }
 
-  async recuperar(id: string): Promise<void> {
-    await this.modificar(id, (plato) => {
+  async recuperar(id: string): Promise<Plato> {
+    return this.modificar(id, (plato) => {
       plato.reactivar();
     });
   }
@@ -73,9 +73,10 @@ export class ServicioPlatos {
     }
   }
 
-  private async modificar(id: string, cambio: (plato: Plato) => void): Promise<void> {
+  private async modificar(id: string, cambio: (plato: Plato) => void): Promise<Plato> {
     const plato = await obtenerExistente(this.platos, id);
     cambio(plato);
     await this.platos.guardar(plato);
+    return plato;
   }
 }

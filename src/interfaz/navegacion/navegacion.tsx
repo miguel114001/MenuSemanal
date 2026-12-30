@@ -5,7 +5,6 @@ import { PANTALLAS, type IdPantalla } from './pantallas';
 export function Navegacion({ actual }: { readonly actual: IdPantalla }) {
   return (
     <nav className="navegacion" aria-label={TEXTOS.navegacion}>
-      <p className="navegacion-nombre">{TEXTOS.nombre}</p>
       {PANTALLAS.map(({ id, texto, Icono }) => (
         <a key={id} href={`#${id}`} aria-current={id === actual ? 'page' : undefined}>
           <Icono aria-hidden />
