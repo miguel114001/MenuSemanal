@@ -106,8 +106,12 @@ export const TEXTOS = {
     buscar: 'Buscar un plato o ingrediente',
     ingredientes: 'Ingredientes sueltos',
     ayudaIngredientes: 'Para añadir un ingrediente suelto, escribe su nombre.',
-    sinPlatos: 'Aún no tenéis platos. Puedes crearlos en la pantalla Platos.',
+    sinPlatos: 'Aún no tenéis platos.',
     ningunPlato: 'No hay ningún plato así.',
+    crearPlato: (nombre: string) =>
+      nombre === '' ? 'Crear un plato nuevo' : `Crear plato «${nombre}»`,
+    guardarYAnadir: 'Guardar y añadir a la comida',
+    guardarYCambiar: 'Guardar y cambiarlo',
     ningunIngrediente: 'No hay ninguno así. Puedes añadirlo a mano en la pantalla Alimentos.',
     cantidadCadaUno: 'Cantidad para cada persona',
 
@@ -152,11 +156,11 @@ export const TEXTOS = {
     porRacion: 'por ración',
     nombre: 'Nombre',
     categoria: 'Categoría',
-    eligeCategoria: 'Elige una',
     calorias: 'Sus calorías salen de',
     conReceta: 'Sus ingredientes',
     conValores: 'Valores por ración',
     ayudaValores: 'Para un plato comprado o de restaurante.',
+    ingredientesPara: 'Ingredientes para',
     raciones: 'Raciones de la receta',
     ingredientes: 'Ingredientes',
     buscarIngrediente: 'Añadir un ingrediente',
@@ -165,6 +169,7 @@ export const TEXTOS = {
     pesoUnidadDe: (alimento: string) => `Peso de una unidad de ${alimento}`,
     quitar: (alimento: string) => `Quitar ${alimento}`,
     unidades: 'unidades',
+    unidadesCorto: 'uds.',
     alimentoEliminado: 'Eliminado de vuestra lista',
     faltaPeso: 'Solo hay que escribirlo una vez.',
     faltanCantidades:
@@ -174,6 +179,8 @@ export const TEXTOS = {
     sinDatosDe: (alimentos: readonly string[]) => `Faltan datos de: ${alimentos.join(', ')}.`,
     avisoCorregir:
       'Si cambias los ingredientes, se recalculan esta semana y las siguientes. Las anteriores no cambian.',
+    masOpciones: 'Más opciones',
+    cualesOpciones: 'Categoría, plato comprado, tiempo y notas',
     minutos: 'Tiempo de preparación (opcional)',
     notas: 'Notas (opcional)',
   },

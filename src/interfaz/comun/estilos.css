@@ -117,7 +117,7 @@ h2 {
   padding: 1.25rem 1rem calc(var(--barra) + env(safe-area-inset-bottom) + 5rem);
 }
 
-.pantalla > * {
+.pantalla > :where(:not(dialog)) {
   min-width: 0;
   margin-block: 0;
 }
@@ -384,6 +384,7 @@ summary {
 
 /* Panel */
 
+/* Uno puede abrirse dentro de otro: lo que quita márgenes a su contenido no debe moverlo. */
 .panel {
   width: 100%;
   max-width: none;
@@ -407,7 +408,7 @@ summary {
   padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
 }
 
-.panel-contenido > * {
+.panel-contenido > :where(:not(dialog)) {
   margin-block: 0;
 }
 
@@ -565,30 +566,68 @@ select {
 
 .ingrediente {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr 4.2rem 4.6rem 44px;
   align-items: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.5rem;
   padding: 0.6rem 0.75rem;
 }
 
-.ingrediente-cantidad,
 .ingrediente .campo {
   grid-column: 1 / -1;
 }
 
-.ingrediente-cantidad {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.ingrediente-cantidad input {
+.ingrediente > input,
+.raciones input {
   min-width: 0;
   min-height: 44px;
-  padding: 0 0.75rem;
+  padding: 0 0.6rem;
   border: 1px solid var(--borde);
   border-radius: 0.6rem;
   background: var(--fondo);
+}
+
+.raciones {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.raciones span:first-child {
+  font-weight: 600;
+}
+
+.raciones input {
+  width: 4rem;
+}
+
+.resumen {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--acento-suave);
+}
+
+.resumen strong {
+  font-size: 1.15rem;
+}
+
+.mas-opciones {
+  padding: 0 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+}
+
+.mas-opciones summary {
+  color: var(--texto);
+}
+
+.mas-opciones summary .tenue {
+  display: block;
+}
+
+.mas-opciones .formulario {
+  padding-bottom: 0.9rem;
 }
 
 .buscador-ingredientes {
@@ -959,7 +998,7 @@ select {
   gap: 0.75rem;
 }
 
-.elegir > * {
+.elegir > :where(:not(dialog)) {
   min-width: 0;
   margin-block: 0;
 }

@@ -15,9 +15,8 @@ import {
   type DescripcionPlato,
 } from '../../dominio/platos/plato';
 import { Campo } from '../comun/campo';
-import { escribirParaEditar, leerNumero } from '../comun/numeros';
+import { escribirGramos, escribirKcal, escribirParaEditar, leerNumero } from '../comun/numeros';
 import { Selector } from '../comun/selector';
-import { TablaValores } from '../comun/tabla-valores';
 import { TEXTOS } from '../comun/textos';
 import { usarIntento } from '../comun/usar-intento';
 import { leerReceta, lineasDe, type LineaReceta, type RecetaLeida } from './borrador-receta';
@@ -37,6 +36,9 @@ export interface PlatoEscrito {
 interface Propiedades {
   /** El que se edita. Sin él, se crea uno nuevo. */
   readonly plato?: Plato;
+  /** Para uno nuevo, lo que se estaba buscando. */
+  readonly nombreInicial?: string;
+  readonly textoGuardar?: string;
   readonly alimentos: readonly Alimento[];
   readonly servicioAlimentos: ServicioAlimentos;
   readonly alGuardar: (escrito: PlatoEscrito) => Promise<void>;
@@ -44,14 +46,15 @@ interface Propiedades {
 }
 
 export function FormularioPlato(propiedades: Propiedades) {
-  const { plato, alimentos, servicioAlimentos, alGuardar, alRecuperar } = propiedades;
+  const { plato, nombreInicial = '', textoGuardar = TEXTOS.guardar } = propiedades;
+  const { alimentos, servicioAlimentos, alGuardar, alRecuperar } = propiedades;
   const inicial = plato?.descripcion;
   const composicion = plato?.composiciones.actual;
   const receta = composicion?.tipo === 'RECETA' ? composicion : undefined;
   const directos = composicion?.tipo === 'VALORES_DIRECTOS' ? composicion.porRacion : undefined;
 
-  const [nombre, setNombre] = useState(inicial?.nombre ?? '');
-  const [categoria, setCategoria] = useState<CategoriaPlato | ''>(inicial?.categoria ?? '');
+  const [nombre, setNombre] = useState(inicial?.nombre ?? nombreInicial);
+  const [categoria, setCategoria] = useState<CategoriaPlato>(inicial?.categoria ?? 'OTRO');
   const [minutos, setMinutos] = useState(escribirParaEditar(inicial?.minutos));
   const [notas, setNotas] = useState(inicial?.notas ?? '');
   const [conReceta, setConReceta] = useState(directos === undefined);
@@ -76,7 +79,6 @@ export function FormularioPlato(propiedades: Propiedades) {
     evento.preventDefault();
     const leidos = leerValores(valores);
     const tiempo = leerNumero(minutos);
-    if (categoria === '') return;
     if (tiempo === undefined || tiempo === 0) {
       avisar(TEXTOS.numeroMayorQueCero);
       return;
@@ -106,60 +108,27 @@ export function FormularioPlato(propiedades: Propiedades) {
     <div className="formulario">
       <form id={idFormulario} className="formulario" onSubmit={enviar}>
         <Campo etiqueta={platos.nombre} valor={nombre} alCambiar={setNombre} obligatorio />
-        <Selector
-          etiqueta={platos.categoria}
-          valor={categoria}
-          opciones={CATEGORIAS_PLATO}
-          textos={TEXTOS.categorias}
-          vacio={platos.eligeCategoria}
-          alCambiar={setCategoria}
-          obligatorio
-        />
-        <fieldset className="opciones">
-          <legend>{platos.calorias}</legend>
-          {[true, false].map((opcion) => (
-            <label key={String(opcion)}>
+        {conReceta && (
+          <>
+            <label className="raciones">
+              <span>{platos.ingredientesPara}</span>
               <input
-                type="radio"
-                name="calorias"
-                checked={conReceta === opcion}
-                onChange={() => {
-                  setConReceta(opcion);
+                value={raciones}
+                required
+                inputMode="decimal"
+                autoComplete="off"
+                aria-label={platos.raciones}
+                onChange={(evento) => {
+                  setRaciones(evento.target.value);
                 }}
               />
-              {opcion ? platos.conReceta : platos.conValores}
+              <span>{TEXTOS.semana.raciones}</span>
             </label>
-          ))}
-        </fieldset>
-        {conReceta ? (
-          <>
-            <Campo
-              etiqueta={platos.raciones}
-              valor={raciones}
-              alCambiar={setRaciones}
-              numerico
-              obligatorio
-            />
             {lineas.length > 0 && <LineasReceta lineas={lineas} alCambiar={setLineas} />}
           </>
-        ) : (
-          <fieldset className="nutrientes">
-            <legend>{platos.ayudaValores}</legend>
-            {NUTRIENTES.map((nutriente) => (
-              <Campo
-                key={nutriente}
-                etiqueta={TEXTOS.alimentos.nutrientes[nutriente]}
-                unidad={nutriente === 'kcal' ? 'kcal' : 'g'}
-                valor={valores[nutriente]}
-                alCambiar={(valor) => {
-                  setValores((anteriores) => ({ ...anteriores, [nutriente]: valor }));
-                }}
-              />
-            ))}
-          </fieldset>
         )}
       </form>
-      {conReceta ? (
+      {conReceta && (
         <>
           <BuscadorIngredientes
             servicio={servicioAlimentos}
@@ -174,21 +143,78 @@ export function FormularioPlato(propiedades: Propiedades) {
           />
           <CaloriasPorRacion lineas={lineas} leida={leida} />
         </>
-      ) : (
-        <p className="tenue">{TEXTOS.alimentos.avisoVacios}</p>
       )}
-      <Campo
-        etiqueta={platos.minutos}
-        unidad="min"
-        valor={minutos}
-        alCambiar={setMinutos}
-        formulario={idFormulario}
-      />
-      <Campo etiqueta={platos.notas} valor={notas} alCambiar={setNotas} formulario={idFormulario} />
+      {/* Se abre sola si el plato tiene ahí sus calorías. */}
+      <details className="mas-opciones" open={directos !== undefined}>
+        <summary>
+          <strong>{platos.masOpciones}</strong>
+          <span className="tenue">{platos.cualesOpciones}</span>
+        </summary>
+        <div className="formulario">
+          <Selector
+            etiqueta={platos.categoria}
+            valor={categoria}
+            opciones={CATEGORIAS_PLATO}
+            textos={TEXTOS.categorias}
+            alCambiar={(elegida) => {
+              if (elegida !== '') setCategoria(elegida);
+            }}
+          />
+          <fieldset className="opciones">
+            <legend>{platos.calorias}</legend>
+            {[true, false].map((opcion) => (
+              <label key={String(opcion)}>
+                <input
+                  type="radio"
+                  name="calorias"
+                  checked={conReceta === opcion}
+                  onChange={() => {
+                    setConReceta(opcion);
+                  }}
+                />
+                {opcion ? platos.conReceta : platos.conValores}
+              </label>
+            ))}
+          </fieldset>
+          {!conReceta && (
+            <>
+              <fieldset className="nutrientes">
+                <legend>{platos.ayudaValores}</legend>
+                {NUTRIENTES.map((nutriente) => (
+                  <Campo
+                    key={nutriente}
+                    etiqueta={TEXTOS.alimentos.nutrientes[nutriente]}
+                    unidad={nutriente === 'kcal' ? 'kcal' : 'g'}
+                    valor={valores[nutriente]}
+                    alCambiar={(valor) => {
+                      setValores((anteriores) => ({ ...anteriores, [nutriente]: valor }));
+                    }}
+                    formulario={idFormulario}
+                  />
+                ))}
+              </fieldset>
+              <p className="tenue">{TEXTOS.alimentos.avisoVacios}</p>
+            </>
+          )}
+          <Campo
+            etiqueta={platos.minutos}
+            unidad="min"
+            valor={minutos}
+            alCambiar={setMinutos}
+            formulario={idFormulario}
+          />
+          <Campo
+            etiqueta={platos.notas}
+            valor={notas}
+            alCambiar={setNotas}
+            formulario={idFormulario}
+          />
+        </div>
+      </details>
       {plato && <p className="tenue">{platos.avisoCorregir}</p>}
       {resultado}
       <button type="submit" form={idFormulario} className="boton">
-        {TEXTOS.guardar}
+        {textoGuardar}
       </button>
     </div>
   );
@@ -217,7 +243,18 @@ function CaloriasPorRacion({ lineas, leida }: PropiedadesCalorias) {
     .map(({ nombre }) => nombre);
   return (
     <>
-      <TablaValores valores={racion.valores} titulo={platos.porRacion} />
+      <div className="resumen">
+        <strong>
+          {escribirKcal(racion.valores.kcal)} {platos.porRacion}
+        </strong>
+        <span className="tenue">
+          {TEXTOS.alimentos.macros(
+            escribirGramos(racion.valores.proteinas),
+            escribirGramos(racion.valores.hidratos),
+            escribirGramos(racion.valores.grasas),
+          )}
+        </span>
+      </div>
       {sinDatos.length > 0 && <p className="tenue">{platos.sinDatosDe(sinDatos)}</p>}
     </>
   );

@@ -25,5 +25,7 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
 - **Platos y comidas:** cualquier plato sirve para cualquier comida. No se guarda para cuáles es.
 - **Ingredientes sueltos:** en una comida se pueden poner ingredientes sin crear un plato, con una
   cantidad para cada persona. Se duplican y se deshacen igual que los platos.
+- **Crear un plato:** se puede hacer desde una comida de la semana, y queda puesto en ella. Solo se piden
+  el nombre y los ingredientes. Si no se elige categoría, es «Otro».
 - **Para quién es:** lo que se añade empieza siendo para los dos, con 1 ración o la misma cantidad.
 - **Nombres:** los escriben ellos en la pantalla «Más», porque el código es público.

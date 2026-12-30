@@ -2,6 +2,7 @@ import { Copy, Trash2, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { LugarComida, ServicioMenu } from '../../aplicacion/servicio-menu';
+import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import type { Persona } from '../../dominio/hogar/hogar';
 import type { HuecoComida } from '../../dominio/menu/hueco-comida';
@@ -27,6 +28,7 @@ interface Propiedades {
   readonly alimentos: readonly Alimento[];
   readonly consulta: Consulta;
   readonly servicio: ServicioMenu;
+  readonly servicioPlatos: ServicioPlatos;
   readonly servicioAlimentos: ServicioAlimentos;
   readonly operar: Operar;
   readonly alDuplicar: () => void;
@@ -36,8 +38,8 @@ interface Propiedades {
 }
 
 export function PanelComida(propiedades: Propiedades) {
-  const { hueco, personas, platos, alimentos, consulta, servicio, servicioAlimentos } = propiedades;
-  const { operar, alDuplicar, alCerrar, children } = propiedades;
+  const { hueco, personas, platos, alimentos, consulta, servicio } = propiedades;
+  const { servicioPlatos, servicioAlimentos, operar, alDuplicar, alCerrar, children } = propiedades;
   const [cambiandoId, setCambiandoId] = useState<string>();
   const { semana } = TEXTOS;
   const lugar: LugarComida = { fecha: hueco.fecha, tipo: hueco.tipo };
@@ -109,7 +111,10 @@ export function PanelComida(propiedades: Propiedades) {
           cambiando ? semana.cambiarPor(consulta.nombreDe(cambiando.contenido)) : semana.anadirAlgo
         }
         platos={platos}
+        alimentos={alimentos}
+        servicioPlatos={servicioPlatos}
         servicioAlimentos={servicioAlimentos}
+        textoGuardar={cambiando ? semana.guardarYCambiar : semana.guardarYAnadir}
         alElegir={elegir}
       />
     </Panel>

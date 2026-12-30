@@ -36,6 +36,31 @@ export function LineasReceta({ lineas, alCambiar }: Propiedades) {
               {marca && <span className="tenue"> · {marca}</span>}
               {!activo && <span className="tenue"> · {platos.alimentoEliminado}</span>}
             </span>
+            <input
+              // Recién elegido, solo falta escribir cuánto.
+              autoFocus={cantidad === ''}
+              value={cantidad}
+              inputMode="decimal"
+              autoComplete="off"
+              aria-label={platos.cantidadDe(nombre)}
+              onChange={(evento) => {
+                cambiar(id, { cantidad: evento.target.value });
+              }}
+            />
+            <select
+              value={medida}
+              aria-label={platos.medidaDe(nombre)}
+              onChange={(evento) => {
+                const elegida = MEDIDAS.find((una) => una === evento.target.value);
+                if (elegida) cambiar(id, { medida: elegida });
+              }}
+            >
+              {medidasDe(alimento).map((una) => (
+                <option key={una} value={una}>
+                  {una === 'UNIDADES' ? platos.unidadesCorto : textoDeMedida(una, unidad)}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               className="boton-icono"
@@ -46,31 +71,6 @@ export function LineasReceta({ lineas, alCambiar }: Propiedades) {
             >
               <X aria-hidden />
             </button>
-            <span className="ingrediente-cantidad">
-              <input
-                value={cantidad}
-                inputMode="decimal"
-                autoComplete="off"
-                aria-label={platos.cantidadDe(nombre)}
-                onChange={(evento) => {
-                  cambiar(id, { cantidad: evento.target.value });
-                }}
-              />
-              <select
-                value={medida}
-                aria-label={platos.medidaDe(nombre)}
-                onChange={(evento) => {
-                  const elegida = MEDIDAS.find((una) => una === evento.target.value);
-                  if (elegida) cambiar(id, { medida: elegida });
-                }}
-              >
-                {medidasDe(alimento).map((una) => (
-                  <option key={una} value={una}>
-                    {textoDeMedida(una, unidad)}
-                  </option>
-                ))}
-              </select>
-            </span>
             {faltaPesoUnidad(linea) && (
               <Campo
                 etiqueta={platos.pesoUnidadDe(nombre)}

@@ -68,6 +68,36 @@ test('asigna a una persona, cambia por otro, quita y deshace', async ({ page }) 
   await expect(panel(page).getByRole('textbox', { name: 'Luis' })).toHaveValue('80');
 });
 
+test('crea un plato desde una comida y lo deja puesto', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
+  await panel(page).getByRole('searchbox').fill('Arroz blanco');
+  await panel(page).getByRole('button', { name: 'Crear plato «Arroz blanco»' }).click();
+  const nuevo = page.getByRole('dialog', { name: 'Nuevo plato' });
+  await expect(nuevo.getByLabel('Nombre')).toHaveValue('Arroz blanco');
+  await nuevo.getByRole('searchbox').fill('arroz');
+  await nuevo.getByRole('button', { name: /^Arroz 386/ }).click();
+  await nuevo.getByLabel('Cantidad de Arroz').fill('200');
+  await expect(nuevo.getByText('386 kcal por ración')).toBeVisible();
+  // El segundo panel llega hasta abajo, como el primero.
+  const caja = await nuevo.boundingBox();
+  expect((caja?.y ?? 0) + (caja?.height ?? 0)).toBeCloseTo(page.viewportSize()?.height ?? 0, 0);
+  await nuevo.getByRole('button', { name: 'Guardar y añadir a la comida' }).click();
+  await expect(nuevo).toHaveCount(0);
+  await expect(panel(page).getByLabel('Quitar Arroz blanco')).toBeVisible();
+  await expect(panel(page).getByRole('textbox', { name: 'Luis' })).toHaveValue('1');
+
+  // También sirve para cambiar uno por otro, y queda en la lista de platos.
+  await panel(page).getByRole('button', { name: 'Cambiar Arroz blanco por' }).click();
+  await panel(page).getByRole('button', { name: 'Crear un plato nuevo' }).click();
+  await nuevo.getByLabel('Nombre').fill('Sopa');
+  await nuevo.getByRole('button', { name: 'Guardar y cambiarlo' }).click();
+  await expect(panel(page).getByLabel('Quitar Sopa')).toBeVisible();
+  await expect(panel(page).getByLabel('Quitar Arroz blanco')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Platos' }).click();
+  await expect(page.getByRole('button', { name: /^Arroz blanco Otro/ })).toBeVisible();
+});
+
 test('duplica en varios días, pregunta en el ocupado y lo deshace de una vez', async ({ page }) => {
   await ponerYogur(page);
   await panel(page).getByRole('button', { name: 'Duplicar' }).click();

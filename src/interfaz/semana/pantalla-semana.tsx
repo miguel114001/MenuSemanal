@@ -166,6 +166,7 @@ export function PantallaSemana(propiedades: Propiedades) {
           alimentos={catalogo.alimentos}
           consulta={consulta}
           servicio={servicio}
+          servicioPlatos={servicioPlatos}
           servicioAlimentos={servicioAlimentos}
           operar={operar}
           alDuplicar={() => {

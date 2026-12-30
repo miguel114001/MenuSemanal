@@ -1,15 +1,19 @@
 import { Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { alimentoDe, type ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
+import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
+import type { Alimento } from '../../dominio/alimentos/alimento';
 import { filtrarPorNombre } from '../../dominio/alimentos/fuente-alimentos';
 import type { Contenido } from '../../dominio/menu/seleccion';
 import { CATEGORIAS_PLATO, type CategoriaPlato } from '../../dominio/platos/plato';
 import { usarBusqueda } from '../alimentos/usar-alimentos';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirKcal } from '../comun/numeros';
+import { Panel } from '../comun/panel';
 import { Selector } from '../comun/selector';
 import { TEXTOS } from '../comun/textos';
 import { leerReceta, lineaNueva, type LineaReceta } from '../platos/borrador-receta';
+import { FormularioPlato } from '../platos/formulario-plato';
 import { LineasReceta } from '../platos/ingredientes-receta';
 import type { PlatoCalculado } from '../platos/usar-platos';
 
@@ -20,17 +24,23 @@ interface Propiedades {
   /** Lleva al buscador al aparecer, por si queda fuera de la vista. */
   readonly enfocar: boolean;
   readonly platos: readonly PlatoCalculado[];
+  readonly alimentos: readonly Alimento[];
+  readonly servicioPlatos: ServicioPlatos;
   readonly servicioAlimentos: ServicioAlimentos;
+  /** El botón que guarda un plato nuevo y lo pone en la comida. */
+  readonly textoGuardar: string;
   readonly alElegir: (contenido: Contenido, cantidad?: number) => void;
 }
 
 /** Busca a la vez en los platos y en los ingredientes. */
 export function ElegirContenido(propiedades: Propiedades) {
-  const { titulo, enfocar, platos, servicioAlimentos, alElegir } = propiedades;
+  const { titulo, enfocar, platos, alimentos, servicioPlatos, servicioAlimentos } = propiedades;
+  const { textoGuardar, alElegir } = propiedades;
   const buscador = useRef<HTMLInputElement>(null);
   const [texto, setTexto] = useState('');
   const [categoria, setCategoria] = useState<CategoriaPlato | ''>('');
   const [linea, setLinea] = useState<LineaReceta>();
+  const [creando, setCreando] = useState(false);
   const { encontrados, error } = usarBusqueda(servicioAlimentos, texto, undefined);
   const { semana } = TEXTOS;
 
@@ -41,6 +51,7 @@ export function ElegirContenido(propiedades: Propiedades) {
   const elegir = (contenido: Contenido, cantidad?: number) => {
     setTexto('');
     setLinea(undefined);
+    setCreando(false);
     alElegir(contenido, cantidad);
   };
   if (linea) {
@@ -83,7 +94,20 @@ export function ElegirContenido(propiedades: Propiedades) {
         vacio={TEXTOS.platos.todas}
         alCambiar={setCategoria}
       />
-      {visibles.length > 0 ? (
+      {visibles.length === 0 && (
+        <p className="tenue">{platos.length === 0 ? semana.sinPlatos : semana.ningunPlato}</p>
+      )}
+      <button
+        type="button"
+        className={visibles.length > 0 ? 'boton secundario' : 'boton'}
+        onClick={() => {
+          setCreando(true);
+        }}
+      >
+        <Plus aria-hidden />
+        {semana.crearPlato(texto.trim())}
+      </button>
+      {visibles.length > 0 && (
         <ul className="lista" aria-label={TEXTOS.platos.titulo}>
           {visibles.map(({ plato, racion }) => (
             <Opcion
@@ -97,8 +121,6 @@ export function ElegirContenido(propiedades: Propiedades) {
             />
           ))}
         </ul>
-      ) : (
-        <p className="tenue">{platos.length === 0 ? semana.sinPlatos : semana.ningunPlato}</p>
       )}
       {encontrados && (
         <>
@@ -130,6 +152,30 @@ export function ElegirContenido(propiedades: Propiedades) {
         </>
       )}
       {!encontrados && <p className="tenue">{semana.ayudaIngredientes}</p>}
+      {creando && (
+        <Panel
+          titulo={TEXTOS.platos.nuevo}
+          alCerrar={() => {
+            setCreando(false);
+          }}
+        >
+          <FormularioPlato
+            nombreInicial={texto.trim()}
+            textoGuardar={textoGuardar}
+            alimentos={alimentos}
+            servicioAlimentos={servicioAlimentos}
+            alGuardar={async ({ descripcion, composicion, alimentos: usados }) => {
+              for (const alimento of usados) await servicioAlimentos.guardarUsado(alimento);
+              const { id } = await servicioPlatos.crear(descripcion, composicion);
+              elegir({ tipo: 'PLATO', platoId: id });
+            }}
+            alRecuperar={async (id) => {
+              await servicioPlatos.recuperar(id);
+              elegir({ tipo: 'PLATO', platoId: id });
+            }}
+          />
+        </Panel>
+      )}
     </section>
   );
 }
