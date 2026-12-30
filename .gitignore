@@ -1,4 +1,6 @@
 node_modules/
+# Las tablas de BEDCA y CIQUAL no se publican.
+datos/
 dist/
 coverage/
 .env

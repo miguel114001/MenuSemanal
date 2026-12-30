@@ -13,5 +13,7 @@
   vosotros». No pueden llamarse igual que uno del catálogo, salvo que tengan marca.
 - **Habituales:** entre varios parecidos se muestran primero los más habituales, como el huevo de
   gallina o la leche de vaca. La lista está en el mismo archivo.
+- **Carga:** las tablas se cargan desde la web con el botón «Cargar tabla», una sola vez cada una.
+  Las reglas de Firestore impiden cambiarlas después. Los archivos no van en el repositorio.
 - **Búsqueda:** mira siempre en todo el catálogo y en lo añadido a mano, con los nombres más
   parecidos primero, y no distingue el singular del plural.

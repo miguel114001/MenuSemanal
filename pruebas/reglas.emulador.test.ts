@@ -1,6 +1,6 @@
 import { deleteDoc, doc, getDoc, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { abrirComo, abrirComoConsola, cerrarTodo, prepararHogar } from './entorno-emulador';
+import { abrirComo, cerrarTodo, prepararHogar } from './entorno-emulador';
 
 const HOGAR = 'hogares/casa';
 const alimento = {
@@ -64,10 +64,17 @@ describe('Reglas de seguridad', () => {
     await denegado(deleteDoc(doc(ana, HOGAR)));
   });
 
-  it('las tablas oficiales se leen, pero no se cambian', async () => {
-    await setDoc(doc(abrirComoConsola(), `${HOGAR}/fuentes/bedca-1`), { origen: 'BEDCA' });
-    await permitido(getDoc(doc(ana, `${HOGAR}/fuentes/bedca-1`)));
-    await denegado(updateDoc(doc(ana, `${HOGAR}/fuentes/bedca-1`), { origen: 'CIQUAL' }));
+  it('las tablas oficiales se cargan una vez y después no se cambian', async () => {
+    const bedca = doc(ana, `${HOGAR}/fuentes/bedca`);
+    const tabla = { origen: 'BEDCA', registros: [{ codigo: '1' }] };
+    await denegado(setDoc(doc(ana, `${HOGAR}/fuentes/otra`), tabla));
+    await denegado(setDoc(bedca, { ...tabla, registros: [] }));
+    await denegado(setDoc(bedca, { ...tabla, otro: 1 }));
+    await denegado(setDoc(doc(abrirComo('otra@example.com'), bedca.path), tabla));
+    await permitido(setDoc(bedca, tabla));
+    await permitido(getDoc(bedca));
+    await denegado(setDoc(bedca, tabla));
+    await denegado(deleteDoc(bedca));
   });
 
   it('rechaza campos desconocidos, tipos incorrectos y borrados', async () => {

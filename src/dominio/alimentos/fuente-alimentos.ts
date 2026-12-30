@@ -20,6 +20,11 @@ export interface FuenteAlimentos {
   obtenerTodos(): Promise<readonly RegistroFuente[]>;
 }
 
+export interface CargadorTablas {
+  /** Guarda una tabla a partir de su archivo. Falla si esa tabla ya está cargada. */
+  cargar(contenido: string): Promise<void>;
+}
+
 /**
  * Elige los elementos cuyo nombre contiene todas las palabras, en cualquier orden y sin
  * distinguir el singular del plural.

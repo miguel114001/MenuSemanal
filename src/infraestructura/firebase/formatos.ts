@@ -211,6 +211,16 @@ export function leerHogar(id: string, datos: unknown): Hogar {
   return new Hogar(id, 'Casa', personas);
 }
 
+export function leerArchivoDeTabla(contenido: string): DocumentoFuente {
+  let datos: unknown;
+  try {
+    datos = JSON.parse(contenido);
+  } catch {
+    throw new DatosNoValidosError('El archivo no es una tabla de ingredientes.');
+  }
+  return validar(esquemaFuente, datos, 'el archivo');
+}
+
 export function leerFuente(id: string, datos: unknown): RegistroFuente[] {
   const { origen, registros } = validar(esquemaFuente, datos, `la fuente ${id}`);
   return registros.map((registro) => ({ ...registro, origen }));

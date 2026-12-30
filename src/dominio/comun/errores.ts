@@ -12,6 +12,8 @@ export class SinPermisoError extends ErrorMenu {}
 
 export class SinConexionError extends ErrorMenu {}
 
+export class TablaYaCargadaError extends ErrorMenu {}
+
 /** Los ingredientes de las tablas oficiales solo se cambian desde la base de datos. */
 export class IngredienteFijoError extends ErrorMenu {
   constructor(nombre: string) {

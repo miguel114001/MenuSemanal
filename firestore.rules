@@ -40,10 +40,18 @@ service cloud.firestore {
           && request.resource.data.huecos is map;
       }
 
-      // Las tablas de BEDCA y CIQUAL no se cambian desde la web.
-      match /fuentes/{bloque} {
+      // Las tablas de BEDCA y CIQUAL se cargan una vez. Después no se cambian desde la web.
+      match /fuentes/{tabla} {
         allow read: if esMiembro(hogarId);
+        allow create: if esMiembro(hogarId) && esTabla(tabla, request.resource.data);
       }
+    }
+
+    function esTabla(id, datos) {
+      return datos.keys().hasOnly(['origen', 'registros'])
+        && datos.origen in ['BEDCA', 'CIQUAL']
+        && id == datos.origen.lower()
+        && datos.registros is list && datos.registros.size() > 0;
     }
 
     function esAlimento(datos) {

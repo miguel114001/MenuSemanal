@@ -4,7 +4,11 @@ import { ServicioAlimentos } from '../src/aplicacion/servicio-alimentos';
 import { ServicioHogar } from '../src/aplicacion/servicio-hogar';
 import { ServicioMenu } from '../src/aplicacion/servicio-menu';
 import { ServicioPlatos } from '../src/aplicacion/servicio-platos';
-import { DatosNoValidosError, SinPermisoError } from '../src/dominio/comun/errores';
+import {
+  DatosNoValidosError,
+  SinPermisoError,
+  TablaYaCargadaError,
+} from '../src/dominio/comun/errores';
 import { Fecha } from '../src/dominio/comun/fecha';
 import type { MenuSemanal } from '../src/dominio/menu/menu-semanal';
 import { Receta } from '../src/dominio/platos/composicion';
@@ -128,14 +132,20 @@ describe('Repositorios de Firestore', () => {
     dejar();
   });
 
-  it('busca en las tablas oficiales cargadas', async () => {
-    await setDoc(doc(abrirComoConsola(), 'hogares/casa/fuentes/ciqual-1'), {
-      origen: 'CIQUAL',
-      registros: [{ codigo: '7', nombre: 'Prueba inventada', valoresPor100 }],
-    });
-    expect(await ana.alimentos.buscar('prueba')).toMatchObject([
-      { tipo: 'DE_TABLA', registro: { origen: 'CIQUAL', codigo: '7' } },
-    ]);
+  it('carga una tabla desde su archivo, una sola vez, y busca en ella', async () => {
+    const cargador = ana.repositorios.cargadorTablas;
+    const registros = [{ codigo: '7', nombre: 'Prueba inventada', valoresPor100, habitual: true }];
+    const archivo = JSON.stringify({ origen: 'CIQUAL', registros });
+    expect(await ana.alimentos.buscar('prueba')).toEqual([]);
+    await expect(cargador.cargar('no es una tabla')).rejects.toThrow(DatosNoValidosError);
+    await expect(cargador.cargar('{"origen":"OTRA"}')).rejects.toThrow(DatosNoValidosError);
+    await cargador.cargar(archivo);
+    await expect(cargador.cargar(archivo)).rejects.toThrow(TablaYaCargadaError);
+    for (const persona of [ana, luis]) {
+      expect(await persona.alimentos.buscar('prueba')).toMatchObject([
+        { tipo: 'DE_TABLA', registro: { origen: 'CIQUAL', codigo: '7' } },
+      ]);
+    }
   });
 
   it('cambia el nombre de una persona para las dos', async () => {

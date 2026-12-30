@@ -1,6 +1,6 @@
 import { parse } from 'csv-parse/sync';
 import type { RegistroFuente } from '../src/dominio/alimentos/fuente-alimentos';
-import { COCINADO_A_CRUDO, HABITUALES, PLATOS_HECHOS } from './seleccion-bedca';
+import { COCINADO_A_CRUDO, HABITUALES, PLATOS_HECHOS } from './seleccion-bedca.ts';
 
 const KILOJULIOS_POR_KILOCALORIA = 4.184;
 

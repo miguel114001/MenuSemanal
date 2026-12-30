@@ -31,6 +31,8 @@ createRoot(raiz).render(
     <Aplicacion
       acceso={new AccesoGoogle(getAuth(firebase))}
       hogares={new ServicioHogar(repositorios.hogar)}
+      fuentes={repositorios.fuentes}
+      cargadorTablas={repositorios.cargadorTablas}
     />
   </StrictMode>,
 );

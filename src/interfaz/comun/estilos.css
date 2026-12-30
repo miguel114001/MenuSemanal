@@ -26,7 +26,8 @@ body {
   color: var(--acento);
 }
 
-.portada button {
+.portada button,
+.boton {
   justify-self: center;
   min-height: 44px;
   padding: 0 1.25rem;
@@ -37,4 +38,30 @@ body {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.tablas {
+  margin-bottom: 1.5rem;
+}
+
+.tablas h2 {
+  font-size: 1.1rem;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* El campo de archivo sigue ahí para el teclado y los lectores de pantalla. */
+.boton input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.boton:focus-within {
+  outline: 3px solid var(--texto);
+  outline-offset: 2px;
 }

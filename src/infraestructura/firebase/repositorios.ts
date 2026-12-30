@@ -2,6 +2,7 @@ import { collection, doc, type Firestore } from 'firebase/firestore';
 import type { AlFallar } from '../../dominio/comun/repositorio';
 import { CatalogoFirestore } from './catalogo-firestore';
 import { HOGAR_ID } from './configuracion';
+import { CargadorTablasFirestore } from './cargador-tablas-firestore';
 import { escribirAlimento, escribirPlato, leerAlimento, leerPlato } from './formatos';
 import { FuenteFirestore } from './fuente-firestore';
 import { HogarFirestore } from './hogar-firestore';
@@ -23,6 +24,7 @@ export function crearRepositorios(base: Firestore, alFallarAlGuardar: AlFallar) 
       alFallarAlGuardar,
     ),
     menus: new MenusFirestore(collection(hogar, 'menus'), alFallarAlGuardar),
+    cargadorTablas: new CargadorTablasFirestore(fuentes),
     /** En el orden en que se consultan. */
     fuentes: [new FuenteFirestore('BEDCA', fuentes), new FuenteFirestore('CIQUAL', fuentes)],
   };

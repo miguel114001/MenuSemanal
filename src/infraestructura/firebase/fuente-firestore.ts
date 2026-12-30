@@ -1,4 +1,4 @@
-import { getDocs, query, where, type CollectionReference } from 'firebase/firestore';
+import { doc, getDoc, type CollectionReference, type DocumentReference } from 'firebase/firestore';
 import type {
   FuenteAlimentos,
   OrigenFuente,
@@ -7,22 +7,22 @@ import type {
 import { traducirError } from './errores-firebase';
 import { leerFuente } from './formatos';
 
-/** Una tabla oficial cargada en Firestore. Se lee una sola vez. */
+/** Una tabla oficial cargada en Firestore, o vacía si aún no se ha cargado. */
 export class FuenteFirestore implements FuenteAlimentos {
   readonly origen: OrigenFuente;
-  private readonly coleccion: CollectionReference;
+  private readonly documento: DocumentReference;
   private registros: Promise<readonly RegistroFuente[]> | undefined;
 
   constructor(origen: OrigenFuente, coleccion: CollectionReference) {
     this.origen = origen;
-    this.coleccion = coleccion;
+    this.documento = doc(coleccion, origen.toLowerCase());
   }
 
   async obtenerTodos(): Promise<readonly RegistroFuente[]> {
-    this.registros ??= this.cargar();
+    this.registros ??= this.leer();
     try {
       const registros = await this.registros;
-      // Sin conexión llega vacía. No se recuerda, para volver a leerla cuando la haya.
+      // No se recuerda que está vacía, para verla en cuanto se cargue.
       if (registros.length === 0) this.registros = undefined;
       return registros;
     } catch (error) {
@@ -31,8 +31,8 @@ export class FuenteFirestore implements FuenteAlimentos {
     }
   }
 
-  private async cargar(): Promise<readonly RegistroFuente[]> {
-    const bloques = await getDocs(query(this.coleccion, where('origen', '==', this.origen)));
-    return bloques.docs.flatMap((bloque) => leerFuente(bloque.id, bloque.data()));
+  private async leer(): Promise<readonly RegistroFuente[]> {
+    const resultado = await getDoc(this.documento);
+    return resultado.exists() ? leerFuente(resultado.id, resultado.data()) : [];
   }
 }
