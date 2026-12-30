@@ -30,6 +30,9 @@ export const TEXTOS = {
     por100: { GRAMOS: 'por 100 g', MILILITROS: 'por 100 ml' },
     cien: { GRAMOS: '100 g', MILILITROS: '100 ml' },
     origenFijo: (origen: string) => `Ingrediente de ${origen}. Sus valores son fijos.`,
+    trazas: (nutrientes: string) => `BEDCA indica trazas de ${nutrientes}: cuentan como 0.`,
+    deCiqual: (nutrientes: string, codigo: string) =>
+      `BEDCA no da estos valores: ${nutrientes}. Son los de CIQUAL, alimento ${codigo}.`,
     equivalencia: (gramos: string) => `100 ml son unos ${gramos}.`,
     nutrientes: {
       kcal: 'Calorías',

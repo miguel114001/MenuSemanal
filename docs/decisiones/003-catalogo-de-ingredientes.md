@@ -22,5 +22,9 @@
 - **CIQUAL:** solo aporta 144 ingredientes que faltan en BEDCA, con el nombre en español. La lista
   está en `herramientas/seleccion-ciqual.ts`. Las trazas y los «menos de» cuentan como 0.
 - **Bonito del norte:** se usa el crudo de CIQUAL y deja de mostrarse el de BEDCA, que es al vapor.
+- **Valores que faltan en BEDCA:** las «trazas» cuentan como 0. Los hidratos del cangrejo y la nécora
+  y el zumo de uva se toman de CIQUAL. La tabla no se cambia: se completa al leerla, en
+  `src/dominio/alimentos/valores-completados.ts`, y la pantalla indica de dónde sale cada valor.
+- **Níspero en conserva:** no se muestra, porque BEDCA no da ningún valor.
 - **Búsqueda:** mira siempre en todo el catálogo y en lo añadido a mano, con los nombres más
   parecidos primero, y no distingue el singular del plural.

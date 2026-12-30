@@ -1,4 +1,4 @@
-import { COCINADOS_CON_CRUDO } from '../dominio/alimentos/cocinados-con-crudo';
+import { OCULTOS } from '../dominio/alimentos/ocultos';
 import {
   Alimento,
   type DatosAlimento,
@@ -187,8 +187,8 @@ export class ServicioAlimentos {
     const ids = new Set(registros.map(idDeRegistro));
     const porNombre = new Map<string, RegistroFuente>();
     for (const registro of registros) {
-      const crudo = COCINADOS_CON_CRUDO.get(idDeRegistro(registro));
-      if (crudo !== undefined && ids.has(crudo)) continue;
+      const sustituto = OCULTOS.get(idDeRegistro(registro));
+      if (sustituto === null || (sustituto !== undefined && ids.has(sustituto))) continue;
       const clave = claveDeNombre(registro.nombre);
       if (!porNombre.has(clave)) porNombre.set(clave, registro);
     }

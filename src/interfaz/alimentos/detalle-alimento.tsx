@@ -4,6 +4,8 @@ import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import { gramosPorMililitro } from '../../dominio/alimentos/densidades';
 import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
+import { loCompletado } from '../../dominio/alimentos/valores-completados';
+import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirGramos } from '../comun/numeros';
 import { TEXTOS } from '../comun/textos';
@@ -25,6 +27,7 @@ export function DetalleRegistro({ registro, servicio, alGuardar }: DeTabla) {
     <>
       <p className="tenue">{TEXTOS.alimentos.origenFijo(registro.origen)}</p>
       <TablaValores valores={registro.valoresPor100} unidad="GRAMOS" />
+      <Completados id={idDeRegistro(registro)} valores={registro.valoresPor100} />
       <Equivalencia id={idDeRegistro(registro)} />
       {error && <p role="alert">{error}</p>}
       <button
@@ -59,6 +62,7 @@ export function DetalleGuardado({ alimento, servicio, alTerminar, alEliminar }: 
       <>
         <p className="tenue">{TEXTOS.alimentos.origenFijo(origen)}</p>
         <TablaValores valores={valoresPor100} unidad={unidad} />
+        <Completados id={id} valores={valoresPor100} />
         <Equivalencia id={id} />
         <PesoUnidad
           inicial={cantidadPorUnidad}
@@ -88,6 +92,26 @@ export function DetalleGuardado({ alimento, servicio, alTerminar, alEliminar }: 
         }}
       />
     </>
+  );
+}
+
+interface DeCompletados {
+  readonly id: string;
+  readonly valores: DatosNutricionales;
+}
+
+/** De dónde sale cada valor que no viene como número en BEDCA. */
+function Completados({ id, valores }: DeCompletados) {
+  const completado = loCompletado(id, valores);
+  if (!completado) return null;
+  const { nutrientes, trazas, deCiqual } = TEXTOS.alimentos;
+  const nombres = completado.nutrientes
+    .map((nutriente) => nutrientes[nutriente].toLowerCase())
+    .join(', ');
+  return (
+    <p className="tenue">
+      {completado.ciqual === undefined ? trazas(nombres) : deCiqual(nombres, completado.ciqual)}
+    </p>
   );
 }
 

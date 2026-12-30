@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Alimento, MEDIDAS } from '../../dominio/alimentos/alimento';
-import type { RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
+import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
+import { completarValores } from '../../dominio/alimentos/valores-completados';
 import { DatosNoValidosError } from '../../dominio/comun/errores';
 import { Fecha } from '../../dominio/comun/fecha';
 import { Historial, type Version } from '../../dominio/comun/historial';
@@ -137,7 +138,7 @@ export function leerAlimento(id: string, datos: unknown): Alimento {
     activo: documento.activo,
     fichas: leerHistorial(documento.fichas, (ficha) => ({
       origen: ficha.origen,
-      valoresPor100: new ValoresNutricionales(ficha.valoresPor100),
+      valoresPor100: new ValoresNutricionales(completarValores(id, ficha.valoresPor100)),
       cantidadPorUnidad: ficha.cantidadPorUnidad ?? undefined,
     })),
   });
@@ -223,7 +224,13 @@ export function leerArchivoDeTabla(contenido: string): DocumentoFuente {
 
 export function leerFuente(id: string, datos: unknown): RegistroFuente[] {
   const { origen, registros } = validar(esquemaFuente, datos, `la fuente ${id}`);
-  return registros.map((registro) => ({ ...registro, origen }));
+  return registros.map((datosRegistro) => {
+    const registro = { ...datosRegistro, origen };
+    return {
+      ...registro,
+      valoresPor100: completarValores(idDeRegistro(registro), registro.valoresPor100),
+    };
+  });
 }
 
 function validar<T>(esquema: z.ZodType<T>, datos: unknown, que: string): T {
