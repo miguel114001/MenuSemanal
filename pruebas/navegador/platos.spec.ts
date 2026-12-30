@@ -83,7 +83,9 @@ test('duplica un plato, le cambia un ingrediente y conserva el original', async 
   await expect(copia.getByLabel('Nombre')).toHaveValue('Yogur con fruta');
   await expect(copia.getByLabel('Cantidad de Yogur de prueba')).toHaveValue('125');
   await copia.getByRole('button', { name: 'Guardar' }).click();
-  await expect(copia.getByText('Ya hay otro con ese nombre.')).toBeVisible();
+  await expect(
+    copia.getByText('Ya hay otro con ese nombre. Cambia el nombre para poder guardarlo.'),
+  ).toBeVisible();
 
   await copia.getByLabel('Nombre').fill('Arroz con fruta');
   await copia.getByLabel('Quitar Yogur de prueba').click();
@@ -99,6 +101,28 @@ test('duplica un plato, le cambia un ingrediente y conserva el original', async 
   await expect(
     page.getByRole('button', { name: /^Yogur con fruta Postre.* 75 kcal/ }),
   ).toBeVisible();
+});
+
+test('no deja repetir el nombre de un plato al crearlo ni al renombrarlo', async ({ page }) => {
+  const panel = page.getByRole('dialog');
+  const aviso = panel.getByText(
+    'Ya hay otro con ese nombre. Cambia el nombre para poder guardarlo.',
+  );
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  await panel.getByLabel('Nombre').fill(' YOGUR con fruta');
+  await panel.getByRole('button', { name: 'Guardar' }).click();
+  await expect(aviso).toBeVisible();
+  await panel.getByLabel('Nombre').fill('Sopa');
+  await panel.getByRole('button', { name: 'Guardar' }).click();
+  await expect(panel).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^Sopa/ }).click();
+  await panel.getByLabel('Nombre').fill('Yogur con fruta');
+  await panel.getByRole('button', { name: 'Guardar' }).click();
+  await expect(aviso).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Sopa/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Yogur con fruta/ })).toHaveCount(1);
 });
 
 test('repetir el nombre de un plato eliminado ofrece recuperarlo', async ({ page }) => {

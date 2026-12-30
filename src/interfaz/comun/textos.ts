@@ -212,7 +212,7 @@ export const TEXTOS = {
 
   numeroNoValido: 'Escribe solo números, por ejemplo 12,5.',
   numeroMayorQueCero: 'Escribe un número mayor que 0, por ejemplo 60.',
-  nombreRepetido: 'Ya hay otro con ese nombre.',
+  nombreRepetido: 'Ya hay otro con ese nombre. Cambia el nombre para poder guardarlo.',
   ingredienteFijo:
     'Ese nombre ya está en las tablas de ingredientes. Búscalo ahí o escribe la marca.',
   tablaYaCargada: 'Esa tabla ya está cargada.',

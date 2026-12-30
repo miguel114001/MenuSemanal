@@ -115,7 +115,9 @@ test('edita un plato puesto, en el original o como plato nuevo', async ({ page }
   await panel(page).getByRole('button', { name: 'Editar el plato Yogur con fruta' }).click();
   await editar.getByLabel('Cantidad de Yogur de prueba').fill('500');
   await editar.getByRole('button', { name: 'Guardar como plato nuevo' }).click();
-  await expect(editar.getByText('Ya hay otro con ese nombre.')).toBeVisible();
+  await expect(
+    editar.getByText('Ya hay otro con ese nombre. Cambia el nombre para poder guardarlo.'),
+  ).toBeVisible();
   await editar.getByLabel('Nombre').fill('Yogur enorme');
   await editar.getByRole('button', { name: 'Guardar como plato nuevo' }).click();
   await expect(editar).toHaveCount(0);
