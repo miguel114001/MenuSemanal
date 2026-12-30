@@ -1,0 +1,130 @@
+import type { Alimento } from '../alimentos/alimento';
+import { DatosNoValidosError } from '../comun/errores';
+import type { Fecha } from '../comun/fecha';
+import type { HuecoComida } from '../menu/hueco-comida';
+import type { MenuDia, MenuSemanal } from '../menu/menu-semanal';
+import type { IngredientePlato, Receta } from '../platos/composicion';
+import type { Plato } from '../platos/plato';
+import { ValoresNutricionales } from './valores-nutricionales';
+
+export interface ResultadoNutricion {
+  /** La suma de lo que se sabe. */
+  readonly valores: ValoresNutricionales;
+  /** Alimentos y platos a los que les falta algún dato. Si hay alguno, se avisa. */
+  readonly alimentosSinDatos: ReadonlySet<string>;
+  readonly platosSinDatos: ReadonlySet<string>;
+}
+
+export interface ResultadoSemana extends ResultadoNutricion {
+  /** Media de los días en que la persona tiene algún plato, o `undefined` si no tiene ninguno. */
+  readonly mediaDiaria: ValoresNutricionales | undefined;
+}
+
+const NADA: ReadonlySet<string> = new Set();
+const SIN_DATOS = new ValoresNutricionales({
+  kcal: null,
+  proteinas: null,
+  hidratos: null,
+  grasas: null,
+});
+
+/**
+ * Calcula las calorías y macros de cada persona. No lee ni guarda nada.
+ *
+ * Usa los valores que estaban vigentes en la fecha de cada comida.
+ */
+export class CalculadoraNutricion {
+  private readonly platos: ReadonlyMap<string, Plato>;
+  private readonly alimentos: ReadonlyMap<string, Alimento>;
+
+  constructor(platos: readonly Plato[], alimentos: readonly Alimento[]) {
+    this.platos = new Map(platos.map((plato) => [plato.id, plato]));
+    this.alimentos = new Map(alimentos.map((alimento) => [alimento.id, alimento]));
+  }
+
+  /** Lo que aporta una ración de un plato en una fecha. */
+  deRacion(platoId: string, fecha: Fecha): ResultadoNutricion {
+    const composicion = buscar(this.platos, platoId).composiciones.vigenteEn(fecha);
+    if (composicion.tipo === 'RECETA') return this.deReceta(platoId, composicion, fecha);
+    const valores = composicion.porRacion;
+    return {
+      valores,
+      alimentosSinDatos: NADA,
+      platosSinDatos: valores.faltanDatos() ? new Set([platoId]) : NADA,
+    };
+  }
+
+  deComida(hueco: HuecoComida, personaId: string): ResultadoNutricion {
+    return this.deComidas([hueco], personaId);
+  }
+
+  deDia(dia: MenuDia, personaId: string): ResultadoNutricion {
+    return this.deComidas(dia.huecos, personaId);
+  }
+
+  deSemana(menu: MenuSemanal, personaId: string): ResultadoSemana {
+    const total = this.deComidas(
+      menu.dias.flatMap((dia) => dia.huecos),
+      personaId,
+    );
+    const diasConPlatos = menu.dias.filter((dia) =>
+      dia.huecos.some((hueco) => hueco.selecciones.some((plato) => plato.racionDe(personaId))),
+    ).length;
+    const mediaDiaria = diasConPlatos === 0 ? undefined : total.valores.escalar(1 / diasConPlatos);
+    return { ...total, mediaDiaria };
+  }
+
+  private deComidas(huecos: readonly HuecoComida[], personaId: string): ResultadoNutricion {
+    return sumar(
+      huecos.flatMap((hueco) =>
+        hueco.selecciones.flatMap((seleccion) => {
+          const racion = seleccion.racionDe(personaId);
+          if (!racion) return [];
+          return [escalar(this.deRacion(seleccion.platoId, hueco.fecha), racion.cantidad)];
+        }),
+      ),
+    );
+  }
+
+  private deReceta(platoId: string, receta: Receta, fecha: Fecha): ResultadoNutricion {
+    // Una receta vacía no aporta 0 calorías: aún no se sabe cuántas tiene.
+    if (receta.ingredientes.length === 0) {
+      return { valores: SIN_DATOS, alimentosSinDatos: NADA, platosSinDatos: new Set([platoId]) };
+    }
+    const partes = receta.ingredientes.map((ingrediente) => this.deIngrediente(ingrediente, fecha));
+    return escalar(sumar(partes), 1 / receta.raciones);
+  }
+
+  private deIngrediente(ingrediente: IngredientePlato, fecha: Fecha): ResultadoNutricion {
+    const { alimentoId, cantidad, medida } = ingrediente;
+    const alimento = buscar(this.alimentos, alimentoId);
+    const valores = alimento.valoresPara(cantidad, medida, fecha) ?? SIN_DATOS;
+    return {
+      valores,
+      alimentosSinDatos: valores.faltanDatos() ? new Set([alimentoId]) : NADA,
+      platosSinDatos: NADA,
+    };
+  }
+}
+
+function sumar(partes: readonly ResultadoNutricion[]): ResultadoNutricion {
+  const [primera, ...resto] = partes;
+  if (!primera) {
+    return { valores: ValoresNutricionales.CERO, alimentosSinDatos: NADA, platosSinDatos: NADA };
+  }
+  return {
+    valores: resto.reduce((suma, parte) => suma.sumar(parte.valores), primera.valores),
+    alimentosSinDatos: new Set(partes.flatMap((parte) => [...parte.alimentosSinDatos])),
+    platosSinDatos: new Set(partes.flatMap((parte) => [...parte.platosSinDatos])),
+  };
+}
+
+function escalar(resultado: ResultadoNutricion, factor: number): ResultadoNutricion {
+  return { ...resultado, valores: resultado.valores.escalar(factor) };
+}
+
+function buscar<T>(mapa: ReadonlyMap<string, T>, id: string): T {
+  const encontrado = mapa.get(id);
+  if (!encontrado) throw new DatosNoValidosError(`No se encuentra el elemento «${id}».`);
+  return encontrado;
+}

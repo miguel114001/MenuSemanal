@@ -1,0 +1,24 @@
+# 002. Reglas confirmadas por Miguel el 30 de diciembre de 2026
+
+Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
+
+- **Unidades:** además de gramos y mililitros, un ingrediente se puede poner por unidades, como «2
+  huevos». El peso de una unidad se escribe una vez en cada alimento. Sin él, no admite unidades.
+- **Nombres:** no puede haber dos platos con el mismo nombre, ni dos alimentos con el mismo nombre y
+  marca. Si el que existe está eliminado, se ofrece recuperarlo.
+- **Correcciones:** corregir un alimento o una receta recalcula la semana actual entera y las
+  siguientes. Las semanas anteriores conservan sus calorías. Por eso se guardan las versiones, cada
+  una con el lunes desde el que vale (`Historial`).
+- **Cambios de nombre:** se ven en todas las semanas, también en las pasadas.
+- **Datos que faltan:** se suma lo que se sabe y se avisa.
+- **Media semanal:** cuenta solo los días en que esa persona tiene algún plato.
+- **Sustituir un plato:** mantiene para quién es y las raciones, y borra la nota.
+- **Duplicar:** en cada día ya planificado se elige por separado añadir, reemplazar o saltar. Los
+  platos eliminados de la lista se copian igualmente.
+- **Deshacer:** si la otra persona ha cambiado después ese mismo plato, el programa avisa y pregunta
+  si deshacerlo de todos modos.
+- **La ñ:** al comparar nombres no cuentan las mayúsculas ni las tildes, pero la ñ sí: «Piña» y «Pina»
+  son distintos.
+- **Plato sin ingredientes:** muestra «faltan datos», no 0 kcal.
+- **Mismo alimento dos veces en una receta:** no se repite. La cantidad nueva sustituye a la anterior.
+  Miguel lo deja así de momento, por lo que puede cambiar.

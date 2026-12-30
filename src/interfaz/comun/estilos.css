@@ -1,0 +1,27 @@
+:root {
+  --fondo: #f5f7f6;
+  --texto: #1c2b27;
+  --acento: #1f6b50;
+
+  color: var(--texto);
+  background: var(--fondo);
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.portada {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.portada h1 {
+  margin: 0;
+  color: var(--acento);
+}
