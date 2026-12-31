@@ -44,3 +44,6 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
 - **Para quién es, en la semana:** solo se indica cuando no es para los dos o, en la tabla del
   ordenador, cuando no comen la misma cantidad. En esa tabla se ven las calorías de cada plato.
 - **Ancho:** en el ordenador, cada pantalla ocupa todo el ancho. Las listas se reparten en columnas.
+- **Copiar una semana entera:** se deja para una fase futura. Hay bocetos, pero quedan dudas por
+  confirmar: si «Reemplazar» quita las comidas que no están en el día copiado, si se copia a varias
+  semanas a la vez y si hay un atajo para responder lo mismo en todos los días.
