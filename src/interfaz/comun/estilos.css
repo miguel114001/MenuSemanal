@@ -925,16 +925,21 @@ select {
   color: var(--acento);
 }
 
+/* Bajo «Duplicar» y con su mismo margen. */
+.hueco .hueco-duplicar {
+  padding-right: 0.9rem;
+}
+
+/* La persona no cambia de sitio: si el nombre es largo, sigue en otra línea. */
 .hueco-plato {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
   gap: 0.2rem 0.75rem;
 }
 
 .hueco-plato .tenue {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 
 .hueco-personas {
@@ -1117,8 +1122,7 @@ select {
   }
 
   .hueco-plato {
-    display: grid;
-    justify-content: start;
+    grid-template-columns: 1fr;
     justify-items: start;
   }
 

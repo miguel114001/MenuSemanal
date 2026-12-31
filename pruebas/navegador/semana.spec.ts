@@ -333,3 +333,38 @@ test('al cambiar de semana se cierra la comida abierta', async ({ page, viewport
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('11 al 17 de enero de 2027');
   await expect(panel(page)).toHaveCount(0);
 });
+
+test('la persona está en el mismo sitio con nombres cortos y largos', async ({
+  page,
+  viewport,
+}) => {
+  test.skip((viewport?.width ?? 0) >= 992, 'En la tabla va debajo del nombre.');
+  await page.getByRole('link', { name: 'Platos' }).click();
+  await page.getByRole('button', { name: 'Nuevo plato' }).click();
+  const largo = 'Melón con frutos secos, queso fresco y arándanos';
+  await panel(page).getByLabel('Nombre').fill(largo);
+  await panel(page).getByRole('button', { name: 'Guardar' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Semana' }).click();
+
+  const derechas: number[] = [];
+  for (const [comida, plato] of [
+    ['comida', 'Yogur con fruta'],
+    ['cena', largo],
+  ] as const) {
+    await page.getByRole('button', { name: `Añadir a ${comida} del martes 5` }).click();
+    await panel(page)
+      .getByRole('button', { name: new RegExp(`^${plato}`) })
+      .click();
+    await panel(page).getByText('Ana', { exact: true }).first().click();
+    await page.keyboard.press('Escape');
+    const boton = martes(page).getByRole('button', { name: new RegExp(`^${plato}`) });
+    const nombre = await boton.getByText(plato).boundingBox();
+    const persona = await boton.getByText('Ana', { exact: true }).boundingBox();
+    if (!nombre || !persona) throw new Error('No se ve el plato.');
+    expect(Math.abs(persona.y - nombre.y)).toBeLessThan(6);
+    expect(persona.x).toBeGreaterThan(nombre.x + nombre.width);
+    derechas.push(Math.round(persona.x + persona.width));
+  }
+  expect(derechas[0]).toBe(derechas[1]);
+});
