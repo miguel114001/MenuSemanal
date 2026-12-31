@@ -1,5 +1,5 @@
 import type { CargadorTablas, FuenteAlimentos } from '../../dominio/alimentos/fuente-alimentos';
-import type { CreadorCopias } from '../../dominio/copia/copia-seguridad';
+import type { RepositorioCopias } from '../../dominio/copia/copia-seguridad';
 import type { Persona } from '../../dominio/hogar/hogar';
 import { CargarTabla } from '../catalogo/cargar-tabla';
 import { Segmentos } from '../comun/segmentos';
@@ -14,12 +14,12 @@ interface Propiedades {
   readonly alGuardarNombres: (nombres: ReadonlyMap<string, string>) => Promise<void>;
   readonly fuentes: readonly FuenteAlimentos[];
   readonly cargadorTablas: CargadorTablas;
-  readonly creadorCopias: CreadorCopias;
+  readonly copias: RepositorioCopias;
   readonly alSalir: () => void;
 }
 
 export function PantallaMas(propiedades: Propiedades) {
-  const { nombre, personas, alGuardarNombres, fuentes, cargadorTablas, creadorCopias, alSalir } =
+  const { nombre, personas, alGuardarNombres, fuentes, cargadorTablas, copias, alSalir } =
     propiedades;
   const tema = usarTema();
   return (
@@ -46,7 +46,7 @@ export function PantallaMas(propiedades: Propiedades) {
         />
         <p className="tenue">{TEXTOS.mas.aspectoExplicacion}</p>
       </section>
-      <CopiaDeSeguridad creador={creadorCopias} />
+      <CopiaDeSeguridad copias={copias} />
       <CargarTabla fuentes={fuentes} cargador={cargadorTablas} />
     </>
   );

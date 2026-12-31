@@ -14,6 +14,8 @@ import {
   CatalogoEnMemoria,
   MenusEnMemoria,
 } from '../../src/infraestructura/memoria/repositorios-en-memoria';
+import type { RepositorioCopias } from '../../src/dominio/copia/copia-seguridad';
+import { leerCopia } from '../../src/infraestructura/firebase/formatos';
 import { Aplicacion } from '../../src/interfaz/aplicacion';
 import '../../src/interfaz/comun/estilos.css';
 
@@ -66,6 +68,26 @@ const menu = new ServicioMenu(
   entorno,
 );
 
+/** Lo que hay ahora no cambia al importar: aquí solo se prueban las pantallas. */
+const copias: RepositorioCopias = {
+  crear: () =>
+    Promise.resolve({
+      versionDatos: 1,
+      creada: '2027-01-05T09:00:00.000Z',
+      nombres: {},
+      alimentos: {},
+      platos: {},
+      menus: {},
+    }),
+  leer: leerCopia,
+  resumir: (copia) => ({
+    alimentos: Object.keys(copia.alimentos).length,
+    platos: Object.keys(copia.platos).length,
+    semanas: Object.keys(copia.menus).length,
+  }),
+  importar: () => Promise.resolve(),
+};
+
 const raiz = document.getElementById('raiz');
 if (!raiz) throw new Error('Falta el elemento «raiz».');
 createRoot(raiz).render(
@@ -90,10 +112,7 @@ createRoot(raiz).render(
       menu={menu}
       fuentes={[bedca]}
       cargadorTablas={{ cargar: () => Promise.resolve() }}
-      creadorCopias={{
-        crear: () =>
-          Promise.resolve({ versionDatos: 1, nombres: {}, alimentos: {}, platos: {}, menus: {} }),
-      }}
+      copias={copias}
     />
   </StrictMode>,
 );

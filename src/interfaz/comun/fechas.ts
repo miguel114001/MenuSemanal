@@ -42,3 +42,12 @@ export function escribirSemana(lunes: Fecha): string {
 export function conMayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
+
+/** Con la hora, por ejemplo «15 de diciembre de 2026, 21:40». */
+export function escribirMomento(iso: string): string {
+  return new Date(iso).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+}
+
+export function escribirFechaDe(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-ES', { dateStyle: 'long' });
+}

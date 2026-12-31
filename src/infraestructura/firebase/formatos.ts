@@ -8,6 +8,7 @@ import {
 } from '../../dominio/alimentos/tabla-propia';
 import { completarValores } from '../../dominio/alimentos/valores-completados';
 import { DatosNoValidosError } from '../../dominio/comun/errores';
+import { VERSION_DATOS, type CopiaSeguridad } from '../../dominio/copia/copia-seguridad';
 import { Fecha } from '../../dominio/comun/fecha';
 import { Historial, type Version } from '../../dominio/comun/historial';
 import { Hogar, Persona } from '../../dominio/hogar/hogar';
@@ -113,6 +114,18 @@ const esquemaFuente = z.object({
       habitual: z.boolean().optional(),
     }),
   ),
+});
+
+/** Un identificador de Firestore. Con «/» se escribiría en otro sitio. */
+const esquemaDocumentos = z.record(z.string().regex(/^[^/]+$/), z.record(z.string(), z.unknown()));
+
+const esquemaCopia = z.object({
+  versionDatos: z.literal(VERSION_DATOS),
+  creada: z.iso.datetime(),
+  nombres: z.record(z.string(), z.string()),
+  alimentos: esquemaDocumentos,
+  platos: esquemaDocumentos,
+  menus: esquemaDocumentos,
 });
 
 type DocumentoAlimento = z.infer<typeof esquemaAlimento>;
@@ -225,13 +238,43 @@ export function leerHogar(id: string, datos: unknown): Hogar {
 }
 
 export function leerArchivoDeTabla(contenido: string): DocumentoFuente {
-  let datos: unknown;
-  try {
-    datos = JSON.parse(contenido);
-  } catch {
-    throw new DatosNoValidosError('El archivo no es una tabla de ingredientes.');
+  return validar(esquemaFuente, leerJson(contenido), 'el archivo');
+}
+
+/** Comprueba la copia entera, para no empezar a importarla si algo no se va a poder leer. */
+export function leerCopia(contenido: string): CopiaSeguridad {
+  const copia = validar(esquemaCopia, leerJson(contenido), 'la copia');
+  const { alimentos, platos, menus } = abrirCopia(copia);
+  const exigir = (ids: ReadonlySet<string>, id: string) => {
+    if (!ids.has(id)) throw new DatosNoValidosError(`A la copia le falta «${id}».`);
+  };
+  const idsAlimentos = new Set(alimentos.map(({ id }) => id));
+  const idsPlatos = new Set(platos.map(({ id }) => id));
+  for (const { valor } of platos.flatMap((plato) => plato.composiciones.versiones)) {
+    if (valor.tipo !== 'RECETA') continue;
+    for (const { alimentoId } of valor.ingredientes) exigir(idsAlimentos, alimentoId);
   }
-  return validar(esquemaFuente, datos, 'el archivo');
+  for (const { selecciones } of menus.flatMap(({ dias }) => dias.flatMap(({ huecos }) => huecos))) {
+    for (const { contenido: puesto } of selecciones) {
+      if (puesto.tipo === 'PLATO') exigir(idsPlatos, puesto.platoId);
+      else exigir(idsAlimentos, puesto.alimentoId);
+    }
+  }
+  return copia;
+}
+
+export function abrirCopia({ alimentos, platos, menus }: CopiaSeguridad) {
+  return {
+    alimentos: Object.entries(alimentos).map(([id, datos]) => leerAlimento(id, datos)),
+    platos: Object.entries(platos).map(([id, datos]) => leerPlato(id, datos)),
+    menus: Object.entries(menus).map(([id, datos]) => {
+      const lunes = Fecha.desdeTexto(id);
+      if (!lunes.esIgualA(lunes.lunesDeSuSemana())) {
+        throw new DatosNoValidosError(`La semana «${id}» no empieza en lunes.`);
+      }
+      return leerMenu(lunes, datos);
+    }),
+  };
 }
 
 export function leerFuente(id: string, datos: unknown): RegistroFuente[] {
@@ -247,6 +290,14 @@ export function leerFuente(id: string, datos: unknown): RegistroFuente[] {
       enTablaPropia: propio !== undefined,
     };
   });
+}
+
+function leerJson(contenido: string): unknown {
+  try {
+    return JSON.parse(contenido);
+  } catch {
+    throw new DatosNoValidosError('El archivo no tiene el formato esperado.');
+  }
 }
 
 function validar<T>(esquema: z.ZodType<T>, datos: unknown, que: string): T {

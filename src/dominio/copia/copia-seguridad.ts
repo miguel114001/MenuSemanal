@@ -7,13 +7,35 @@ export type Documentos = Readonly<Record<string, unknown>>;
 /** Todo lo que han escrito las dos personas. No lleva sus correos. */
 export interface CopiaSeguridad {
   readonly versionDatos: typeof VERSION_DATOS;
+  /** El momento en que se hizo, en formato ISO. */
+  readonly creada: string;
   readonly nombres: Documentos;
   readonly alimentos: Documentos;
   readonly platos: Documentos;
   readonly menus: Documentos;
 }
 
-export interface CreadorCopias {
+/** Cuánto hay en una copia, para reconocerla antes de importarla. */
+export interface ResumenCopia {
+  /** Los añadidos a mano, sin los eliminados. */
+  readonly alimentos: number;
+  /** Sin los eliminados. */
+  readonly platos: number;
+  /** Las que tienen alguna comida. */
+  readonly semanas: number;
+}
+
+export interface RepositorioCopias {
   /** Falla con `SinConexionError` sin conexión, porque la copia podría salir incompleta. */
   crear(): Promise<CopiaSeguridad>;
+  /** Falla con `DatosNoValidosError` si el contenido del archivo no es una copia completa. */
+  leer(contenido: string): CopiaSeguridad;
+  resumir(copia: CopiaSeguridad): ResumenCopia;
+  /**
+   * Deja los menús, los alimentos y los platos como en la copia. Los alimentos y platos posteriores
+   * pasan a los eliminados, y los nombres de las personas no cambian.
+   *
+   * Termina cuando todo ha llegado al servidor. Si se corta la conexión, espera a que vuelva.
+   */
+  importar(copia: CopiaSeguridad): Promise<void>;
 }

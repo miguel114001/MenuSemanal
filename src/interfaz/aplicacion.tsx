@@ -6,7 +6,7 @@ import type { ServicioPlatos } from '../aplicacion/servicio-platos';
 import type { Acceso } from '../dominio/acceso/acceso';
 import { Fecha } from '../dominio/comun/fecha';
 import type { CargadorTablas, FuenteAlimentos } from '../dominio/alimentos/fuente-alimentos';
-import type { CreadorCopias } from '../dominio/copia/copia-seguridad';
+import type { RepositorioCopias } from '../dominio/copia/copia-seguridad';
 import { usarSesion, type Sesion } from './acceso/usar-sesion';
 import { PantallaAlimentos } from './alimentos/pantalla-alimentos';
 import { mensajeDeError } from './comun/mensaje-de-error';
@@ -27,7 +27,7 @@ export interface Piezas {
   readonly menu: ServicioMenu;
   readonly fuentes: readonly FuenteAlimentos[];
   readonly cargadorTablas: CargadorTablas;
-  readonly creadorCopias: CreadorCopias;
+  readonly copias: RepositorioCopias;
 }
 
 export function Aplicacion({
@@ -38,7 +38,7 @@ export function Aplicacion({
   menu,
   fuentes,
   cargadorTablas,
-  creadorCopias,
+  copias,
 }: Piezas) {
   const { sesion, recargar } = usarSesion(acceso, hogares);
   const pantalla = usarPantalla();
@@ -80,7 +80,7 @@ export function Aplicacion({
           }}
           fuentes={fuentes}
           cargadorTablas={cargadorTablas}
-          creadorCopias={creadorCopias}
+          copias={copias}
           alSalir={salir}
         />
       ),

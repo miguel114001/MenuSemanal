@@ -29,7 +29,7 @@ const base = initializeFirestore(firebase, {
 const repositorios = crearRepositorios(base, (error) => {
   console.error('No se ha podido guardar un cambio.', error);
 });
-const { hogar, alimentos, platos, menus, fuentes, cargadorTablas, creadorCopias } = repositorios;
+const { hogar, alimentos, platos, menus, fuentes, cargadorTablas, copias } = repositorios;
 const entorno = { generarId: () => crypto.randomUUID(), hoy: () => Fecha.hoy() };
 
 if (import.meta.env.PROD) {
@@ -51,7 +51,7 @@ createRoot(raiz).render(
       menu={new ServicioMenu(menus, platos, alimentos, entorno)}
       fuentes={fuentes}
       cargadorTablas={cargadorTablas}
-      creadorCopias={creadorCopias}
+      copias={copias}
     />
   </StrictMode>,
 );

@@ -47,3 +47,6 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
 - **Copiar una semana entera:** se deja para una fase futura. Hay bocetos, pero quedan dudas por
   confirmar: si «Reemplazar» quita las comidas que no están en el día copiado, si se copia a varias
   semanas a la vez y si hay un atajo para responder lo mismo en todos los días.
+- **Importar una copia:** la puede importar cualquiera de las dos personas, con tres confirmaciones.
+  Antes hay que descargar una copia de lo actual. Los menús quedan como en la copia, los alimentos y
+  platos posteriores pasan a «Eliminados» y los nombres de las personas no cambian.

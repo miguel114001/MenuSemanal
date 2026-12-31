@@ -175,13 +175,95 @@ describe('Repositorios de Firestore', () => {
       valoresPor100,
     });
     await ana.enviar();
-    const copia = await luis.repositorios.creadorCopias.crear();
+    const copia = await luis.repositorios.copias.crear();
     expect(copia).toMatchObject({
       versionDatos: 1,
       nombres: { persona1: 'Persona 1' },
       alimentos: { [alimento.id]: { nombre: 'Arroz' } },
     });
     expect(JSON.stringify(copia)).not.toContain('@');
+  });
+
+  it('importar deja todo como en la copia y archiva lo posterior', async () => {
+    const { copias } = luis.repositorios;
+    const manual = { unidad: 'GRAMOS', valoresPor100 } as const;
+    const arroz = await ana.alimentos.crearManual({ ...manual, nombre: 'Arroz de casa' });
+    await setDoc(doc(abrirComoConsola(), 'hogares/casa/menus/2027-01-04'), {
+      huecos: {
+        '2027-01-05_COMIDA': {
+          uno: {
+            contenido: { tipo: 'ALIMENTO', alimentoId: arroz.id, medida: 'BASE' },
+            raciones: { persona1: 100 },
+            orden: 0,
+            nota: 'Sin sal',
+          },
+        },
+      },
+    });
+    await ana.enviar();
+    const antes = await copias.crear();
+    const archivo = JSON.stringify(antes);
+
+    await ana.alimentos.editarManual(arroz.id, { nombre: 'Otro nombre', valoresPor100 });
+    const nuevo = await ana.alimentos.crearManual({ ...manual, nombre: 'Posterior' });
+    await setDoc(doc(abrirComoConsola(), 'hogares/casa/menus/2027-01-11'), {
+      huecos: { '2027-01-12_CENA': {} },
+    });
+    await ana.hogar.cambiarNombre('persona1', 'Ana');
+    await ana.enviar();
+
+    const copia = copias.leer(archivo);
+    expect(copias.resumir(copia)).toEqual({ alimentos: 1, platos: 0, semanas: 1 });
+    await copias.importar(copia);
+    const despues = await copias.crear();
+    expect(despues.alimentos[arroz.id]).toEqual(antes.alimentos[arroz.id]);
+    expect(despues.alimentos[nuevo.id]).toMatchObject({ nombre: 'Posterior', activo: false });
+    expect(despues.menus).toEqual({ ...antes.menus, '2027-01-11': { huecos: {} } });
+    expect(despues.nombres).toMatchObject({ persona1: 'Ana' });
+  });
+
+  it('importa más datos de los que caben en un solo envío', async () => {
+    const { copias } = ana.repositorios;
+    const plato = {
+      nombre: 'Plato',
+      categoria: 'OTRO',
+      minutos: null,
+      notas: null,
+      activo: true,
+      composiciones: [{ desde: null, tipo: 'VALORES_DIRECTOS', porRacion: valoresPor100 }],
+    };
+    const platos = Object.fromEntries(
+      Array.from({ length: 850 }, (_, indice) => [`p${String(indice)}`, plato]),
+    );
+    await copias.importar({ ...(await copias.crear()), platos });
+    expect(Object.keys((await copias.crear()).platos)).toHaveLength(850);
+  });
+
+  it('no acepta un archivo que no sea una copia completa', async () => {
+    const { copias } = ana.repositorios;
+    const copia = await copias.crear();
+    const conMenu = (lunes: string, platoId: string) => ({
+      ...copia,
+      menus: {
+        [lunes]: {
+          huecos: {
+            '2027-01-05_CENA': {
+              uno: { contenido: unPlato(platoId), raciones: { persona1: 1 }, orden: 0, nota: null },
+            },
+          },
+        },
+      },
+    });
+    for (const archivo of [
+      'hola',
+      '{}',
+      JSON.stringify({ ...copia, versionDatos: 2 }),
+      JSON.stringify({ ...copia, platos: { uno: { nombre: 'A medias' } } }),
+      JSON.stringify(conMenu('2027-01-04', 'no-esta')),
+      JSON.stringify({ ...copia, menus: { '2027-01-05': { huecos: {} } } }),
+    ]) {
+      expect(() => copias.leer(archivo)).toThrow(DatosNoValidosError);
+    }
   });
 
   it('una cuenta sin autorizar recibe un error claro', async () => {

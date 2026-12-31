@@ -555,6 +555,24 @@ summary {
   background: rgb(0 0 0 / 45%);
 }
 
+/* Las preguntas largas de importar una copia. */
+.pregunta .valores {
+  margin-bottom: 1rem;
+}
+
+.pregunta thead th + th {
+  text-align: end;
+}
+
+.pregunta .campo,
+.pregunta .descargar-actual {
+  margin-bottom: 1rem;
+}
+
+.pregunta .descargar-actual {
+  width: 100%;
+}
+
 .pregunta .boton {
   flex: 1 1 auto;
 }
