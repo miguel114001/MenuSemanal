@@ -1,22 +1,23 @@
 :root {
-  --fondo: #f5f7f6;
-  --superficie: #fff;
-  --texto: #1c2b27;
-  --tenue: #56655f;
-  --borde: #d5dfda;
-  --acento: #1f6b50;
-  --acento-suave: #e1eee8;
-  --sobre-acento: #fff;
-  --alerta: #8a4b00;
-  --alerta-suave: #fbecd5;
-  --peligro: #a4262c;
-  --persona1: #17458f;
-  --persona1-suave: #dbe7fb;
-  --persona2: #86194f;
-  --persona2-suave: #f7dfec;
-  --proteinas: #1f6b50;
-  --hidratos: #b7791f;
-  --grasas: #7a4fb5;
+  /* El primer color es el de la versión clara y el segundo, el de la oscura. */
+  --fondo: light-dark(#f5f7f6, #121816);
+  --superficie: light-dark(#fff, #1c2421);
+  --texto: light-dark(#1c2b27, #eef3f0);
+  --tenue: light-dark(#56655f, #a5b3ad);
+  --borde: light-dark(#d5dfda, #35423d);
+  --acento: light-dark(#1f6b50, #82d8b5);
+  --acento-suave: light-dark(#e1eee8, #23392f);
+  --sobre-acento: light-dark(#fff, #10231b);
+  --alerta: light-dark(#8a4b00, #f6c98a);
+  --alerta-suave: light-dark(#fbecd5, #44321a);
+  --peligro: light-dark(#a4262c, #ff9c9c);
+  --persona1: light-dark(#17458f, #a9c8ff);
+  --persona1-suave: light-dark(#dbe7fb, #1f3257);
+  --persona2: light-dark(#86194f, #ffb0d4);
+  --persona2-suave: light-dark(#f7dfec, #4d1c35);
+  --proteinas: light-dark(#1f6b50, #82d8b5);
+  --hidratos: light-dark(#b7791f, #f0bd6a);
+  --grasas: light-dark(#7a4fb5, #c3a3f2);
   --barra: 4.25rem;
 
   color-scheme: light dark;
@@ -26,27 +27,12 @@
   line-height: 1.4;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #121816;
-    --superficie: #1c2421;
-    --texto: #eef3f0;
-    --tenue: #a5b3ad;
-    --borde: #35423d;
-    --acento: #82d8b5;
-    --acento-suave: #23392f;
-    --sobre-acento: #10231b;
-    --alerta: #f6c98a;
-    --alerta-suave: #44321a;
-    --peligro: #ff9c9c;
-    --persona1: #a9c8ff;
-    --persona1-suave: #1f3257;
-    --persona2: #ffb0d4;
-    --persona2-suave: #4d1c35;
-    --proteinas: #82d8b5;
-    --hidratos: #f0bd6a;
-    --grasas: #c3a3f2;
-  }
+:root[data-tema='claro'] {
+  color-scheme: light;
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
 }
 
 *,
@@ -134,6 +120,7 @@ h2 {
 
 .franja {
   display: flex;
+  grid-column: 1 / -1;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
@@ -171,6 +158,10 @@ h2 {
   text-decoration: none;
 }
 
+.navegacion .cambiar-tema {
+  display: none;
+}
+
 .navegacion a[aria-current] {
   color: var(--acento);
   font-weight: 600;
@@ -201,6 +192,25 @@ h2 {
 
   .navegacion a[aria-current] {
     background: var(--acento-suave);
+  }
+
+  .navegacion .cambiar-tema {
+    display: grid;
+    flex: none;
+    place-content: center;
+    justify-items: center;
+    gap: 0.2rem;
+    min-height: 3.75rem;
+    margin-top: auto;
+    border: 0;
+    border-radius: 0.6rem;
+    color: var(--tenue);
+    background: none;
+    font-size: 0.8rem;
+  }
+
+  .navegacion .cambiar-tema:hover {
+    color: var(--texto);
   }
 
   .pantalla {

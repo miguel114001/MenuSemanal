@@ -168,6 +168,22 @@ describe('Repositorios de Firestore', () => {
     expect((await luis.hogar.abrir()).personaDe('ana@example.com')?.nombre).toBe('Ana');
   });
 
+  it('la copia de seguridad lleva todos los datos, pero no los correos', async () => {
+    const alimento = await ana.alimentos.crearManual({
+      nombre: 'Arroz',
+      unidad: 'GRAMOS',
+      valoresPor100,
+    });
+    await ana.enviar();
+    const copia = await luis.repositorios.creadorCopias.crear();
+    expect(copia).toMatchObject({
+      versionDatos: 1,
+      nombres: { persona1: 'Persona 1' },
+      alimentos: { [alimento.id]: { nombre: 'Arroz' } },
+    });
+    expect(JSON.stringify(copia)).not.toContain('@');
+  });
+
   it('una cuenta sin autorizar recibe un error claro', async () => {
     const otra = iniciar(abrirComo('otra@example.com'));
     await expect(otra.hogar.abrir()).rejects.toThrow(SinPermisoError);

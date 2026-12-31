@@ -90,6 +90,10 @@ createRoot(raiz).render(
       menu={menu}
       fuentes={[bedca]}
       cargadorTablas={{ cargar: () => Promise.resolve() }}
+      creadorCopias={{
+        crear: () =>
+          Promise.resolve({ versionDatos: 1, nombres: {}, alimentos: {}, platos: {}, menus: {} }),
+      }}
     />
   </StrictMode>,
 );

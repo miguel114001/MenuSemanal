@@ -238,6 +238,18 @@ export const TEXTOS = {
     nombres: 'Vuestros nombres',
     nombreDe: (correo: string) => `Nombre de ${correo}`,
     dentroComo: (nombre: string) => `Has entrado como ${nombre}.`,
+    aspecto: 'Aspecto',
+    aspectoExplicacion: 'Se recuerda solo en este dispositivo.',
+    temas: { claro: 'Claro', oscuro: 'Oscuro' },
+    cambiarTema: { claro: 'Cambiar a la versión clara', oscuro: 'Cambiar a la versión oscura' },
+    copia: {
+      titulo: 'Copia de seguridad',
+      explicacion:
+        'Descarga un archivo con vuestros alimentos, platos y menús. Guárdalo en un sitio seguro.',
+      descargar: 'Descargar copia',
+      descargada: 'Copia descargada.',
+      archivo: (fecha: string) => `menu-semanal-${fecha}.json`,
+    },
   },
 
   tablas: 'Fuentes de los datos',
