@@ -32,6 +32,12 @@ GitHub Pages. Además de `npm run comprobar`, allí se pasan estas pruebas:
 - `npm run pruebas:pantallas`: las pantallas en un navegador, en tamaño de móvil y de ordenador.
   La primera vez hay que ejecutar `npx playwright install chromium`.
 
+## Sin conexión
+
+La web generada lleva `trabajador.js`, que guarda sus archivos en el dispositivo. Los datos los guarda
+Firestore. Con `npm run dev` no se guarda nada, para ver siempre los últimos cambios. El código está
+en `herramientas/sin-conexion/`.
+
 ## Capas
 
 Cada capa es una carpeta de `src/`, que se crea cuando tiene contenido. ESLint impide que una capa

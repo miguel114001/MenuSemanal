@@ -13,6 +13,7 @@ import { conMayuscula, escribirDia, escribirInicial, escribirSemana } from '../c
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirEntero, escribirKcal } from '../comun/numeros';
 import { Segmentos } from '../comun/segmentos';
+import { usarConexion } from '../comun/sin-conexion';
 import { TEXTOS } from '../comun/textos';
 import { usarPlatos } from '../platos/usar-platos';
 import { PanelComida } from './panel-comida';
@@ -57,6 +58,7 @@ export function PantallaSemana(propiedades: Propiedades) {
   const { semana } = TEXTOS;
   const problema = errorMenu ?? catalogo.error;
   const hoy = Fecha.hoy();
+  const hayConexion = usarConexion();
   const visibles = filtro === TODOS ? personas : personas.filter(({ id }) => id === filtro);
   const fechaAbierta = abierto && fechaDe(abierto);
   /** Falta mientras llega otra semana. */
@@ -157,6 +159,10 @@ export function PantallaSemana(propiedades: Propiedades) {
       </nav>
       {problema !== undefined && <p role="alert">{mensajeDeError(problema)}</p>}
       {!menu && problema === undefined && <p>{TEXTOS.cargando}</p>}
+      {!hayConexion &&
+        menu?.dias.every(({ huecos }) => huecos.every((hueco) => hueco.estaVacia())) && (
+          <p>{semana.quizaSinGuardar}</p>
+        )}
       {menu && (
         <div className="semana">
           <div className="semana-comidas" aria-hidden>

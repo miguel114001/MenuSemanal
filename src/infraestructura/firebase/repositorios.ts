@@ -12,7 +12,7 @@ export function crearRepositorios(base: Firestore, alFallarAlGuardar: AlFallar) 
   const hogar = doc(base, 'hogares', HOGAR_ID);
   const fuentes = collection(hogar, 'fuentes');
   return {
-    hogar: new HogarFirestore(hogar),
+    hogar: new HogarFirestore(hogar, alFallarAlGuardar),
     alimentos: new CatalogoFirestore(
       collection(hogar, 'alimentos'),
       { leer: leerAlimento, escribir: escribirAlimento },

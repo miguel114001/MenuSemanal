@@ -164,6 +164,7 @@ describe('Repositorios de Firestore', () => {
   it('cambia el nombre de una persona para las dos', async () => {
     expect((await luis.hogar.abrir()).personaDe('ana@example.com')?.nombre).toBe('Persona 1');
     await ana.hogar.cambiarNombre('persona1', 'Ana');
+    await ana.enviar();
     expect((await luis.hogar.abrir()).personaDe('ana@example.com')?.nombre).toBe('Ana');
   });
 

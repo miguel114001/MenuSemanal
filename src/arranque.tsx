@@ -32,6 +32,15 @@ const repositorios = crearRepositorios(base, (error) => {
 const { hogar, alimentos, platos, menus, fuentes, cargadorTablas } = repositorios;
 const entorno = { generarId: () => crypto.randomUUID(), hoy: () => Fecha.hoy() };
 
+if (import.meta.env.PROD) {
+  // Guarda la web en el dispositivo. Si falla, funciona igual mientras haya conexión.
+  navigator.serviceWorker
+    .register(`${import.meta.env.BASE_URL}trabajador.js`)
+    .catch((error: unknown) => {
+      console.error('No se ha podido preparar la web para abrirla sin conexión.', error);
+    });
+}
+
 createRoot(raiz).render(
   <StrictMode>
     <Aplicacion

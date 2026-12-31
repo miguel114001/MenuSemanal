@@ -44,6 +44,17 @@ export default defineConfig(
     languageOptions: { parserOptions: { projectService: true } },
     rules: { '@typescript-eslint/switch-exhaustiveness-check': 'error' },
   },
+  {
+    files: ['herramientas/sin-conexion/trabajador.js'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['__DATOS__', 'self', 'caches', 'fetch', 'Request', 'URL', 'AbortSignal'].map((nombre) => [
+          nombre,
+          'readonly',
+        ]),
+      ),
+    },
+  },
   limitarCapa('dominio', ['aplicacion', 'infraestructura', 'interfaz'], LIBRERIAS_EXTERNAS),
   limitarCapa('aplicacion', ['infraestructura', 'interfaz'], LIBRERIAS_EXTERNAS),
   // Las pruebas de los servicios usan los repositorios en memoria.

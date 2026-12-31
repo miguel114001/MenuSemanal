@@ -113,6 +113,8 @@ export const TEXTOS = {
       'P: proteínas, H: hidratos y G: grasas, en gramos. Pulsa un total o una media para ver el detalle.',
     kcalDe: (nombre: string, kcal: string) => `${nombre}: ${kcal}`,
     anadirA: (comida: string, dia: string) => `Añadir a ${comida} del ${dia}`,
+    quizaSinGuardar:
+      'Puede que esta semana tenga comidas. Aún no se ha abierto en este dispositivo o está vacía.',
     nadaPara: 'Solo para la otra persona',
 
     enEstaComida: 'En esta comida',
@@ -254,6 +256,7 @@ export const TEXTOS = {
   archivoNoValido: 'El archivo no es una tabla de ingredientes válida.',
   datosNoValidos: 'Hay algún dato que no es válido. Revísalo.',
   accionNoPermitida: 'Firebase no permite hacer esto. Comprueba que las reglas estén publicadas.',
+  franjaSinConexion: 'Sin conexión. Tus cambios se guardarán al volver.',
   sinConexion: 'No hay conexión. Vuelve a intentarlo cuando la tengas.',
   ventanaBloqueada:
     'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes de esta web y vuelve a intentarlo.',

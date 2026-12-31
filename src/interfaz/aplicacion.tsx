@@ -9,6 +9,7 @@ import type { CargadorTablas, FuenteAlimentos } from '../dominio/alimentos/fuent
 import { usarSesion, type Sesion } from './acceso/usar-sesion';
 import { PantallaAlimentos } from './alimentos/pantalla-alimentos';
 import { mensajeDeError } from './comun/mensaje-de-error';
+import { SinConexion } from './comun/sin-conexion';
 import { TEXTOS } from './comun/textos';
 import { PantallaMas } from './mas/pantalla-mas';
 import { Navegacion } from './navegacion/navegacion';
@@ -84,6 +85,7 @@ export function Aplicacion({
       <div className="marco">
         <Navegacion actual={pantalla} />
         <main className="pantalla">
+          <SinConexion />
           {error && <p role="alert">{error}</p>}
           {pantallas[pantalla]()}
         </main>
@@ -93,6 +95,7 @@ export function Aplicacion({
 
   return (
     <main className="portada">
+      <SinConexion />
       <h1>{TEXTOS.nombre}</h1>
       <p>{describir(sesion)}</p>
       {error && <p role="alert">{error}</p>}
