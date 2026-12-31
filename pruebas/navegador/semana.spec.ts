@@ -249,6 +249,39 @@ test('muestra los macros del día y su reparto', async ({ page }) => {
   await expect(panel(page).getByText('0,9 g · 4 %')).toBeVisible();
 });
 
+test('muestra la media de la semana de cada persona y su detalle', async ({ page }) => {
+  const medias = page.locator('.medias');
+  await expect(medias.getByRole('button', { name: /^Ana:/ })).toHaveText('Ana: —');
+  for (const [dia, gramos] of [
+    ['martes 5', '100'],
+    ['miércoles 6', '200'],
+  ] as const) {
+    if (dia !== 'martes 5' && !(await page.getByRole('region', { name: dia }).isVisible())) {
+      await page.getByRole('button', { name: dia, exact: true }).click();
+    }
+    await page.getByRole('button', { name: `Añadir a comida del ${dia}` }).click();
+    await panel(page).getByRole('searchbox').fill('arroz');
+    await panel(page)
+      .getByRole('button', { name: /^Arroz 386/ })
+      .click();
+    await panel(page).getByLabel('Cantidad de Arroz').fill(gramos);
+    await panel(page).getByRole('button', { name: 'Añadir', exact: true }).click();
+    await page.keyboard.press('Escape');
+  }
+  await medias.getByRole('button', { name: /^Ana:/ }).click();
+  const detalle = page.getByRole('dialog', { name: 'Resumen de la semana' });
+  await expect(detalle.getByText('Es la media de 2 días con comidas.')).toBeVisible();
+  await expect(detalle.getByRole('row', { name: /^Lunes 4 — — — —/ })).toBeVisible();
+  const kcal = async (fila: RegExp) =>
+    Number(await detalle.getByRole('row', { name: fila }).getByRole('cell').first().innerText());
+  const [uno, dos] = [await kcal(/^Martes 5/), await kcal(/^Miércoles 6/)];
+  expect(uno).toBeGreaterThan(0);
+  expect(Math.abs((await kcal(/^Media por día/)) - (uno + dos) / 2)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await kcal(/^Total/)) - uno - dos)).toBeLessThanOrEqual(1);
+  await detalle.getByRole('radio', { name: 'Luis' }).check({ force: true });
+  await expect(detalle.getByRole('radio', { name: 'Luis' })).toBeChecked();
+});
+
 test('deshace lo añadido y vuelve al mismo día desde otra pantalla', async ({ page }) => {
   await ponerYogur(page);
   await expect(panel(page).getByText('Has añadido «Yogur con fruta»')).toBeVisible();

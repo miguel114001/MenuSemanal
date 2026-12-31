@@ -6,7 +6,8 @@ import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import { Fecha } from '../../dominio/comun/fecha';
 import type { Persona } from '../../dominio/hogar/hogar';
 import type { HuecoComida } from '../../dominio/menu/hueco-comida';
-import type { MenuDia } from '../../dominio/menu/menu-semanal';
+import type { MenuDia, MenuSemanal } from '../../dominio/menu/menu-semanal';
+import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
 import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
 import { conMayuscula, escribirDia, escribirInicial, escribirSemana } from '../comun/fechas';
 import { mensajeDeError } from '../comun/mensaje-de-error';
@@ -17,6 +18,7 @@ import { usarPlatos } from '../platos/usar-platos';
 import { PanelComida } from './panel-comida';
 import { PanelDuplicar } from './panel-duplicar';
 import { PanelNutricion } from './panel-nutricion';
+import { PanelResumen } from './panel-resumen';
 import { colorDe, ParaQuien } from './personas';
 import { usarOperaciones } from './usar-operaciones';
 import { usarUsos } from './usar-usos';
@@ -37,7 +39,8 @@ interface Propiedades {
 
 type Abierto =
   | { readonly tipo: 'COMIDA' | 'DUPLICAR'; readonly lugar: LugarComida }
-  | { readonly tipo: 'NUTRICION'; readonly fecha: Fecha; readonly personaId: string };
+  | { readonly tipo: 'NUTRICION'; readonly fecha: Fecha; readonly personaId: string }
+  | { readonly tipo: 'RESUMEN'; readonly personaId: string };
 
 export function PantallaSemana(propiedades: Propiedades) {
   const { dia: elegido, alCambiarDia } = propiedades;
@@ -55,7 +58,7 @@ export function PantallaSemana(propiedades: Propiedades) {
   const problema = errorMenu ?? catalogo.error;
   const hoy = Fecha.hoy();
   const visibles = filtro === TODOS ? personas : personas.filter(({ id }) => id === filtro);
-  const fechaAbierta = abierto?.tipo === 'NUTRICION' ? abierto.fecha : abierto?.lugar.fecha;
+  const fechaAbierta = abierto && fechaDe(abierto);
   /** Falta mientras llega otra semana. */
   const abiertoDia = fechaAbierta && menu?.dias.find(({ fecha }) => fecha.esIgualA(fechaAbierta));
   const cerrar = () => {
@@ -178,9 +181,19 @@ export function PantallaSemana(propiedades: Propiedades) {
           ))}
         </div>
       )}
+      {menu && (
+        <Medias
+          menu={menu}
+          personas={personas}
+          visibles={visibles}
+          consulta={consulta}
+          abierto={abierto}
+          alAbrir={setAbierto}
+        />
+      )}
       {menu && <p className="tenue leyenda">{semana.leyendaMacros}</p>}
       {abierto?.tipo !== 'COMIDA' && avisos}
-      {menu && abiertoDia && abierto?.tipo === 'COMIDA' && (
+      {menu && abiertoDia && abierto.tipo === 'COMIDA' && (
         <PanelComida
           key={`${abierto.lugar.fecha.aTexto()} ${abierto.lugar.tipo}`}
           hueco={abiertoDia.hueco(abierto.lugar.tipo)}
@@ -221,7 +234,7 @@ export function PantallaSemana(propiedades: Propiedades) {
           alCerrar={cerrar}
         />
       )}
-      {abiertoDia && abierto?.tipo === 'NUTRICION' && (
+      {abiertoDia && abierto.tipo === 'NUTRICION' && (
         <PanelNutricion
           dia={abiertoDia}
           personas={personas}
@@ -233,8 +246,25 @@ export function PantallaSemana(propiedades: Propiedades) {
           alCerrar={cerrar}
         />
       )}
+      {menu && abierto?.tipo === 'RESUMEN' && (
+        <PanelResumen
+          menu={menu}
+          personas={personas}
+          personaId={abierto.personaId}
+          alCambiarPersona={(personaId) => {
+            setAbierto({ ...abierto, personaId });
+          }}
+          consulta={consulta}
+          alCerrar={cerrar}
+        />
+      )}
     </>
   );
+}
+
+function fechaDe(abierto: Abierto): Fecha | undefined {
+  if (abierto.tipo === 'RESUMEN') return undefined;
+  return abierto.tipo === 'NUTRICION' ? abierto.fecha : abierto.lugar.fecha;
 }
 
 interface PropiedadesDia {
@@ -260,7 +290,6 @@ function Dia({
   abierto,
   alAbrir,
 }: PropiedadesDia) {
-  const { semana } = TEXTOS;
   const titulo = conMayuscula(escribirDia(dia.fecha));
   return (
     <section className={`dia${elegido ? ' elegido' : ''}`} aria-label={titulo}>
@@ -288,35 +317,92 @@ function Dia({
             abierto.personaId === id &&
             abierto.fecha.esIgualA(dia.fecha);
           return (
-            <button
+            <BotonTotal
               key={id}
-              type="button"
-              className={`${tieneAlgo ? colorDe(personas, id) : 'sin-nada'}${esAbierto ? ' abierta' : ''}`}
-              onClick={() => {
+              nombre={nombre}
+              color={colorDe(personas, id)}
+              valores={tieneAlgo ? total?.valores : undefined}
+              faltan={faltan ?? false}
+              esAbierto={esAbierto}
+              alPulsar={() => {
                 alAbrir({ tipo: 'NUTRICION', fecha: dia.fecha, personaId: id });
               }}
-            >
-              <span>
-                {semana.kcalDe(
-                  nombre,
-                  escribirKcal(tieneAlgo && total ? total.valores.kcal : null),
-                )}
-              </span>
-              {total && tieneAlgo && (
-                <span className="macros">
-                  {semana.macrosCortos(
-                    escribirEntero(total.valores.proteinas),
-                    escribirEntero(total.valores.hidratos),
-                    escribirEntero(total.valores.grasas),
-                  )}
-                </span>
-              )}
-              {faltan && <span className="etiqueta alerta">{TEXTOS.faltanDatos}</span>}
-            </button>
+            />
           );
         })}
       </div>
     </section>
+  );
+}
+
+interface PropiedadesMedias extends Pick<
+  PropiedadesDia,
+  'personas' | 'visibles' | 'consulta' | 'abierto' | 'alAbrir'
+> {
+  readonly menu: MenuSemanal;
+}
+
+/** La media por día de cada persona. */
+function Medias({ menu, personas, visibles, consulta, abierto, alAbrir }: PropiedadesMedias) {
+  return (
+    <section className="medias">
+      <h2>{TEXTOS.semana.mediaSemana}</h2>
+      <div className="dia-kcal">
+        {visibles.map(({ id, nombre }) => {
+          const media = consulta.calcular((calculadora) => calculadora.deSemana(menu, id));
+          return (
+            <BotonTotal
+              key={id}
+              nombre={nombre}
+              color={colorDe(personas, id)}
+              valores={media?.mediaDiaria}
+              faltan={
+                media !== undefined && media.alimentosSinDatos.size + media.platosSinDatos.size > 0
+              }
+              esAbierto={abierto?.tipo === 'RESUMEN' && abierto.personaId === id}
+              alPulsar={() => {
+                alAbrir({ tipo: 'RESUMEN', personaId: id });
+              }}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+interface PropiedadesTotal {
+  readonly nombre: string;
+  readonly color: string;
+  /** Faltan si no tiene nada planificado. */
+  readonly valores: DatosNutricionales | undefined;
+  readonly faltan: boolean;
+  readonly esAbierto: boolean;
+  readonly alPulsar: () => void;
+}
+
+/** Las calorías y macros de una persona. Al pulsar se abre el detalle. */
+function BotonTotal(propiedades: PropiedadesTotal) {
+  const { nombre, color, valores, faltan, esAbierto, alPulsar } = propiedades;
+  const { semana } = TEXTOS;
+  return (
+    <button
+      type="button"
+      className={`${valores ? color : 'sin-nada'}${esAbierto ? ' abierta' : ''}`}
+      onClick={alPulsar}
+    >
+      <span>{semana.kcalDe(nombre, escribirKcal(valores?.kcal ?? null))}</span>
+      {valores && (
+        <span className="macros">
+          {semana.macrosCortos(
+            escribirEntero(valores.proteinas),
+            escribirEntero(valores.hidratos),
+            escribirEntero(valores.grasas),
+          )}
+        </span>
+      )}
+      {faltan && <span className="etiqueta alerta">{TEXTOS.faltanDatos}</span>}
+    </button>
   );
 }
 
@@ -335,8 +421,7 @@ function Hueco({ hueco, personas, visibles, consulta, abierto, alAbrir }: Propie
     visibles.some(({ id }) => seleccion.racionDe(id)),
   );
   const esAbierta =
-    abierto !== undefined &&
-    abierto.tipo !== 'NUTRICION' &&
+    (abierto?.tipo === 'COMIDA' || abierto?.tipo === 'DUPLICAR') &&
     abierto.lugar.tipo === hueco.tipo &&
     abierto.lugar.fecha.esIgualA(hueco.fecha);
   const abrir = () => {

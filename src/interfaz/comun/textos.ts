@@ -110,7 +110,7 @@ export const TEXTOS = {
     macrosCortos: (proteinas: string, hidratos: string, grasas: string) =>
       `P\u00A0${proteinas} · H\u00A0${hidratos} · G\u00A0${grasas}`,
     leyendaMacros:
-      'P: proteínas, H: hidratos y G: grasas, en gramos. Pulsa un total para ver el detalle.',
+      'P: proteínas, H: hidratos y G: grasas, en gramos. Pulsa un total o una media para ver el detalle.',
     kcalDe: (nombre: string, kcal: string) => `${nombre}: ${kcal}`,
     anadirA: (comida: string, dia: string) => `Añadir a ${comida} del ${dia}`,
     nadaPara: 'Solo para la otra persona',
@@ -169,6 +169,13 @@ export const TEXTOS = {
     faltaModo: 'Elige qué hacer en cada día que ya tiene algo.',
 
     nutricionDe: (dia: string) => `Calorías y macros del ${dia}`,
+    media: 'Media por día',
+    mediaSemana: 'Media de la semana',
+    resumen: 'Resumen de la semana',
+    explicacionMedia: (dias: number) => `Es la media de ${escribirDias(dias)} con comidas.`,
+    nadaEsaSemana: 'No tiene nada planificado esta semana.',
+    totalSemana: 'Total',
+    columnasResumen: ['Día', 'Kcal', 'Prot.', 'Hidr.', 'Grasas'],
     persona: 'Persona',
     columnas: ['Comida', 'Kcal', 'Prot.', 'Hidr.', 'Grasas'],
     total: 'Total',

@@ -19,6 +19,8 @@ export interface ResultadoNutricion {
 export interface ResultadoSemana extends ResultadoNutricion {
   /** Media de los días en que la persona tiene algo planificado, o `undefined` si no tiene ninguno. */
   readonly mediaDiaria: ValoresNutricionales | undefined;
+  /** Los días que cuentan para la media. */
+  readonly diasConPlatos: number;
 }
 
 /** Un ingrediente de un plato, con la parte que le toca a una persona. */
@@ -108,7 +110,7 @@ export class CalculadoraNutricion {
       dia.huecos.some((hueco) => hueco.selecciones.some((plato) => plato.racionDe(personaId))),
     ).length;
     const mediaDiaria = diasConPlatos === 0 ? undefined : total.valores.escalar(1 / diasConPlatos);
-    return { ...total, mediaDiaria };
+    return { ...total, mediaDiaria, diasConPlatos };
   }
 
   private deComidas(huecos: readonly HuecoComida[], personaId: string): ResultadoNutricion {

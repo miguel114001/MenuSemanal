@@ -97,7 +97,7 @@ describe('CalculadoraNutricion', () => {
     const [, diaMartes] = menu.dias;
     expect(diaMartes && calculadora.deDia(diaMartes, 'ana').valores.kcal).toBe(1600);
     const ana = calculadora.deSemana(menu, 'ana');
-    expect([ana.valores.kcal, ana.mediaDiaria?.kcal]).toEqual([2400, 1200]);
+    expect([ana.valores.kcal, ana.mediaDiaria?.kcal, ana.diasConPlatos]).toEqual([2400, 1200, 2]);
     expect(calculadora.deSemana(menu, 'luis').mediaDiaria?.kcal).toBe(800);
     const otra = calculadora.deSemana(menu, 'nadie');
     expect([otra.valores.kcal, otra.mediaDiaria]).toEqual([0, undefined]);
