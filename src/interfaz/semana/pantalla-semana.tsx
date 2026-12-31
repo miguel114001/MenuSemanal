@@ -372,7 +372,13 @@ function Hueco({ hueco, personas, visibles, consulta, abierto, alAbrir }: Propie
               <span key={seleccion.id} className="hueco-plato">
                 <span className="fila-nombre">{consulta.nombreDe(seleccion.contenido)}</span>
                 <span className="hueco-personas">
-                  <ParaQuien seleccion={seleccion} personas={personas} />
+                  <ParaQuien
+                    seleccion={seleccion}
+                    fecha={hueco.fecha}
+                    personas={personas}
+                    visibles={visibles}
+                    consulta={consulta}
+                  />
                 </span>
                 {seleccion.nota && <span className="tenue">{seleccion.nota}</span>}
               </span>

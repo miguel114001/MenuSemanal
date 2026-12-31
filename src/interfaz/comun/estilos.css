@@ -945,7 +945,20 @@ select {
 .hueco-personas {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.25rem 0.6rem;
+}
+
+.hueco-persona {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4rem;
+}
+
+/* En el móvil, a la derecha del nombre solo cabe la persona. */
+.hueco-kcal,
+.hueco-persona.solo-tabla {
+  display: none;
 }
 
 .etiqueta.persona1 {
@@ -1099,6 +1112,16 @@ select {
 
   .hueco:not(.vacia) .hueco-abrir {
     grid-area: 1 / 1;
+  }
+
+  .hueco-persona.solo-tabla {
+    display: flex;
+  }
+
+  .hueco-kcal {
+    display: inline;
+    color: var(--tenue);
+    font-size: 0.8rem;
   }
 
   /* En columnas estrechas, las palabras largas se parten con guion. */

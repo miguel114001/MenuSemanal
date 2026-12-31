@@ -41,5 +41,6 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
 - **Platos más usados:** al añadir, van primero los que están en más comidas de esta semana y las tres
   anteriores.
 - **Ingredientes de las tablas:** se guardan solos al usarlos, sin un botón para añadirlos.
-- **Para quién es, en la semana:** solo se indica cuando no es para los dos.
+- **Para quién es, en la semana:** solo se indica cuando no es para los dos o, en la tabla del
+  ordenador, cuando no comen la misma cantidad. En esa tabla se ven las calorías de cada plato.
 - **Ancho:** en el ordenador, cada pantalla ocupa todo el ancho. Las listas se reparten en columnas.

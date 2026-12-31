@@ -377,9 +377,27 @@ test('en la tabla, toda la casilla abre la comida menos el icono', async ({ page
   const caja = await abrir.boundingBox();
   const icono = await martes(page).getByRole('button', { name: 'Duplicar' }).boundingBox();
   if (!caja || !icono) throw new Error('No se ve la comida.');
-  // El icono va en la esquina, dentro de la casilla, y no le añade altura.
+  // El icono va en la esquina, sin ocupar una fila propia.
   expect(icono.y).toBeLessThan(caja.y + 4);
-  expect(caja.height).toBeLessThan(75);
   await abrir.click({ position: { x: caja.width / 2, y: caja.height - 4 } });
   await expect(page.getByRole('dialog', { name: 'Martes 5, comida' })).toBeVisible();
+});
+
+test('la tabla muestra las calorías de cada plato', async ({ page, viewport }) => {
+  const plato = martes(page).getByRole('button', { name: /^Yogur con fruta/ });
+  await ponerYogur(page);
+  await page.keyboard.press('Escape');
+  if ((viewport?.width ?? 0) < 992) {
+    // En el móvil no caben: se ven al abrir la comida.
+    await expect(plato).not.toHaveAccessibleName(/kcal/);
+    return;
+  }
+  // Una sola cifra si comen lo mismo, y una por persona si no.
+  await expect(plato).toHaveAccessibleName(/^Yogur con fruta\s*75\skcal$/);
+  await plato.click();
+  await panel(page).getByRole('textbox', { name: 'Luis' }).fill('2');
+  await page.keyboard.press('Escape');
+  await expect(plato).toHaveAccessibleName(/^Yogur con fruta\s*Ana\s*75\skcal\s*Luis\s*150\skcal$/);
+  await page.getByText('Luis', { exact: true }).first().click();
+  await expect(plato).toHaveAccessibleName(/^Yogur con fruta\s*150\skcal$/);
 });

@@ -11,6 +11,29 @@ interface Propiedades {
   readonly alEscribir?: () => void;
 }
 
+/** Por si se suelta fuera de la ventana y no llega el aviso. */
+const ESPERA_MAXIMA = 1000;
+
+/**
+ * Si se sale del campo pulsando otra cosa, espera a que termine esa pulsación. Guardar puede mover
+ * lo que hay en la pantalla, y se soltaría el ratón fuera de lo que se quería pulsar.
+ */
+function alSoltar(accion: () => void) {
+  if (!document.querySelector(':active')) {
+    accion();
+    return;
+  }
+  const terminar = () => {
+    clearTimeout(limite);
+    document.removeEventListener('mouseup', esperarAlClic, true);
+    accion();
+  };
+  // El clic llega justo después de soltar.
+  const esperarAlClic = () => setTimeout(terminar);
+  const limite = setTimeout(terminar, ESPERA_MAXIMA);
+  document.addEventListener('mouseup', esperarAlClic, { capture: true, once: true });
+}
+
 /**
  * Un campo que se guarda solo al salir de él, no con cada tecla.
  *
@@ -27,7 +50,10 @@ export function CampoDiferido({ valor, alGuardar, alEscribir, ...resto }: Propie
         alEscribir?.();
       }}
       alTerminar={() => {
-        if (texto !== valor) alGuardar(texto);
+        if (texto === valor) return;
+        alSoltar(() => {
+          alGuardar(texto);
+        });
       }}
     />
   );
