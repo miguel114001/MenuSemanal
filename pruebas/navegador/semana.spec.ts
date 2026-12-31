@@ -368,3 +368,18 @@ test('la persona está en el mismo sitio con nombres cortos y largos', async ({
   }
   expect(derechas[0]).toBe(derechas[1]);
 });
+
+test('en la tabla, toda la casilla abre la comida menos el icono', async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 992, 'En el móvil no hay tabla.');
+  await ponerYogur(page);
+  await page.keyboard.press('Escape');
+  const abrir = martes(page).getByRole('button', { name: /^Yogur con fruta/ });
+  const caja = await abrir.boundingBox();
+  const icono = await martes(page).getByRole('button', { name: 'Duplicar' }).boundingBox();
+  if (!caja || !icono) throw new Error('No se ve la comida.');
+  // El icono va en la esquina, dentro de la casilla, y no le añade altura.
+  expect(icono.y).toBeLessThan(caja.y + 4);
+  expect(caja.height).toBeLessThan(75);
+  await abrir.click({ position: { x: caja.width / 2, y: caja.height - 4 } });
+  await expect(page.getByRole('dialog', { name: 'Martes 5, comida' })).toBeVisible();
+});

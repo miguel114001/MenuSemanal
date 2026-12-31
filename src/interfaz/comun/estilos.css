@@ -1080,7 +1080,7 @@ select {
   .hueco {
     grid-template-columns: 1fr;
     align-items: stretch;
-    min-height: 4rem;
+    min-height: 3.5rem;
     font-size: 0.9rem;
   }
 
@@ -1088,12 +1088,32 @@ select {
     display: none;
   }
 
-  /* Va debajo del plato, solo con el icono: el nombre lo leen los lectores de pantalla. */
+  /* En la esquina, solo con el icono: el nombre lo leen los lectores de pantalla. */
   .hueco .hueco-duplicar {
-    order: 1;
-    justify-self: end;
+    z-index: 1;
+    grid-area: 1 / 1;
+    place-self: start end;
     min-height: 2rem;
     padding: 0 0.5rem;
+  }
+
+  .hueco:not(.vacia) .hueco-abrir {
+    grid-area: 1 / 1;
+  }
+
+  /* En columnas estrechas, las palabras largas se parten con guion. */
+  .hueco-plato .fila-nombre {
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+    overflow-wrap: break-word;
+  }
+
+  /* Deja sitio al icono solo en la primera línea. */
+  .hueco-plato:first-child .fila-nombre::before {
+    content: '';
+    float: right;
+    width: 1.5rem;
+    height: 1.2rem;
   }
 
   .hueco-duplicar:hover {
