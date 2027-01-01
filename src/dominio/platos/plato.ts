@@ -5,21 +5,11 @@ import type { Historial } from '../comun/historial';
 import { exigirNombre } from '../comun/nombre';
 import type { Composicion } from './composicion';
 
-export const CATEGORIAS_PLATO = [
-  'PRIMERO',
-  'SEGUNDO',
-  'PLATO_UNICO',
-  'GUARNICION',
-  'POSTRE',
-  'DESAYUNO',
-  'OTRO',
-] as const;
-export type CategoriaPlato = (typeof CATEGORIAS_PLATO)[number];
-
 /** Lo que describe el plato y no influye en sus calorías. */
 export interface DescripcionPlato {
   readonly nombre: string;
-  readonly categoria: CategoriaPlato;
+  /** El id de su categoría. Si falta, o si esa categoría se ha eliminado, no tiene ninguna. */
+  readonly categoria?: string | undefined;
   readonly minutos?: number | undefined;
   readonly notas?: string | undefined;
 }
@@ -28,6 +18,7 @@ export interface DatosPlato extends DescripcionPlato {
   readonly id: string;
   readonly composiciones: Historial<Composicion>;
   readonly activo?: boolean;
+  readonly favorito?: boolean;
 }
 
 export class Plato {
@@ -35,12 +26,14 @@ export class Plato {
   private _descripcion: DescripcionPlato;
   private _composiciones: Historial<Composicion>;
   private _activo: boolean;
+  private _favorito: boolean;
 
-  constructor({ id, composiciones, activo = true, ...descripcion }: DatosPlato) {
+  constructor({ id, composiciones, activo = true, favorito = false, ...descripcion }: DatosPlato) {
     this.id = id;
     this._descripcion = validar(descripcion);
     this._composiciones = composiciones;
     this._activo = activo;
+    this._favorito = favorito;
   }
 
   get nombre(): string {
@@ -57,6 +50,14 @@ export class Plato {
 
   get activo(): boolean {
     return this._activo;
+  }
+
+  get favorito(): boolean {
+    return this._favorito;
+  }
+
+  marcarFavorito(favorito: boolean): void {
+    this._favorito = favorito;
   }
 
   /** El nombre nuevo se ve también en las semanas pasadas. */

@@ -4,13 +4,26 @@ import { CatalogoFirestore } from './catalogo-firestore';
 import { HOGAR_ID } from './configuracion';
 import { CargadorTablasFirestore } from './cargador-tablas-firestore';
 import { CopiasFirestore } from './copias-firestore';
-import { escribirAlimento, escribirPlato, leerAlimento, leerPlato } from './formatos';
+import {
+  escribirAlimento,
+  escribirGrupo,
+  escribirPlato,
+  leerAlimento,
+  leerGrupo,
+  leerPlato,
+} from './formatos';
 import { FuenteFirestore } from './fuente-firestore';
 import { HogarFirestore } from './hogar-firestore';
 import { MenusFirestore } from './menus-firestore';
 
 export function crearRepositorios(base: Firestore, alFallarAlGuardar: AlFallar) {
   const hogar = doc(base, 'hogares', HOGAR_ID);
+  const gruposDe = (coleccion: 'categorias' | 'carpetas') =>
+    new CatalogoFirestore(
+      collection(hogar, coleccion),
+      { leer: leerGrupo, escribir: escribirGrupo },
+      alFallarAlGuardar,
+    );
   const fuentes = collection(hogar, 'fuentes');
   return {
     hogar: new HogarFirestore(hogar, alFallarAlGuardar),
@@ -24,6 +37,8 @@ export function crearRepositorios(base: Firestore, alFallarAlGuardar: AlFallar) 
       { leer: leerPlato, escribir: escribirPlato },
       alFallarAlGuardar,
     ),
+    categorias: gruposDe('categorias'),
+    carpetas: gruposDe('carpetas'),
     menus: new MenusFirestore(collection(hogar, 'menus'), alFallarAlGuardar),
     copias: new CopiasFirestore(hogar),
     cargadorTablas: new CargadorTablasFirestore(fuentes),

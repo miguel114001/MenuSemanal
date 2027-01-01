@@ -13,6 +13,7 @@ import {
   PlatoArchivadoError,
 } from '../dominio/comun/errores';
 import { Fecha } from '../dominio/comun/fecha';
+import { CATEGORIAS_INICIALES, type Grupo } from '../dominio/grupos/grupo';
 import { Receta, ValoresDirectos } from '../dominio/platos/composicion';
 import type { Plato } from '../dominio/platos/plato';
 import {
@@ -20,6 +21,7 @@ import {
   MenusEnMemoria,
 } from '../infraestructura/memoria/repositorios-en-memoria';
 import { alimentoDe, ServicioAlimentos } from './servicio-alimentos';
+import { ServicioGrupos } from './servicio-grupos';
 import { ServicioMenu } from './servicio-menu';
 import { ServicioNutricion } from './servicio-nutricion';
 import { ServicioPlatos } from './servicio-platos';
@@ -182,6 +184,28 @@ describe('Servicios', () => {
       ).rejects.toThrow(NombreRepetidoError);
     });
 
+    it('marca y mueve varios, también de las tablas, y devuelve dónde estaban', async () => {
+      const pan = await alimentos.crearManual({ nombre: 'Pan', unidad: 'GRAMOS', valoresPor100 });
+      const [arroz] = await alimentos.buscar('arroz');
+      if (!arroz) throw new Error('No se encuentra el arroz.');
+      await alimentos.moverACarpeta([pan], 'despensa');
+      const anteriores = await alimentos.moverACarpeta([pan, alimentoDe(arroz)], 'basicos');
+      expect([...anteriores]).toEqual([
+        [pan.id, 'despensa'],
+        ['bedca-Arroz', undefined],
+      ]);
+      const [guardado] = await alimentos.buscar('arroz');
+      expect(guardado).toMatchObject({ tipo: 'GUARDADO', alimento: { carpeta: 'basicos' } });
+      await alimentos.ponerCarpetas(anteriores);
+      expect(pan.carpeta).toBe('despensa');
+
+      await alimentos.crearManual({ nombre: 'Pan rallado', unidad: 'GRAMOS', valoresPor100 });
+      const [, rallado] = await alimentos.buscar('pan');
+      if (!rallado) throw new Error('No se encuentra el pan rallado.');
+      await alimentos.marcarFavorito(alimentoDe(rallado), true);
+      expect((await nombresDe('pan'))[0]).toBe('GUARDADO: Pan rallado');
+    });
+
     it('indica qué platos llevan un alimento', async () => {
       const plato = await crearPlato('Paella');
       const encontrados = await alimentos.platosQueLoUsan('id-1');
@@ -239,7 +263,75 @@ describe('Servicios', () => {
     });
   });
 
+  describe('ServicioGrupos', () => {
+    let categorias: ServicioGrupos;
+    let vistas: readonly Grupo[];
+
+    beforeEach(() => {
+      let siguiente = 1;
+      const entorno = { generarId: () => `grupo-${String(siguiente++)}` };
+      categorias = new ServicioGrupos(
+        new CatalogoEnMemoria<Grupo>(),
+        CATEGORIAS_INICIALES,
+        entorno,
+      );
+      categorias.escuchar(
+        (grupos) => {
+          vistas = grupos;
+        },
+        (error) => {
+          throw error;
+        },
+      );
+    });
+    const nombres = () => vistas.map(({ nombre }) => nombre);
+
+    it('empieza con las iniciales y pone las nuevas al final', async () => {
+      expect(nombres()).toHaveLength(CATEGORIAS_INICIALES.length);
+      await categorias.crear(' Verano ');
+      expect(nombres().at(-1)).toBe('Verano');
+      await expect(categorias.crear('VERANO')).rejects.toThrow(NombreRepetidoError);
+      await expect(categorias.crear(' ')).rejects.toThrow(DatosNoValidosError);
+    });
+
+    it('renombra, elimina y recupera también una inicial', async () => {
+      await categorias.renombrar('POSTRE', 'Postres');
+      expect(nombres()).toContain('Postres');
+      await categorias.eliminar('POSTRE');
+      expect(nombres()).not.toContain('Postres');
+      await categorias.recuperar('POSTRE');
+      expect(nombres()).toContain('Postres');
+    });
+
+    it('deja usar el nombre de una eliminada, y entonces ya no se puede recuperar', async () => {
+      await categorias.eliminar('POSTRE');
+      const nueva = await categorias.crear('Postre');
+      expect(nueva.id).not.toBe('POSTRE');
+      await expect(categorias.recuperar('POSTRE')).rejects.toThrow(NombreRepetidoError);
+    });
+  });
+
   describe('ServicioMenu', () => {
+    it('ajusta un plato en una sola comida, sin cambiar el plato', async () => {
+      const paella = await crearPlato('Paella');
+      await menu.agregar(comida, unPlato(paella.id), ['ana']);
+      await menu.agregar(cena, unPlato(paella.id), ['ana']);
+      const [puesto] = await platosEn(comida);
+      const id = puesto?.id ?? '';
+      const linea = { alimentoId: 'id-1', cantidad: 50, medida: 'BASE' } as const;
+      const cambios = await menu.ajustar(comida, id, new Receta([linea], 1));
+      const kcal = async () => {
+        const semana = await repositorioMenus.obtener(martes);
+        return (await nutricion.prepararCalculadora()).deSemana(semana, 'ana').valores.kcal;
+      };
+      expect(await kcal()).toBeCloseTo(175 + 350);
+      await expect(
+        menu.ajustar(comida, id, new Receta([{ ...linea, medida: 'UNIDADES' }], 1)),
+      ).rejects.toThrow(DatosNoValidosError);
+      await menu.deshacer(cambios);
+      expect(await kcal()).toBeCloseTo(700);
+    });
+
     it('planifica una comida y calcula sus calorías', async () => {
       const paella = await crearPlato('Paella');
       await menu.agregar(comida, unPlato(paella.id), ['ana']);

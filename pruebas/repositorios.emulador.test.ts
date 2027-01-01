@@ -1,6 +1,7 @@
 import { doc, setDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServicioAlimentos } from '../src/aplicacion/servicio-alimentos';
+import { ServicioGrupos } from '../src/aplicacion/servicio-grupos';
 import { ServicioHogar } from '../src/aplicacion/servicio-hogar';
 import { ServicioMenu } from '../src/aplicacion/servicio-menu';
 import { ServicioPlatos } from '../src/aplicacion/servicio-platos';
@@ -10,6 +11,7 @@ import {
   TablaYaCargadaError,
 } from '../src/dominio/comun/errores';
 import { Fecha } from '../src/dominio/comun/fecha';
+import { CATEGORIAS_INICIALES, type Grupo } from '../src/dominio/grupos/grupo';
 import type { MenuSemanal } from '../src/dominio/menu/menu-semanal';
 import { Receta } from '../src/dominio/platos/composicion';
 import { crearRepositorios } from '../src/infraestructura/firebase/repositorios';
@@ -24,7 +26,7 @@ const valoresPor100 = { kcal: 350, proteinas: 7, hidratos: 78, grasas: null };
 function iniciar(base: Firestore) {
   const fallos: Error[] = [];
   const repositorios = crearRepositorios(base, (error) => fallos.push(error));
-  const { hogar, alimentos, platos, menus, fuentes } = repositorios;
+  const { hogar, alimentos, platos, menus, fuentes, categorias, carpetas } = repositorios;
   const entorno = { generarId: () => crypto.randomUUID(), hoy: () => martes };
   return {
     fallos,
@@ -33,6 +35,8 @@ function iniciar(base: Firestore) {
     alimentos: new ServicioAlimentos(alimentos, platos, fuentes, entorno),
     platos: new ServicioPlatos(platos, alimentos, entorno),
     menu: new ServicioMenu(menus, platos, alimentos, entorno),
+    categorias: new ServicioGrupos(categorias, CATEGORIAS_INICIALES, entorno),
+    carpetas: new ServicioGrupos(carpetas, [], entorno),
     enviar: () => waitForPendingWrites(base),
   };
 }
@@ -126,6 +130,65 @@ describe('Repositorios de Firestore', () => {
     await ana.enviar();
     expect(await platosEn(luis, cena)).toHaveLength(0);
     expect(await platosEn(luis, comida)).toHaveLength(1);
+  });
+
+  it('la otra persona lee los favoritos, los grupos y el ajuste de una comida', async () => {
+    const { arroz, paella } = await crearPaella();
+    const basicos = await ana.carpetas.crear('Básicos');
+    await ana.alimentos.moverACarpeta([arroz], basicos.id);
+    await ana.platos.marcarFavorito(paella.id, true);
+    await ana.platos.cambiarCategoria([paella.id], undefined);
+    await ana.menu.agregar(comida, unPlato(paella.id), ['persona1']);
+    const [puesto] = await platosEn(ana, comida);
+    const ajuste = new Receta([{ alimentoId: arroz.id, cantidad: 30, medida: 'BASE' }], 1);
+    await ana.menu.ajustar(comida, puesto?.id ?? '', ajuste);
+    await ana.enviar();
+
+    expect(await luis.repositorios.carpetas.obtenerTodos()).toEqual([basicos]);
+    expect(await luis.repositorios.alimentos.obtener(arroz.id)).toMatchObject({
+      carpeta: basicos.id,
+    });
+    const plato = await luis.repositorios.platos.obtener(paella.id);
+    expect(plato?.favorito).toBe(true);
+    expect(plato?.descripcion.categoria).toBeUndefined();
+    expect((await platosEn(luis, comida))[0]?.ajuste).toEqual(ajuste);
+
+    await luis.menu.ajustar(comida, puesto?.id ?? '', undefined);
+    await luis.enviar();
+    expect((await platosEn(ana, comida))[0]?.ajuste).toBeUndefined();
+  });
+
+  it('importar deja las categorías y las carpetas como en la copia', async () => {
+    const { copias } = ana.repositorios;
+    const activas = async () => {
+      let vistas: readonly Grupo[] = [];
+      const dejar = ana.categorias.escuchar(
+        (grupos) => {
+          vistas = grupos;
+        },
+        (error) => {
+          throw error;
+        },
+      );
+      await vi.waitFor(() => {
+        expect(vistas.length).toBeGreaterThan(0);
+      });
+      dejar();
+      return vistas.map(({ nombre }) => nombre);
+    };
+    const iniciales = CATEGORIAS_INICIALES.map(({ nombre }) => nombre);
+    // Como las copias hechas antes de que hubiera categorías propias.
+    const { categorias, carpetas, ...antigua } = await copias.crear();
+    expect([categorias, carpetas]).toEqual([{}, {}]);
+
+    await ana.categorias.crear('Verano');
+    await ana.categorias.eliminar('POSTRE');
+    await ana.enviar();
+    const nueva = JSON.stringify(await copias.crear());
+    await copias.importar(copias.leer(JSON.stringify(antigua)));
+    expect(await activas()).toEqual(iniciales);
+    await copias.importar(copias.leer(nueva));
+    expect(await activas()).toEqual([...iniciales.filter((uno) => uno !== 'Postre'), 'Verano']);
   });
 
   it('avisa al momento de lo que cambia la otra persona', async () => {

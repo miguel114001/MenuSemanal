@@ -11,6 +11,7 @@ import { DatosNoValidosError } from '../../dominio/comun/errores';
 import { VERSION_DATOS, type CopiaSeguridad } from '../../dominio/copia/copia-seguridad';
 import { Fecha } from '../../dominio/comun/fecha';
 import { Historial, type Version } from '../../dominio/comun/historial';
+import type { Grupo } from '../../dominio/grupos/grupo';
 import { Hogar, Persona } from '../../dominio/hogar/hogar';
 import { HuecoComida } from '../../dominio/menu/hueco-comida';
 import { MenuSemanal } from '../../dominio/menu/menu-semanal';
@@ -18,7 +19,7 @@ import { Seleccion } from '../../dominio/menu/seleccion';
 import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
 import { ValoresNutricionales } from '../../dominio/nutricion/valores-nutricionales';
 import { Receta, ValoresDirectos, type Composicion } from '../../dominio/platos/composicion';
-import { CATEGORIAS_PLATO, Plato } from '../../dominio/platos/plato';
+import { Plato } from '../../dominio/platos/plato';
 
 /**
  * Cómo se guarda cada clase en Firestore.
@@ -43,6 +44,8 @@ const esquemaAlimento = z.object({
   unidad: z.enum(['GRAMOS', 'MILILITROS']),
   codigoOrigen: textoOpcional,
   activo: z.boolean(),
+  favorito: z.boolean().default(false),
+  carpeta: textoOpcional.default(null),
   fichas: z.array(
     z.object({
       desde: textoOpcional,
@@ -53,19 +56,19 @@ const esquemaAlimento = z.object({
   ),
 });
 
+const esquemaReceta = z.object({
+  raciones: z.number(),
+  ingredientes: z.array(
+    z.object({
+      alimentoId: z.string(),
+      cantidad: z.number(),
+      medida: z.enum(MEDIDAS),
+    }),
+  ),
+});
+
 const esquemaComposicion = z.discriminatedUnion('tipo', [
-  z.object({
-    tipo: z.literal('RECETA'),
-    desde: textoOpcional,
-    raciones: z.number(),
-    ingredientes: z.array(
-      z.object({
-        alimentoId: z.string(),
-        cantidad: z.number(),
-        medida: z.enum(MEDIDAS),
-      }),
-    ),
-  }),
+  esquemaReceta.extend({ tipo: z.literal('RECETA'), desde: textoOpcional }),
   z.object({
     tipo: z.literal('VALORES_DIRECTOS'),
     desde: textoOpcional,
@@ -75,11 +78,20 @@ const esquemaComposicion = z.discriminatedUnion('tipo', [
 
 const esquemaPlato = z.object({
   nombre: z.string(),
-  categoria: z.enum(CATEGORIAS_PLATO),
+  /** El id de la categoría. */
+  categoria: textoOpcional,
   minutos: numeroOpcional,
   notas: textoOpcional,
   activo: z.boolean(),
+  favorito: z.boolean().default(false),
   composiciones: z.array(esquemaComposicion),
+});
+
+/** Las categorías de los platos y las carpetas de los alimentos. */
+const esquemaGrupo = z.object({
+  nombre: z.string(),
+  orden: z.number(),
+  activo: z.boolean(),
 });
 
 const esquemaContenido = z.discriminatedUnion('tipo', [
@@ -93,6 +105,7 @@ const esquemaSeleccion = z.object({
   raciones: z.record(z.string(), z.number()),
   orden: z.number(),
   nota: textoOpcional,
+  ajuste: esquemaReceta.nullable().default(null),
 });
 
 const esquemaMenu = z.object({
@@ -126,9 +139,14 @@ const esquemaCopia = z.object({
   alimentos: esquemaDocumentos,
   platos: esquemaDocumentos,
   menus: esquemaDocumentos,
+  /** Las copias de antes de que se pudieran cambiar no las llevan. */
+  categorias: esquemaDocumentos.default({}),
+  carpetas: esquemaDocumentos.default({}),
 });
 
 type DocumentoAlimento = z.infer<typeof esquemaAlimento>;
+type DocumentoReceta = z.infer<typeof esquemaReceta>;
+type DocumentoGrupo = z.infer<typeof esquemaGrupo>;
 type DocumentoPlato = z.infer<typeof esquemaPlato>;
 type DocumentoComposicion = z.infer<typeof esquemaComposicion>;
 type DocumentoSeleccion = z.infer<typeof esquemaSeleccion>;
@@ -141,6 +159,8 @@ export function escribirAlimento(alimento: Alimento): DocumentoAlimento {
     unidad: alimento.unidad,
     codigoOrigen: alimento.codigoOrigen ?? null,
     activo: alimento.activo,
+    favorito: alimento.favorito,
+    carpeta: alimento.carpeta ?? null,
     fichas: alimento.fichas.versiones.map(({ desde, valor }) => ({
       desde: desde?.aTexto() ?? null,
       origen: valor.origen,
@@ -159,6 +179,8 @@ export function leerAlimento(id: string, datos: unknown): Alimento {
     unidad: documento.unidad,
     codigoOrigen: documento.codigoOrigen ?? undefined,
     activo: documento.activo,
+    favorito: documento.favorito,
+    carpeta: documento.carpeta ?? undefined,
     fichas: aplicarTablaPropia(
       id,
       leerHistorial(documento.fichas, (ficha) => ({
@@ -174,16 +196,17 @@ export function escribirPlato(plato: Plato): DocumentoPlato {
   const { nombre, categoria, minutos, notas } = plato.descripcion;
   return {
     nombre,
-    categoria,
+    categoria: categoria ?? null,
     minutos: minutos ?? null,
     notas: notas ?? null,
     activo: plato.activo,
+    favorito: plato.favorito,
     composiciones: plato.composiciones.versiones.map(escribirComposicion),
   };
 }
 
 export function leerPlato(id: string, datos: unknown): Plato {
-  const { composiciones, minutos, notas, ...resto } = validar(
+  const { composiciones, categoria, minutos, notas, ...resto } = validar(
     esquemaPlato,
     datos,
     `el plato ${id}`,
@@ -191,10 +214,19 @@ export function leerPlato(id: string, datos: unknown): Plato {
   return new Plato({
     ...resto,
     id,
+    categoria: categoria ?? undefined,
     minutos: minutos ?? undefined,
     notas: notas ?? undefined,
     composiciones: leerHistorial(composiciones, leerComposicion),
   });
+}
+
+export function escribirGrupo({ nombre, orden, activo }: Grupo): DocumentoGrupo {
+  return { nombre, orden, activo };
+}
+
+export function leerGrupo(id: string, datos: unknown): Grupo {
+  return { id, ...validar(esquemaGrupo, datos, `el grupo ${id}`) };
 }
 
 export function escribirSeleccion(seleccion: Seleccion): DocumentoSeleccion {
@@ -205,6 +237,7 @@ export function escribirSeleccion(seleccion: Seleccion): DocumentoSeleccion {
     ),
     orden: seleccion.orden,
     nota: seleccion.nota ?? null,
+    ajuste: seleccion.ajuste ? escribirReceta(seleccion.ajuste) : null,
   };
 }
 
@@ -255,16 +288,20 @@ export function leerCopia(contenido: string): CopiaSeguridad {
     for (const { alimentoId } of valor.ingredientes) exigir(idsAlimentos, alimentoId);
   }
   for (const { selecciones } of menus.flatMap(({ dias }) => dias.flatMap(({ huecos }) => huecos))) {
-    for (const { contenido: puesto } of selecciones) {
+    for (const { contenido: puesto, ajuste } of selecciones) {
       if (puesto.tipo === 'PLATO') exigir(idsPlatos, puesto.platoId);
       else exigir(idsAlimentos, puesto.alimentoId);
+      for (const { alimentoId } of ajuste?.ingredientes ?? []) exigir(idsAlimentos, alimentoId);
     }
   }
   return copia;
 }
 
-export function abrirCopia({ alimentos, platos, menus }: CopiaSeguridad) {
+export function abrirCopia(copia: CopiaSeguridad) {
+  const { alimentos, platos, menus, categorias, carpetas } = copia;
   return {
+    categorias: Object.entries(categorias).map(([id, datos]) => leerGrupo(id, datos)),
+    carpetas: Object.entries(carpetas).map(([id, datos]) => leerGrupo(id, datos)),
     alimentos: Object.entries(alimentos).map(([id, datos]) => leerAlimento(id, datos)),
     platos: Object.entries(platos).map(([id, datos]) => leerPlato(id, datos)),
     menus: Object.entries(menus).map(([id, datos]) => {
@@ -329,12 +366,13 @@ function leerHueco(
     Fecha.desdeTexto(fecha),
     tipo,
     Object.entries(selecciones).map(
-      ([id, { contenido, raciones, orden, nota }]) =>
+      ([id, { contenido, raciones, orden, nota, ajuste }]) =>
         new Seleccion({
           id,
           contenido,
           orden,
           nota: nota ?? undefined,
+          ajuste: ajuste ? leerReceta(ajuste) : undefined,
           raciones: Object.entries(raciones).map(([personaId, cantidad]) => ({
             personaId,
             cantidad,
@@ -356,13 +394,20 @@ function escribirComposicion({ desde, valor }: Version<Composicion>): DocumentoC
   return {
     desde: lunes,
     tipo: valor.tipo,
-    raciones: valor.raciones,
-    ingredientes: valor.ingredientes.map((ingrediente) => ({ ...ingrediente })),
+    ...escribirReceta(valor),
   };
+}
+
+function escribirReceta({ raciones, ingredientes }: Receta): DocumentoReceta {
+  return { raciones, ingredientes: ingredientes.map((ingrediente) => ({ ...ingrediente })) };
+}
+
+function leerReceta({ raciones, ingredientes }: DocumentoReceta): Receta {
+  return new Receta(ingredientes, raciones);
 }
 
 function leerComposicion(documento: DocumentoComposicion): Composicion {
   return documento.tipo === 'RECETA'
-    ? new Receta(documento.ingredientes, documento.raciones)
+    ? leerReceta(documento)
     : new ValoresDirectos(new ValoresNutricionales(documento.porRacion));
 }

@@ -2,6 +2,7 @@ import { ChevronRight, Copy, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { LugarComida, ServicioMenu } from '../../aplicacion/servicio-menu';
+import type { ServicioGrupos } from '../../aplicacion/servicio-grupos';
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import type { Persona } from '../../dominio/hogar/hogar';
@@ -14,10 +15,12 @@ import { Panel } from '../comun/panel';
 import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
 import { usarPanelAlLado } from '../comun/usar-ancho';
+import type { Receta } from '../../dominio/platos/composicion';
 import type { Plato } from '../../dominio/platos/plato';
 import { FormularioPlato } from '../platos/formulario-plato';
 import { textoDeMedida } from '../platos/ingredientes-receta';
 import type { PlatoCalculado } from '../platos/usar-platos';
+import { AjustarPlato } from './ajustar-plato';
 import { ElegirContenido } from './elegir-contenido';
 import type { Operar } from './usar-operaciones';
 import type { Consulta } from './usar-semana';
@@ -28,11 +31,14 @@ interface Propiedades {
   readonly hueco: HuecoComida;
   readonly personas: readonly Persona[];
   readonly platos: readonly PlatoCalculado[];
+  /** También los eliminados, que se pueden ajustar donde siguen puestos. */
+  readonly todosLosPlatos: readonly Plato[];
   readonly alimentos: readonly Alimento[];
   readonly consulta: Consulta;
   readonly servicio: ServicioMenu;
   readonly servicioPlatos: ServicioPlatos;
   readonly servicioAlimentos: ServicioAlimentos;
+  readonly servicioCategorias: ServicioGrupos;
   readonly operar: Operar;
   readonly usos: ReadonlyMap<string, number>;
   /** La próxima comida vacía de la semana, si queda alguna. */
@@ -47,19 +53,32 @@ interface Propiedades {
 export function PanelComida(propiedades: Propiedades) {
   const { hueco, personas, platos, alimentos, consulta, servicio } = propiedades;
   const { servicioPlatos, servicioAlimentos, operar, alDuplicar, alCerrar, children } = propiedades;
-  const { usos, siguiente, alSeguir } = propiedades;
+  const { todosLosPlatos, servicioCategorias, usos, siguiente, alSeguir } = propiedades;
   const alLado = usarPanelAlLado();
   const [cambiandoId, setCambiandoId] = useState<string>();
   const [editando, setEditando] = useState<Editando>();
+  const [ajustandoId, setAjustandoId] = useState<string>();
   const { semana } = TEXTOS;
   const lugar: LugarComida = { fecha: hueco.fecha, tipo: hueco.tipo };
   const cambiando = cambiandoId === undefined ? undefined : hueco.seleccion(cambiandoId);
+  const ajustando = ajustandoId === undefined ? undefined : hueco.seleccion(ajustandoId);
 
   /** El plato de una selección, si está en la lista y ya han llegado sus ingredientes. */
   const editableDe = ({ contenido }: Seleccion): Plato | undefined =>
     contenido.tipo === 'PLATO'
       ? platos.find(({ plato, racion }) => racion && plato.id === contenido.platoId)?.plato
       : undefined;
+  /** La receta que vale ese día, si ya han llegado todos los ingredientes que se van a enseñar. */
+  const ajustableDe = ({ contenido, ajuste }: Seleccion): Receta | undefined => {
+    if (contenido.tipo !== 'PLATO') return undefined;
+    const plato = todosLosPlatos.find(({ id }) => id === contenido.platoId);
+    const receta = plato?.composiciones.vigenteEn(hueco.fecha);
+    if (receta?.tipo !== 'RECETA') return undefined;
+    const conocidos = new Set(alimentos.map(({ id }) => id));
+    const ingredientes = [...receta.ingredientes, ...(ajuste?.ingredientes ?? [])];
+    return ingredientes.every(({ alimentoId }) => conocidos.has(alimentoId)) ? receta : undefined;
+  };
+  const recetaAjustada = ajustando && ajustableDe(ajustando);
   const cambiarEditado = ({ seleccionId, plato }: Editando, platoId: string) => {
     setEditando(undefined);
     operar(
@@ -107,6 +126,11 @@ export function PanelComida(propiedades: Propiedades) {
                     alCambiarPorOtro={() => {
                       setCambiandoId(cambiando === seleccion ? undefined : seleccion.id);
                     }}
+                    {...(ajustableDe(seleccion) && {
+                      alAjustar: () => {
+                        setAjustandoId(seleccion.id);
+                      },
+                    })}
                     {...(plato && {
                       alEditar: () => {
                         setEditando({ seleccionId: seleccion.id, plato });
@@ -162,9 +186,33 @@ export function PanelComida(propiedades: Propiedades) {
         alimentos={alimentos}
         servicioPlatos={servicioPlatos}
         servicioAlimentos={servicioAlimentos}
+        servicioCategorias={servicioCategorias}
         textoGuardar={cambiando ? semana.guardarYCambiar : semana.guardarYAnadir}
         alElegir={elegir}
       />
+      {ajustando && recetaAjustada && (
+        <Panel
+          titulo={semana.ajuste.titulo(consulta.nombreDe(ajustando.contenido))}
+          alCerrar={() => {
+            setAjustandoId(undefined);
+          }}
+        >
+          <AjustarPlato
+            receta={recetaAjustada}
+            ajuste={ajustando.ajuste}
+            alimentos={alimentos}
+            servicioAlimentos={servicioAlimentos}
+            alGuardar={async (ajuste, usados) => {
+              for (const alimento of usados) await servicioAlimentos.guardarUsado(alimento);
+              setAjustandoId(undefined);
+              operar(
+                () => servicio.ajustar(lugar, ajustando.id, ajuste),
+                semana.hasAjustado(consulta.nombreDe(ajustando.contenido)),
+              );
+            }}
+          />
+        </Panel>
+      )}
       {editando && (
         <Panel
           titulo={TEXTOS.platos.editar}
@@ -177,6 +225,7 @@ export function PanelComida(propiedades: Propiedades) {
             textoGuardar={TEXTOS.platos.guardarOriginal}
             alimentos={alimentos}
             servicioAlimentos={servicioAlimentos}
+            servicioCategorias={servicioCategorias}
             alGuardar={async ({ descripcion, composicion, alimentos: usados }) => {
               for (const alimento of usados) await servicioAlimentos.guardarUsado(alimento);
               await servicioPlatos.editar(editando.plato.id, descripcion, composicion);
@@ -213,6 +262,8 @@ interface PropiedadesPuesto {
   readonly operar: Operar;
   readonly cambiando: boolean;
   readonly alCambiarPorOtro: () => void;
+  /** Solo en los platos con receta. */
+  readonly alAjustar?: () => void;
   /** Solo en los platos que siguen en la lista. */
   readonly alEditar?: () => void;
 }
@@ -220,7 +271,7 @@ interface PropiedadesPuesto {
 /** Un plato o ingrediente ya puesto en la comida. Cada cambio se guarda solo. */
 function Puesto(propiedades: PropiedadesPuesto) {
   const { seleccion, lugar, personas, alimentos, consulta, servicio, operar } = propiedades;
-  const { cambiando, alCambiarPorOtro, alEditar } = propiedades;
+  const { cambiando, alCambiarPorOtro, alAjustar, alEditar } = propiedades;
   const [conNota, setConNota] = useState(false);
   const [error, setError] = useState<string>();
   const { semana } = TEXTOS;
@@ -233,6 +284,7 @@ function Puesto(propiedades: PropiedadesPuesto) {
     <>
       <div className="puesto-cabecera">
         <span className="fila-nombre">{nombre}</span>
+        {seleccion.ajuste && <span className="etiqueta">{semana.ajustado}</span>}
         <button
           type="button"
           className="boton-icono"
@@ -297,6 +349,16 @@ function Puesto(propiedades: PropiedadesPuesto) {
         />
       )}
       <div className="acciones">
+        {alAjustar && (
+          <button
+            type="button"
+            className="enlace"
+            aria-label={semana.ajustarPlato(nombre)}
+            onClick={alAjustar}
+          >
+            {semana.ajustar}
+          </button>
+        )}
         {alEditar && (
           <button
             type="button"

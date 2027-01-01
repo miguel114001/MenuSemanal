@@ -54,7 +54,7 @@ export function ImportarCopia(propiedades: Propiedades) {
   };
   const cancelar = (
     <button type="button" className="boton secundario" onClick={alCancelar}>
-      {textos.cancelar}
+      {TEXTOS.cancelar}
     </button>
   );
 

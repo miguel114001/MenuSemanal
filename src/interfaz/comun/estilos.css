@@ -99,11 +99,6 @@ h2 {
   color: var(--acento);
 }
 
-.filtros {
-  display: grid;
-  gap: 1rem;
-}
-
 /* Marco y navegación */
 
 .pantalla {
@@ -215,22 +210,6 @@ h2 {
 
   .pantalla {
     padding: 1.25rem 1.25rem 6rem;
-  }
-
-  .filtros {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .filtros .buscador {
-    flex: 1;
-  }
-
-  .filtros .selector {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
   }
 
   .pantalla:has(> .tarjeta) {
@@ -356,6 +335,7 @@ h2 {
 @media (min-width: 50rem) {
   /* Las listas se reparten en columnas, para aprovechar el ancho sin alargar cada fila. */
   .pantalla > .lista,
+  .grupo > .lista,
   .pantalla > details > .lista {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
@@ -366,6 +346,7 @@ h2 {
   }
 
   .pantalla > .lista > li,
+  .grupo > .lista > li,
   .pantalla > details > .lista > li {
     display: grid;
     overflow: hidden;
@@ -374,9 +355,169 @@ h2 {
     background: var(--superficie);
   }
 
+  .pantalla > .lista > .opcion,
+  .grupo > .lista > .opcion,
   .pantalla > details > .lista > li {
     display: flex;
   }
+
+  .grupo {
+    gap: 0.75rem;
+  }
+}
+
+/* Encima de una lista */
+
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.herramientas .enlace:first-child {
+  margin-inline-start: -0.6rem;
+}
+
+.herramientas .tenue {
+  margin-inline-start: auto;
+}
+
+/* Grupos que se abren y se cierran */
+
+.grupo {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.grupo h2 button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  background: var(--superficie);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+.grupo h2 button:hover {
+  background: var(--acento-suave);
+}
+
+.grupo h2 svg {
+  flex: none;
+  color: var(--tenue);
+}
+
+.grupo h2 span {
+  overflow-wrap: anywhere;
+}
+
+.grupo h2 .tenue {
+  margin-inline-start: auto;
+}
+
+/* Favoritos */
+
+.estrella {
+  display: grid;
+  flex: none;
+  place-content: center;
+  align-self: stretch;
+  width: 48px;
+  min-height: 48px;
+  border: 0;
+  color: var(--tenue);
+  background: none;
+}
+
+.estrella:hover {
+  color: var(--hidratos);
+}
+
+.estrella:focus-visible {
+  outline-offset: -3px;
+}
+
+.estrella svg {
+  width: 1.3rem;
+}
+
+.estrella[aria-pressed='true'] svg,
+.con-estrella.marcada svg {
+  color: var(--hidratos);
+  fill: currentcolor;
+}
+
+/* Elegir varios */
+
+.fila.elegible {
+  justify-content: start;
+  cursor: pointer;
+}
+
+.fila.elegible:has(:checked) {
+  background: var(--acento-suave);
+}
+
+.fila.elegible:has(:focus-visible) {
+  outline: 3px solid var(--acento);
+  outline-offset: -3px;
+}
+
+.fila.elegible input {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--acento);
+}
+
+.fila.elegible .fila-kcal {
+  margin-inline-start: auto;
+}
+
+.barra-eleccion {
+  position: sticky;
+  bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 0.5rem);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  background: var(--superficie);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+
+.barra-eleccion strong {
+  flex: 1;
+}
+
+/* En el móvil no cabe en la primera línea y ocupa la segunda entera. */
+.barra-eleccion .boton {
+  flex: 1 0 auto;
+}
+
+@media (min-width: 50rem) {
+  .barra-eleccion {
+    bottom: 1rem;
+  }
+
+  .barra-eleccion .boton {
+    flex: none;
+  }
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .fila {
@@ -776,6 +917,11 @@ select {
   margin: 0;
 }
 
+.ingrediente-nota {
+  display: block;
+  font-weight: 400;
+}
+
 /* Segmentos */
 
 .segmentos {
@@ -998,6 +1144,11 @@ select {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 0.4rem;
+}
+
+.hueco-plato .ajustado {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 /* En el móvil, a la derecha del nombre solo cabe la persona. */
@@ -1312,6 +1463,7 @@ select {
   align-items: center;
 }
 
+/* Los botones de una lista, pegados al final. */
 .opcion .boton-icono {
   margin-inline-end: 0.6rem;
 }

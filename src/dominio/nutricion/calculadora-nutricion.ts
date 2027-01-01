@@ -4,7 +4,7 @@ import type { Fecha } from '../comun/fecha';
 import type { HuecoComida } from '../menu/hueco-comida';
 import type { Seleccion } from '../menu/seleccion';
 import type { MenuDia, MenuSemanal } from '../menu/menu-semanal';
-import type { IngredientePlato, Receta } from '../platos/composicion';
+import type { Composicion, IngredientePlato, Receta } from '../platos/composicion';
 import type { Plato } from '../platos/plato';
 import { ValoresNutricionales } from './valores-nutricionales';
 
@@ -55,7 +55,18 @@ export class CalculadoraNutricion {
 
   /** Lo que aporta una ración de un plato en una fecha. */
   deRacion(platoId: string, fecha: Fecha): ResultadoNutricion {
-    const composicion = buscar(this.platos, platoId).composiciones.vigenteEn(fecha);
+    return this.deComposicion(platoId, this.vigente(platoId, fecha), fecha);
+  }
+
+  private vigente(platoId: string, fecha: Fecha): Composicion {
+    return buscar(this.platos, platoId).composiciones.vigenteEn(fecha);
+  }
+
+  private deComposicion(
+    platoId: string,
+    composicion: Composicion,
+    fecha: Fecha,
+  ): ResultadoNutricion {
     if (composicion.tipo === 'RECETA') return this.deReceta(platoId, composicion, fecha);
     const valores = composicion.porRacion;
     return {
@@ -73,19 +84,20 @@ export class CalculadoraNutricion {
   ): ResultadoNutricion | undefined {
     const cantidad = seleccion.racionDe(personaId)?.cantidad;
     if (cantidad === undefined) return undefined;
-    const { contenido } = seleccion;
-    return contenido.tipo === 'PLATO'
-      ? escalar(this.deRacion(contenido.platoId, fecha), cantidad)
-      : this.deIngrediente({ ...contenido, cantidad }, fecha);
+    const { contenido, ajuste } = seleccion;
+    if (contenido.tipo === 'ALIMENTO') return this.deIngrediente({ ...contenido, cantidad }, fecha);
+    const { platoId } = contenido;
+    const composicion = ajuste ?? this.vigente(platoId, fecha);
+    return escalar(this.deComposicion(platoId, composicion, fecha), cantidad);
   }
 
   /** Lo que come una persona de cada ingrediente. Vacío si es un plato con sus valores a mano. */
   desglosar(seleccion: Seleccion, personaId: string, fecha: Fecha): ParteDePlato[] {
     const cantidad = seleccion.racionDe(personaId)?.cantidad;
     if (cantidad === undefined) return [];
-    const { contenido } = seleccion;
+    const { contenido, ajuste } = seleccion;
     if (contenido.tipo === 'ALIMENTO') return [this.parteDe({ ...contenido, cantidad }, fecha)];
-    const composicion = buscar(this.platos, contenido.platoId).composiciones.vigenteEn(fecha);
+    const composicion = ajuste ?? this.vigente(contenido.platoId, fecha);
     if (composicion.tipo !== 'RECETA') return [];
     const factor = cantidad / composicion.raciones;
     return composicion.ingredientes.map((ingrediente) =>

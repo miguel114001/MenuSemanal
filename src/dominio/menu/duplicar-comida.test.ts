@@ -3,6 +3,7 @@ import { DatosNoValidosError } from '../comun/errores';
 import { Fecha } from '../comun/fecha';
 import { duplicarComida } from './duplicar-comida';
 import { HuecoComida } from './hueco-comida';
+import { Receta } from '../platos/composicion';
 import { Seleccion, type Contenido } from './seleccion';
 
 const unPlato = (platoId: string): Contenido => ({ tipo: 'PLATO', platoId });
@@ -38,6 +39,16 @@ describe('duplicarComida', () => {
     expect(platos(lejana)).toEqual(['lentejas', 'merluza']);
     expect(cena.selecciones[0]?.racionDe('luis')?.cantidad).toBe(2);
     expect(cena.selecciones[0]?.nota).toBe('sin sal');
+  });
+
+  it('copia el ajuste de un plato, y cambiarlo por otro lo quita', () => {
+    const ajuste = new Receta([{ alimentoId: 'arroz', cantidad: 100, medida: 'BASE' }], 1);
+    const ajustada = Seleccion.para('s4', unPlato('paella'), ['ana']).conAjuste(ajuste);
+    const cena = new HuecoComida(martes, 'CENA');
+    duplicarComida(new HuecoComida(martes, 'COMIDA', [ajustada]), [{ hueco: cena }], generarId);
+    expect(cena.selecciones[0]?.ajuste).toEqual(ajuste);
+    cena.sustituir('copia-1', unPlato('arroz'));
+    expect(cena.selecciones[0]?.ajuste).toBeUndefined();
   });
 
   it('cambiar una copia no altera la original', () => {

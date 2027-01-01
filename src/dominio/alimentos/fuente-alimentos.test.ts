@@ -36,6 +36,11 @@ describe('Búsqueda por nombre', () => {
     expect(nombres('sal', 'Salami', 'Sal de mar')).toEqual(['Sal de mar', 'Salami']);
   });
 
+  it('pone los favoritos los primeros, aunque otros se parezcan más', () => {
+    const lista = [{ nombre: 'Arroz' }, { nombre: 'Tortitas de arroz', favorito: true }];
+    expect(filtrarPorNombre(lista, 'arroz')[0]?.nombre).toBe('Tortitas de arroz');
+  });
+
   it('pone los habituales antes que otros parecidos', () => {
     const lista = [
       { nombre: 'Huevo de pato' },

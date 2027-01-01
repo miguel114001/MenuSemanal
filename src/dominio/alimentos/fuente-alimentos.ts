@@ -36,11 +36,16 @@ export interface CargadorTablas {
  * Elige los elementos cuyo nombre contiene todas las palabras, en cualquier orden y sin
  * distinguir el singular del plural.
  *
- * Primero van los que empiezan por lo que se ha escrito, con la palabra entera antes que a medias.
+ * Primero van siempre los favoritos. Después, los que empiezan por lo que se ha escrito, con la
+ * palabra entera antes que a medias.
  * Dentro de cada grupo van delante los habituales y después los más cortos.
  */
 export function filtrarPorNombre<
-  T extends { readonly nombre: string; readonly habitual?: boolean | undefined },
+  T extends {
+    readonly nombre: string;
+    readonly habitual?: boolean | undefined;
+    readonly favorito?: boolean | undefined;
+  },
 >(elementos: readonly T[], texto: string): T[] {
   const buscadas = formasDeCadaPalabra(texto);
   const [primera] = buscadas;
@@ -60,6 +65,7 @@ export function filtrarPorNombre<
     }))
     .sort(
       (uno, otro) =>
+        Number(otro.elemento.favorito ?? false) - Number(uno.elemento.favorito ?? false) ||
         otro.inicio - uno.inicio ||
         Number(otro.elemento.habitual ?? false) - Number(uno.elemento.habitual ?? false) ||
         uno.clave.length - otro.clave.length ||

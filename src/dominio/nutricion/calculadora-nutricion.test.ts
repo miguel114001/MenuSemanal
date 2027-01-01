@@ -42,6 +42,22 @@ describe('CalculadoraNutricion', () => {
     expect(calculadora.deRacion('paella', martes).valores.kcal).toBeCloseTo(280);
   });
 
+  it('usa los ingredientes ajustados en una comida, que ya son por ración', () => {
+    const calculadora = new CalculadoraNutricion(
+      [crearPlato('paella', recetaDeArroz)],
+      [crearAlimento('arroz', valores(350))],
+    );
+    const ajuste = new Receta([{ alimentoId: 'arroz', cantidad: 100, medida: 'BASE' }], 1);
+    const normal = Seleccion.para('s1', unPlato('paella'), ['ana', 'luis']);
+    const ajustada = normal.conAjuste(ajuste).cambiarRaciones('luis', 2);
+    const deComida = (seleccion: Seleccion, personaId: string) =>
+      calculadora.deComida(new HuecoComida(martes, 'COMIDA', [seleccion]), personaId).valores.kcal;
+    expect(deComida(ajustada, 'ana')).toBeCloseTo(350);
+    expect(deComida(ajustada, 'luis')).toBeCloseTo(700);
+    expect(calculadora.desglosar(ajustada, 'luis', martes)[0]?.cantidad).toBe(200);
+    expect(deComida(ajustada.conAjuste(undefined), 'ana')).toBeCloseTo(280);
+  });
+
   it('suma a cada persona solo lo que come, con sus raciones', () => {
     const calculadora = new CalculadoraNutricion(
       [

@@ -16,7 +16,9 @@ import type { MenuSemanal } from '../dominio/menu/menu-semanal';
 import type { RepositorioMenus } from '../dominio/menu/repositorio-menus';
 import { Seleccion, type Contenido } from '../dominio/menu/seleccion';
 import type { TipoComida } from '../dominio/menu/tipo-comida';
+import type { Receta } from '../dominio/platos/composicion';
 import type { RepositorioPlatos } from '../dominio/platos/repositorio-platos';
+import { comprobarIngredientes } from './comprobar-ingredientes';
 import type { Entorno } from './entorno';
 import { obtenerExistente } from './obtener-existente';
 
@@ -119,6 +121,18 @@ export class ServicioMenu {
   ): Promise<CambioSeleccion[]> {
     return this.cambiar(lugar, (hueco) => {
       hueco.modificar(seleccionId, (seleccion) => seleccion.conNota(nota));
+    });
+  }
+
+  /** Cambia los ingredientes de un plato solo en esa comida. Sin ajuste, vuelve a los del plato. */
+  async ajustar(
+    lugar: LugarComida,
+    seleccionId: string,
+    ajuste: Receta | undefined,
+  ): Promise<CambioSeleccion[]> {
+    if (ajuste) await comprobarIngredientes(this.alimentos, ajuste);
+    return this.cambiar(lugar, (hueco) => {
+      hueco.modificar(seleccionId, (seleccion) => seleccion.conAjuste(ajuste));
     });
   }
 

@@ -1,43 +1,39 @@
-import type { Unidad } from '../../dominio/alimentos/alimento';
-import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
-import { escribirGramosEnteros, escribirKcal } from '../comun/numeros';
+import type { Alimento } from '../../dominio/alimentos/alimento';
+import { FilaLista } from '../comun/fila-lista';
 import { TEXTOS } from '../comun/textos';
 
 interface Propiedades {
-  readonly nombre: string;
-  readonly marca?: string | undefined;
-  readonly unidad: Unidad;
-  readonly valores: DatosNutricionales;
-  readonly deTabla: boolean;
+  readonly alimento: Alimento;
+  /** Los que se están eligiendo, si se están eligiendo varios. */
+  readonly elegidos: ReadonlyMap<string, Alimento> | undefined;
+  readonly alAlternar: (alimento: Alimento) => void;
+  readonly alMarcar: (alimento: Alimento, favorito: boolean) => void;
   readonly alAbrir: () => void;
 }
 
-export function FilaAlimento({ nombre, marca, unidad, valores, deTabla, alAbrir }: Propiedades) {
-  const { kcal, proteinas, hidratos, grasas } = valores;
-  const faltanDatos = [kcal, proteinas, hidratos, grasas].includes(null);
+export function FilaAlimento({ alimento, elegidos, alAlternar, alMarcar, alAbrir }: Propiedades) {
+  const { id, nombre, marca, fichas, esFijo, favorito } = alimento;
+  const { valoresPor100 } = fichas.actual;
   return (
-    <li>
-      <button type="button" className="fila" onClick={alAbrir}>
-        <span className="fila-texto">
-          <span className="fila-nombre">
-            {nombre}
-            {marca && <span className="tenue"> · {marca}</span>}
-          </span>
-          <span className="tenue">
-            {TEXTOS.alimentos.macros(
-              escribirGramosEnteros(proteinas),
-              escribirGramosEnteros(hidratos),
-              escribirGramosEnteros(grasas),
-            )}
-          </span>
-          {!deTabla && <span className="etiqueta">{TEXTOS.alimentos.anadidoPorVosotros}</span>}
-          {faltanDatos && <span className="etiqueta alerta">{TEXTOS.faltanDatos}</span>}
-        </span>
-        <span className="fila-kcal">
-          <strong>{escribirKcal(kcal)}</strong>
-          <span className="tenue">{TEXTOS.alimentos.por100[unidad]}</span>
-        </span>
-      </button>
-    </li>
+    <FilaLista
+      nombre={nombre}
+      marca={marca}
+      kcal={valoresPor100.kcal}
+      faltanDatos={valoresPor100.faltanDatos()}
+      etiquetas={!esFijo && <span className="etiqueta">{TEXTOS.alimentos.anadidoManualmente}</span>}
+      favorito={favorito}
+      eleccion={
+        elegidos && {
+          elegido: elegidos.has(id),
+          alAlternar: () => {
+            alAlternar(alimento);
+          },
+        }
+      }
+      alAbrir={alAbrir}
+      alMarcar={(nuevo) => {
+        alMarcar(alimento, nuevo);
+      }}
+    />
   );
 }
