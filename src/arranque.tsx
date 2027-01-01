@@ -8,6 +8,7 @@ import {
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ServicioAlimentos } from './aplicacion/servicio-alimentos';
+import { ServicioGrupos } from './aplicacion/servicio-grupos';
 import { ServicioHogar } from './aplicacion/servicio-hogar';
 import { ServicioMenu } from './aplicacion/servicio-menu';
 import { ServicioPlatos } from './aplicacion/servicio-platos';
@@ -15,6 +16,7 @@ import { AccesoGoogle } from './infraestructura/firebase/acceso-google';
 import { CONFIGURACION_FIREBASE } from './infraestructura/firebase/configuracion';
 import { crearRepositorios } from './infraestructura/firebase/repositorios';
 import { Fecha } from './dominio/comun/fecha';
+import { CATEGORIAS_INICIALES } from './dominio/grupos/grupo';
 import { Aplicacion } from './interfaz/aplicacion';
 import './interfaz/comun/estilos.css';
 
@@ -30,6 +32,7 @@ const repositorios = crearRepositorios(base, (error) => {
   console.error('No se ha podido guardar un cambio.', error);
 });
 const { hogar, alimentos, platos, menus, fuentes, cargadorTablas, copias } = repositorios;
+const { categorias, carpetas } = repositorios;
 const entorno = { generarId: () => crypto.randomUUID(), hoy: () => Fecha.hoy() };
 
 if (import.meta.env.PROD) {
@@ -49,6 +52,8 @@ createRoot(raiz).render(
       alimentos={new ServicioAlimentos(alimentos, platos, fuentes, entorno)}
       platos={new ServicioPlatos(platos, alimentos, entorno)}
       menu={new ServicioMenu(menus, platos, alimentos, entorno)}
+      categorias={new ServicioGrupos(categorias, CATEGORIAS_INICIALES, entorno)}
+      carpetas={new ServicioGrupos(carpetas, [], entorno)}
       fuentes={fuentes}
       cargadorTablas={cargadorTablas}
       copias={copias}

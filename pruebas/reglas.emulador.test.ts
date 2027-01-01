@@ -20,6 +20,8 @@ const plato = {
   composiciones: [{ desde: null }],
 };
 
+const grupo = { nombre: 'Verano', orden: 7, activo: true };
+
 const permitido = (operacion: Promise<unknown>) => expect(operacion).resolves.not.toThrow();
 const denegado = (operacion: Promise<unknown>) =>
   expect(operacion).rejects.toMatchObject({ code: 'permission-denied' });
@@ -39,6 +41,9 @@ describe('Reglas de seguridad', () => {
       await permitido(setDoc(doc(base, `${HOGAR}/alimentos/pan`), alimento));
       await permitido(setDoc(doc(base, `${HOGAR}/platos/sopa`), plato));
       await permitido(setDoc(doc(base, `${HOGAR}/menus/2027-01-04`), { huecos: {} }));
+      for (const coleccion of ['categorias', 'carpetas']) {
+        await permitido(setDoc(doc(base, `${HOGAR}/${coleccion}/uno`), grupo));
+      }
     }
   });
 
@@ -49,7 +54,7 @@ describe('Reglas de seguridad', () => {
   ])('%s no puede leer ni escribir nada', async (_, correo, verificado) => {
     const base = abrirComo(correo, verificado);
     await denegado(getDoc(doc(base, HOGAR)));
-    for (const coleccion of ['alimentos', 'platos', 'menus', 'fuentes']) {
+    for (const coleccion of ['alimentos', 'platos', 'menus', 'categorias', 'carpetas', 'fuentes']) {
       await denegado(getDoc(doc(base, `${HOGAR}/${coleccion}/x`)));
     }
     await denegado(setDoc(doc(base, `${HOGAR}/alimentos/pan`), alimento));
@@ -74,6 +79,23 @@ describe('Reglas de seguridad', () => {
     await permitido(getDoc(bedca));
     await denegado(setDoc(bedca, tabla));
     await denegado(deleteDoc(bedca));
+  });
+
+  it('acepta los datos de antes y los nuevos, pero no de otro tipo', async () => {
+    const pan = doc(ana, `${HOGAR}/alimentos/pan`);
+    const sopa = doc(ana, `${HOGAR}/platos/sopa`);
+    await permitido(setDoc(pan, { ...alimento, favorito: true, carpeta: 'basicos' }));
+    await permitido(setDoc(pan, { ...alimento, favorito: false, carpeta: null }));
+    await permitido(setDoc(sopa, { ...plato, favorito: true, categoria: null }));
+    await denegado(setDoc(pan, { ...alimento, favorito: 'sí' }));
+    await denegado(setDoc(pan, { ...alimento, carpeta: 5 }));
+    await denegado(setDoc(sopa, { ...plato, favorito: 1 }));
+    await denegado(setDoc(sopa, { ...plato, categoria: 5 }));
+    const verano = doc(ana, `${HOGAR}/categorias/verano`);
+    await denegado(setDoc(verano, { ...grupo, otro: 1 }));
+    await denegado(setDoc(verano, { ...grupo, nombre: 5 }));
+    await permitido(setDoc(verano, grupo));
+    await denegado(deleteDoc(verano));
   });
 
   it('rechaza campos desconocidos, tipos incorrectos y borrados', async () => {

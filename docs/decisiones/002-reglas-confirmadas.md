@@ -26,7 +26,7 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
 - **Ingredientes sueltos:** en una comida se pueden poner ingredientes sin crear un plato, con una
   cantidad para cada persona. Se duplican y se deshacen igual que los platos.
 - **Crear un plato:** se puede hacer desde una comida de la semana, y queda puesto en ella. Solo se piden
-  el nombre y los ingredientes. Si no se elige categoría, es «Otro».
+  el nombre y los ingredientes. Si no se elige categoría, se queda sin ella (decisión 005).
 - **Duplicar un plato:** se puede desde Platos y al elegir un plato en la semana. Crea otro nuevo que empieza igual y se guarda con otro nombre. El original no
   cambia.
 - **Editar un plato desde una comida:** se puede guardar en el original o como plato nuevo con otro
@@ -38,8 +38,8 @@ Completan el planteamiento. Si algo no coincide con él, vale lo que dice aquí.
   píxeles de ancho. Con menos, el panel va encima. Todos los paneles se abren igual. «Siguiente» lleva a la próxima comida vacía de la
   semana.
 - **Salir de un formulario:** pregunta solo si hay algo escrito sin guardar.
-- **Platos más usados:** al añadir, van primero los que están en más comidas de esta semana y las tres
-  anteriores.
+- **Platos más usados:** al añadir, van primero los favoritos (decisión 005) y después los que están en
+  más comidas de esta semana y las tres anteriores.
 - **Ingredientes de las tablas:** se guardan solos al usarlos, sin un botón para añadirlos.
 - **Para quién es, en la semana:** solo se indica cuando no es para los dos o, en la tabla del
   ordenador, cuando no comen la misma cantidad. En esa tabla se ven las calorías de cada plato.

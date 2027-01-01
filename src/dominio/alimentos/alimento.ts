@@ -33,6 +33,9 @@ export interface DatosAlimento {
   readonly codigoOrigen?: string | undefined;
   readonly fichas: Historial<FichaAlimento>;
   readonly activo?: boolean;
+  readonly favorito?: boolean;
+  /** El id de su carpeta. Si falta, o si esa carpeta se ha eliminado, no está en ninguna. */
+  readonly carpeta?: string | undefined;
 }
 
 export class Alimento {
@@ -43,6 +46,8 @@ export class Alimento {
   private _marca: string | undefined;
   private _fichas: Historial<FichaAlimento>;
   private _activo: boolean;
+  private _favorito: boolean;
+  private _carpeta: string | undefined;
 
   constructor(datos: DatosAlimento) {
     this.id = datos.id;
@@ -52,6 +57,8 @@ export class Alimento {
     this._marca = limpiarMarca(datos.marca);
     this._fichas = datos.fichas;
     this._activo = datos.activo ?? true;
+    this._favorito = datos.favorito ?? false;
+    this._carpeta = datos.carpeta;
     for (const { valor } of datos.fichas.versiones) {
       if (valor.cantidadPorUnidad !== undefined) exigirMayorQueCero(valor.cantidadPorUnidad);
     }
@@ -73,9 +80,26 @@ export class Alimento {
     return this._activo;
   }
 
+  get favorito(): boolean {
+    return this._favorito;
+  }
+
+  get carpeta(): string | undefined {
+    return this._carpeta;
+  }
+
   /** Viene de BEDCA o CIQUAL: no se cambia ni se elimina desde el programa. */
   get esFijo(): boolean {
     return this.codigoOrigen !== undefined;
+  }
+
+  marcarFavorito(favorito: boolean): void {
+    this._favorito = favorito;
+  }
+
+  /** Está en una sola carpeta. Sin id, deja de estar en ninguna. */
+  moverACarpeta(carpeta: string | undefined): void {
+    this._carpeta = carpeta;
   }
 
   /** El nombre nuevo se ve también en las semanas pasadas. */
@@ -104,9 +128,19 @@ export class Alimento {
 
   /** Una copia que ya sabe cuánto pesa una unidad, para calcular antes de guardar. */
   conCantidadPorUnidad(cantidad: number): Alimento {
-    const { id, nombre, marca, unidad, codigoOrigen, activo } = this;
+    const { id, nombre, marca, unidad, codigoOrigen, activo, favorito, carpeta } = this;
     const fichas = this._fichas.transformar((ficha) => ({ ...ficha, cantidadPorUnidad: cantidad }));
-    return new Alimento({ id, nombre, marca, unidad, codigoOrigen, activo, fichas });
+    return new Alimento({
+      id,
+      nombre,
+      marca,
+      unidad,
+      codigoOrigen,
+      activo,
+      favorito,
+      carpeta,
+      fichas,
+    });
   }
 
   admite(medida: Medida): boolean {

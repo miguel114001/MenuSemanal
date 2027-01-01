@@ -32,6 +32,7 @@ export type IngredienteEncontrado =
       readonly tipo: 'GUARDADO';
       readonly nombre: string;
       readonly habitual: boolean;
+      readonly favorito: boolean;
       readonly alimento: Alimento;
     }
   | {
@@ -77,7 +78,7 @@ export class ServicioAlimentos {
     return this.alimentos.escuchar(alCambiar, alFallar);
   }
 
-  /** Busca siempre en todo: los guardados y las tablas, con los más parecidos primero. */
+  /** Busca siempre en todo: los guardados y las tablas, con los favoritos y los más parecidos primero. */
   async buscar(texto: string): Promise<IngredienteEncontrado[]> {
     const [todos, catalogo] = await Promise.all([
       this.alimentos.obtenerTodos(),
@@ -92,6 +93,7 @@ export class ServicioAlimentos {
           tipo: 'GUARDADO' as const,
           nombre: alimento.nombre,
           habitual: habituales.has(alimento.id),
+          favorito: alimento.favorito,
           alimento,
         })),
         ...catalogo
@@ -119,6 +121,41 @@ export class ServicioAlimentos {
     if (cantidadPorUnidad !== undefined && !guardado.admite('UNIDADES')) {
       await this.indicarCantidadPorUnidad(guardado.id, cantidadPorUnidad);
     }
+  }
+
+  /** Si es de las tablas y aún no se había usado, se guarda. */
+  async marcarFavorito(elegido: Alimento, favorito: boolean): Promise<void> {
+    await this.guardarUsado(elegido);
+    await this.modificar(elegido.id, (alimento) => {
+      alimento.marcarFavorito(favorito);
+    });
+  }
+
+  /**
+   * Los que son de las tablas y aún no se habían usado, se guardan. Devuelve la carpeta que tenía
+   * cada uno, que sirve para deshacerlo con `ponerCarpetas`.
+   */
+  async moverACarpeta(
+    elegidos: readonly Alimento[],
+    carpeta: string | undefined,
+  ): Promise<ReadonlyMap<string, string | undefined>> {
+    for (const elegido of elegidos) await this.guardarUsado(elegido);
+    return this.ponerCarpetas(new Map(elegidos.map(({ id }) => [id, carpeta])));
+  }
+
+  /** Comprueba que están todos antes de mover ninguno. */
+  async ponerCarpetas(
+    nuevas: ReadonlyMap<string, string | undefined>,
+  ): Promise<ReadonlyMap<string, string | undefined>> {
+    const alimentos = await Promise.all(
+      [...nuevas.keys()].map((id) => obtenerExistente(this.alimentos, id)),
+    );
+    const anteriores = new Map(alimentos.map(({ id, carpeta }) => [id, carpeta]));
+    for (const alimento of alimentos) {
+      alimento.moverACarpeta(nuevas.get(alimento.id));
+      await this.alimentos.guardar(alimento);
+    }
+    return anteriores;
   }
 
   async crearManual(datos: AlimentoManual): Promise<Alimento> {
@@ -232,11 +269,12 @@ function iniciarFicha(
 export function alimentoDe(encontrado: IngredienteEncontrado): Alimento {
   return encontrado.tipo === 'GUARDADO'
     ? encontrado.alimento
-    : new Alimento(datosDeRegistro(encontrado.registro));
+    : alimentoDeRegistro(encontrado.registro);
 }
 
-function datosDeRegistro(registro: RegistroFuente): DatosAlimento {
-  return {
+/** Uno de las tablas, como quedará al guardarlo. */
+export function alimentoDeRegistro(registro: RegistroFuente): Alimento {
+  return new Alimento({
     id: idDeRegistro(registro),
     nombre: registro.nombre,
     unidad: 'GRAMOS',
@@ -245,5 +283,5 @@ function datosDeRegistro(registro: RegistroFuente): DatosAlimento {
       registro.valoresPor100,
       registro.enTablaPropia ? 'PROPIA' : registro.origen,
     ),
-  };
+  });
 }

@@ -2,6 +2,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-reac
 import { useMemo, useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { LugarComida, ServicioMenu } from '../../aplicacion/servicio-menu';
+import type { ServicioGrupos } from '../../aplicacion/servicio-grupos';
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import { Fecha } from '../../dominio/comun/fecha';
 import type { Persona } from '../../dominio/hogar/hogar';
@@ -36,6 +37,7 @@ interface Propiedades {
   readonly servicio: ServicioMenu;
   readonly servicioPlatos: ServicioPlatos;
   readonly servicioAlimentos: ServicioAlimentos;
+  readonly servicioCategorias: ServicioGrupos;
 }
 
 type Abierto =
@@ -45,7 +47,7 @@ type Abierto =
 
 export function PantallaSemana(propiedades: Propiedades) {
   const { dia: elegido, alCambiarDia } = propiedades;
-  const { personas, servicio, servicioPlatos, servicioAlimentos } = propiedades;
+  const { personas, servicio, servicioPlatos, servicioAlimentos, servicioCategorias } = propiedades;
   const [filtro, setFiltro] = useState(TODOS);
   const [abierto, setAbierto] = useState<Abierto>();
   const idSemana = elegido.lunesDeSuSemana().aTexto();
@@ -211,11 +213,13 @@ export function PantallaSemana(propiedades: Propiedades) {
           }}
           personas={personas}
           platos={catalogo.activos ?? []}
+          todosLosPlatos={catalogo.todos}
           alimentos={catalogo.alimentos}
           consulta={consulta}
           servicio={servicio}
           servicioPlatos={servicioPlatos}
           servicioAlimentos={servicioAlimentos}
+          servicioCategorias={servicioCategorias}
           operar={operar}
           alDuplicar={() => {
             setAbierto({ tipo: 'DUPLICAR', lugar: abierto.lugar });
@@ -471,6 +475,7 @@ function Hueco({ hueco, personas, visibles, consulta, abierto, alAbrir }: Propie
                     consulta={consulta}
                   />
                 </span>
+                {seleccion.ajuste && <span className="etiqueta ajustado">{semana.ajustado}</span>}
                 {seleccion.nota && <span className="tenue">{seleccion.nota}</span>}
               </span>
             ))}

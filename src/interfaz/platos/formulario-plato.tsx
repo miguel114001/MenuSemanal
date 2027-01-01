@@ -1,5 +1,6 @@
 import { useId, useState, type SyntheticEvent } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
+import type { ServicioGrupos } from '../../aplicacion/servicio-grupos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import { Historial } from '../../dominio/comun/historial';
 import {
@@ -8,17 +9,13 @@ import {
   type Nutriente,
 } from '../../dominio/nutricion/valores-nutricionales';
 import { ValoresDirectos, type Composicion } from '../../dominio/platos/composicion';
-import {
-  CATEGORIAS_PLATO,
-  Plato,
-  type CategoriaPlato,
-  type DescripcionPlato,
-} from '../../dominio/platos/plato';
+import { Plato, type DescripcionPlato } from '../../dominio/platos/plato';
 import { Campo } from '../comun/campo';
 import { escribirGramos, escribirKcal, escribirParaEditar, leerNumero } from '../comun/numeros';
-import { Selector } from '../comun/selector';
 import { TEXTOS } from '../comun/textos';
 import { usarIntento } from '../comun/usar-intento';
+import { ElegirGrupo } from '../grupos/elegir-grupo';
+import { existenteDe, usarGrupos } from '../grupos/usar-grupos';
 import { leerReceta, lineasDe, type LineaReceta, type RecetaLeida } from './borrador-receta';
 import { BuscadorIngredientes, LineasReceta } from './ingredientes-receta';
 import { calcularRacion } from './usar-platos';
@@ -45,6 +42,7 @@ interface Propiedades {
   readonly textoGuardar?: string;
   readonly alimentos: readonly Alimento[];
   readonly servicioAlimentos: ServicioAlimentos;
+  readonly servicioCategorias: ServicioGrupos;
   readonly alGuardar: (escrito: PlatoEscrito) => Promise<void>;
   /** Si está, al editar también se puede dejar el original como estaba y crear otro. */
   readonly alGuardarComoNuevo?: (escrito: PlatoEscrito) => Promise<void>;
@@ -53,7 +51,8 @@ interface Propiedades {
 
 export function FormularioPlato(propiedades: Propiedades) {
   const { plato, copiaDe, nombreInicial = '', textoGuardar = TEXTOS.guardar } = propiedades;
-  const { alimentos, servicioAlimentos, alGuardar, alGuardarComoNuevo, alRecuperar } = propiedades;
+  const { alimentos, servicioAlimentos, servicioCategorias } = propiedades;
+  const { alGuardar, alGuardarComoNuevo, alRecuperar } = propiedades;
   const partida = plato ?? copiaDe;
   const inicial = partida?.descripcion;
   const composicion = partida?.composiciones.actual;
@@ -61,7 +60,7 @@ export function FormularioPlato(propiedades: Propiedades) {
   const directos = composicion?.tipo === 'VALORES_DIRECTOS' ? composicion.porRacion : undefined;
 
   const [nombre, setNombre] = useState(inicial?.nombre ?? nombreInicial);
-  const [categoria, setCategoria] = useState<CategoriaPlato>(inicial?.categoria ?? 'OTRO');
+  const [categoria, setCategoria] = useState(inicial?.categoria);
   const [minutos, setMinutos] = useState(escribirParaEditar(inicial?.minutos));
   const [notas, setNotas] = useState(inicial?.notas ?? '');
   const [conReceta, setConReceta] = useState(directos === undefined);
@@ -77,6 +76,7 @@ export function FormularioPlato(propiedades: Propiedades) {
     hidratos: escribirParaEditar(directos?.hidratos),
     grasas: escribirParaEditar(directos?.grasas),
   });
+  const { grupos: categorias } = usarGrupos(servicioCategorias);
   const { avisar, intentar, resultado } = usarIntento(alRecuperar, [
     nombre,
     categoria,
@@ -115,7 +115,8 @@ export function FormularioPlato(propiedades: Propiedades) {
     if (!nueva) return;
     const descripcion = {
       nombre,
-      categoria,
+      // Si su categoría se ha eliminado, al guardar se queda sin ninguna.
+      categoria: categorias ? existenteDe(categorias, categoria) : categoria,
       minutos: tiempo ?? undefined,
       notas: notas.trim() === '' ? undefined : notas.trim(),
     };
@@ -181,14 +182,12 @@ export function FormularioPlato(propiedades: Propiedades) {
           <span className="tenue">{platos.cualesOpciones}</span>
         </summary>
         <div className="formulario">
-          <Selector
-            etiqueta={platos.categoria}
-            valor={categoria}
-            opciones={CATEGORIAS_PLATO}
+          <ElegirGrupo
             textos={TEXTOS.categorias}
-            alCambiar={(elegida) => {
-              if (elegida !== '') setCategoria(elegida);
-            }}
+            grupos={categorias ?? []}
+            servicio={servicioCategorias}
+            valor={categoria}
+            alCambiar={setCategoria}
           />
           <fieldset className="opciones">
             <legend>{platos.calorias}</legend>
@@ -263,17 +262,22 @@ export function FormularioPlato(propiedades: Propiedades) {
 interface PropiedadesCalorias {
   readonly lineas: readonly LineaReceta[];
   readonly leida: RecetaLeida | undefined;
+  /** Lo que se lee mientras falta algún número. */
+  readonly faltan?: string;
 }
 
 /** Se recalculan mientras se escribe, antes de guardar nada. */
-function CaloriasPorRacion({ lineas, leida }: PropiedadesCalorias) {
+export function CaloriasPorRacion({
+  lineas,
+  leida,
+  faltan = TEXTOS.platos.faltanCantidades,
+}: PropiedadesCalorias) {
   const { platos } = TEXTOS;
   if (lineas.length === 0) return <p className="tenue">{platos.sinIngredientes}</p>;
-  if (!leida) return <p className="tenue">{platos.faltanCantidades}</p>;
+  if (!leida) return <p className="tenue">{faltan}</p>;
   const borrador = new Plato({
     id: 'borrador',
     nombre: platos.nuevo,
-    categoria: 'OTRO',
     composiciones: Historial.iniciar(leida.receta),
   });
   const racion = calcularRacion(borrador, leida.alimentos);

@@ -1,3 +1,7 @@
+/** «1 plato» o «3 platos». */
+const contar = (cuantos: number, uno: string, varios: string) =>
+  `${String(cuantos)} ${cuantos === 1 ? uno : varios}`;
+
 const escribirDias = (dias: number) => (dias === 1 ? '1 día' : `${String(dias)} días`);
 
 /** Todos los textos de pantalla, separados de la lógica. */
@@ -30,9 +34,10 @@ export const TEXTOS = {
     titulo: 'Alimentos',
     buscar: 'Buscar un alimento',
     resultados: 'Resultados',
+    kcalPor100: 'Las calorías son por 100 g o 100 ml.',
     anadirAMano: 'Añadir a mano',
     anadirNombre: (nombre: string) => `Añadir «${nombre}» a mano`,
-    anadidoPorVosotros: 'Añadido por vosotros',
+    anadidoManualmente: 'Añadido manualmente',
     listaVacia: 'Aquí verás los alimentos que uséis o añadáis. Busca uno para empezar.',
     sinResultados: (texto: string) => `No hay ningún alimento con «${texto}».`,
     hayMas: (cuantos: number) => `Hay ${String(cuantos)} más. Escribe algo más para encontrarlos.`,
@@ -88,14 +93,49 @@ export const TEXTOS = {
     CENA: 'Cena',
   },
   categorias: {
-    PRIMERO: 'Primero',
-    SEGUNDO: 'Segundo',
-    PLATO_UNICO: 'Plato único',
-    GUARNICION: 'Guarnición',
-    POSTRE: 'Postre',
-    DESAYUNO: 'Desayuno',
-    OTRO: 'Otro',
+    titulo: 'Categorías',
+    una: 'Categoría',
+    nueva: 'Nueva categoría',
+    nombreNueva: 'Nombre de la categoría nueva',
+    sinGrupo: 'Sin categoría',
+    ninguna: 'No hay ninguna categoría. Crea la primera.',
+    mover: 'Cambiar la categoría',
+    cuantos: (cuantos: number) => contar(cuantos, 'plato', 'platos'),
+    seQuedanSin: (cuantos: number) =>
+      cuantos === 1
+        ? 'La tiene 1 plato. No se borrará: pasará a «Sin categoría».'
+        : `La tienen ${String(cuantos)} platos. No se borrarán: pasarán a «Sin categoría».`,
   },
+  carpetas: {
+    titulo: 'Carpetas',
+    una: 'Carpeta',
+    nueva: 'Nueva carpeta',
+    nombreNueva: 'Nombre de la carpeta nueva',
+    sinGrupo: 'Sin carpeta',
+    ninguna: 'No hay ninguna carpeta. Crea la primera.',
+    mover: 'Mover a una carpeta',
+    cuantos: (cuantos: number) => contar(cuantos, 'alimento', 'alimentos'),
+    seQuedanSin: (cuantos: number) =>
+      cuantos === 1
+        ? 'Tiene 1 alimento. No se borrará: pasará a «Sin carpeta».'
+        : `Tiene ${String(cuantos)} alimentos. No se borrarán: pasarán a «Sin carpeta».`,
+  },
+  grupos: {
+    crear: 'Crear',
+    renombrar: (nombre: string) => `Cambiar el nombre de ${nombre}`,
+    nombreDe: (nombre: string) => `Nombre nuevo de ${nombre}`,
+    eliminar: (nombre: string) => `Eliminar ${nombre}`,
+    preguntaEliminar: (nombre: string) => `¿Eliminar «${nombre}»?`,
+    hasMovido: (cuantos: string, destino: string) => `${cuantos} en «${destino}»`,
+  },
+  cancelar: 'Cancelar',
+  seleccionar: 'Seleccionar varios',
+  elegidos: (cuantos: number) =>
+    cuantos === 0 ? 'Elige uno o varios' : contar(cuantos, 'elegido', 'elegidos'),
+  favoritos: 'Favoritos',
+  favorito: (nombre: string) => `Favorito: ${nombre}`,
+  marcarFavorito: 'Marcar como favorito',
+  quitarFavorito: 'Quitar de favoritos',
 
   semana: {
     titulo: 'Semana',
@@ -131,12 +171,31 @@ export const TEXTOS = {
     buscar: 'Buscar un plato o ingrediente',
     ingredientes: 'Ingredientes sueltos',
     losMasUsados: 'Más usados primero',
+    losFavoritos: 'Favoritos primero',
+    favoritosYUsados: 'Favoritos y más usados primero',
     siguienteComida: (comida: string, dia: string) => `Siguiente: ${comida} del ${dia}`,
     ayudaIngredientes: 'Para añadir un ingrediente suelto, escribe su nombre.',
     sinPlatos: 'Aún no tenéis platos.',
     ningunPlato: 'No hay ningún plato así.',
     crearPlato: (nombre: string) =>
       nombre === '' ? 'Crear un plato nuevo' : `Crear plato «${nombre}»`,
+    ajustar: 'Ajustar en esta comida',
+    ajustarPlato: (nombre: string) => `Ajustar ${nombre} en esta comida`,
+    ajustado: 'Ajustado',
+    hasAjustado: (nombre: string) => `Has ajustado «${nombre}»`,
+    ajuste: {
+      titulo: (nombre: string) => `${nombre}, solo en esta comida`,
+      explicacion:
+        'Cambia, quita o añade ingredientes solo en esta comida. El plato guardado no cambia.',
+      cantidades: 'Cantidades para una ración',
+      enElPlato: (cantidad: string) => `En el plato: ${cantidad}`,
+      soloAqui: 'Solo en esta comida',
+      guardar: 'Guardar en esta comida',
+      volver: 'Volver a la receta del plato',
+      faltanCantidades: 'Escribe la cantidad de cada ingrediente para ver las calorías.',
+      sinIngredientes: 'Deja al menos un ingrediente.',
+      revisa: 'Revisa las cantidades: deben ser números mayores que 0.',
+    },
     editar: 'Editar receta',
     editarPlato: (nombre: string) => `Editar receta de ${nombre}`,
     duplicarPlato: (nombre: string) => `Duplicar el plato ${nombre}`,
@@ -196,13 +255,13 @@ export const TEXTOS = {
       'Para guardarlo como nuevo, cambia el nombre. El original se queda como estaba.',
     cambiaNombre: 'Cámbialo, porque no puede haber dos platos con el mismo nombre.',
     buscar: 'Buscar un plato',
-    filtroCategoria: 'Categoría',
     todas: 'Todas',
     listaVacia: 'Aquí verás vuestros platos. Crea el primero con «Nuevo plato».',
-    sinResultados: 'No hay ningún plato así. Cambia la búsqueda o los filtros.',
+    sinResultados: 'No hay ningún plato así. Cambia la búsqueda.',
+    resultados: 'Resultados',
+    kcalPorRacion: 'Las calorías son por ración.',
     porRacion: 'por ración',
     nombre: 'Nombre',
-    categoria: 'Categoría',
     calorias: 'Sus calorías salen de',
     conReceta: 'Sus ingredientes',
     conValores: 'Valores por ración',
@@ -250,7 +309,6 @@ export const TEXTOS = {
       descargada: 'Copia descargada.',
       archivo: (fecha: string) => `menu-semanal-${fecha}.json`,
       importar: 'Importar copia',
-      cancelar: 'Cancelar',
       continuar: 'Continuar',
       noValida: 'Este archivo no es una copia de seguridad válida. No se ha cambiado nada.',
       importada: (fecha: string) => `Copia importada. Todo está como el ${fecha}.`,

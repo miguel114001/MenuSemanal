@@ -19,7 +19,8 @@ interface Propiedades {
 export function Panel({ titulo, alCerrar, children }: Propiedades) {
   const alLado = usarPanelAlLado();
   const dialogo = useRef<HTMLDialogElement>(null);
-  const sinGuardar = useRef(false);
+  /** Los formularios que tienen algo escrito sin guardar. */
+  const sinGuardar = useRef(new Set<string>());
   const pulsadoFuera = useRef(false);
   const [pendiente, setPendiente] = useState<{ readonly accion: () => void }>();
   const idTitulo = useId();
@@ -35,11 +36,12 @@ export function Panel({ titulo, alCerrar, children }: Propiedades) {
 
   const control = useMemo<ControlSalida>(
     () => ({
-      indicar: (hay) => {
-        sinGuardar.current = hay;
+      indicar: (id, hay) => {
+        if (hay) sinGuardar.current.add(id);
+        else sinGuardar.current.delete(id);
       },
       salir: (accion) => {
-        if (sinGuardar.current) setPendiente({ accion });
+        if (sinGuardar.current.size > 0) setPendiente({ accion });
         else accion();
       },
     }),
@@ -63,12 +65,13 @@ export function Panel({ titulo, alCerrar, children }: Propiedades) {
   // Pulsar en la pantalla puede cambiar lo que hay en el panel, y se perdería lo escrito.
   const alPulsarFuera = useEffectEvent((evento: MouseEvent) => {
     const boton = evento.target instanceof Element && evento.target.closest('button, a');
-    if (!sinGuardar.current || !(boton instanceof HTMLElement) || boton.closest('dialog')) return;
+    if (sinGuardar.current.size === 0 || !(boton instanceof HTMLElement) || boton.closest('dialog'))
+      return;
     evento.preventDefault();
     evento.stopImmediatePropagation();
     setPendiente({
       accion: () => {
-        sinGuardar.current = false;
+        sinGuardar.current.clear();
         // Primero se cierra, para que lo que se abra después empiece de cero.
         flushSync(alCerrar);
         boton.click();

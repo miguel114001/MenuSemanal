@@ -1,24 +1,28 @@
 import { Copy, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { alimentoDe, type ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
+import type { ServicioGrupos } from '../../aplicacion/servicio-grupos';
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
 import { filtrarPorNombre } from '../../dominio/alimentos/fuente-alimentos';
 import { claveDeNombre } from '../../dominio/comun/nombre';
 import type { Contenido } from '../../dominio/menu/seleccion';
-import { CATEGORIAS_PLATO, type CategoriaPlato, type Plato } from '../../dominio/platos/plato';
+import type { Plato } from '../../dominio/platos/plato';
 import { usarBusqueda } from '../alimentos/usar-alimentos';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirKcal } from '../comun/numeros';
 import { Panel } from '../comun/panel';
 import { Selector } from '../comun/selector';
 import { TEXTOS } from '../comun/textos';
+import { opcionesDe } from '../grupos/elegir-grupo';
+import { existenteDe, usarGrupos } from '../grupos/usar-grupos';
 import { leerReceta, lineaNueva, type LineaReceta } from '../platos/borrador-receta';
 import { FormularioPlato } from '../platos/formulario-plato';
 import { LineasReceta } from '../platos/ingredientes-receta';
 import type { PlatoCalculado } from '../platos/usar-platos';
 
 const MAXIMO_INGREDIENTES = 8;
+const SIN_CATEGORIA = 'SIN_CATEGORIA';
 
 interface Propiedades {
   readonly titulo: string;
@@ -30,6 +34,7 @@ interface Propiedades {
   readonly alimentos: readonly Alimento[];
   readonly servicioPlatos: ServicioPlatos;
   readonly servicioAlimentos: ServicioAlimentos;
+  readonly servicioCategorias: ServicioGrupos;
   /** El botón que guarda un plato nuevo y lo pone en la comida. */
   readonly textoGuardar: string;
   readonly alElegir: (contenido: Contenido, nombre: string, cantidad?: number) => void;
@@ -38,10 +43,11 @@ interface Propiedades {
 /** Busca a la vez en los platos y en los ingredientes. */
 export function ElegirContenido(propiedades: Propiedades) {
   const { titulo, enfocar, platos, alimentos, servicioPlatos, servicioAlimentos } = propiedades;
-  const { textoGuardar, alElegir } = propiedades;
+  const { servicioCategorias, textoGuardar, alElegir } = propiedades;
+  const categorias = usarGrupos(servicioCategorias).grupos ?? [];
   const buscador = useRef<HTMLInputElement>(null);
   const [texto, setTexto] = useState('');
-  const [categoria, setCategoria] = useState<CategoriaPlato | ''>('');
+  const [categoria, setCategoria] = useState('');
   const [linea, setLinea] = useState<LineaReceta>();
   /** El plato nuevo que se está creando, y de cuál parte si es una copia. */
   const [creando, setCreando] = useState<{ readonly copiaDe?: Plato }>();
@@ -75,10 +81,16 @@ export function ElegirContenido(propiedades: Propiedades) {
   }
 
   const usosDe = ({ plato }: PlatoCalculado) => usos.get(plato.id) ?? 0;
+  const esDeLaCategoria = ({ plato }: PlatoCalculado) =>
+    categoria === '' ||
+    (existenteDe(categorias, plato.descripcion.categoria) ?? SIN_CATEGORIA) === categoria;
   const deLaCategoria = platos
-    .filter(({ plato }) => categoria === '' || plato.descripcion.categoria === categoria)
-    .map((uno) => ({ ...uno, nombre: uno.plato.nombre }))
-    .sort((uno, otro) => usosDe(otro) - usosDe(uno));
+    .filter(esDeLaCategoria)
+    .map((uno) => ({ ...uno, nombre: uno.plato.nombre, favorito: uno.plato.favorito }))
+    .sort(
+      (uno, otro) => Number(otro.favorito) - Number(uno.favorito) || usosDe(otro) - usosDe(uno),
+    );
+  const hayFavoritos = deLaCategoria.some(({ favorito }) => favorito);
   const hayUsos = deLaCategoria.some((uno) => usosDe(uno) > 0);
   const visibles = texto.trim() === '' ? deLaCategoria : filtrarPorNombre(deLaCategoria, texto);
   const clave = claveDeNombre(texto);
@@ -101,12 +113,14 @@ export function ElegirContenido(propiedades: Propiedades) {
       </label>
       {error !== undefined && <p role="alert">{mensajeDeError(error)}</p>}
       <div className="cabecera">
-        <span className="tenue">{texto.trim() === '' && hayUsos && semana.losMasUsados}</span>
+        <span className="tenue">{texto.trim() === '' && textoDelOrden(hayFavoritos, hayUsos)}</span>
         <Selector
-          etiqueta={TEXTOS.platos.filtroCategoria}
+          etiqueta={TEXTOS.categorias.una}
           valor={categoria}
-          opciones={CATEGORIAS_PLATO}
-          textos={TEXTOS.categorias}
+          {...opcionesDe([
+            ...categorias,
+            { id: SIN_CATEGORIA, nombre: TEXTOS.categorias.sinGrupo },
+          ])}
           vacio={TEXTOS.platos.todas}
           alCambiar={setCategoria}
         />
@@ -198,6 +212,7 @@ export function ElegirContenido(propiedades: Propiedades) {
             textoGuardar={textoGuardar}
             alimentos={alimentos}
             servicioAlimentos={servicioAlimentos}
+            servicioCategorias={servicioCategorias}
             alGuardar={async ({ descripcion, composicion, alimentos: usados }) => {
               for (const alimento of usados) await servicioAlimentos.guardarUsado(alimento);
               const { id, nombre } = await servicioPlatos.crear(descripcion, composicion);
@@ -212,6 +227,12 @@ export function ElegirContenido(propiedades: Propiedades) {
       )}
     </section>
   );
+}
+
+function textoDelOrden(hayFavoritos: boolean, hayUsos: boolean): string | undefined {
+  const { semana } = TEXTOS;
+  if (hayFavoritos) return hayUsos ? semana.favoritosYUsados : semana.losFavoritos;
+  return hayUsos ? semana.losMasUsados : undefined;
 }
 
 interface PropiedadesOpcion {

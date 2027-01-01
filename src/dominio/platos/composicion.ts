@@ -25,6 +25,15 @@ export class Receta {
     this.raciones = raciones;
   }
 
+  /** Las cantidades de una sola ración, redondeadas a centésimas para poder leerlas y cambiarlas. */
+  porRacion(): Receta {
+    const ingredientes = this.ingredientes.map((ingrediente) => {
+      const exacta = ingrediente.cantidad / this.raciones;
+      return { ...ingrediente, cantidad: Math.round(exacta * 100) / 100 || exacta };
+    });
+    return new Receta(ingredientes, 1);
+  }
+
   /** Añade el ingrediente, o cambia su cantidad si ya estaba. */
   conIngrediente(ingrediente: IngredientePlato): Receta {
     const yaEstaba = this.ingredientes.some((otro) => otro.alimentoId === ingrediente.alimentoId);

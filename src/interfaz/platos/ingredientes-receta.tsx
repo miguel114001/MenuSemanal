@@ -17,9 +17,11 @@ const MAXIMO_ENCONTRADOS = 6;
 interface Propiedades {
   readonly lineas: readonly LineaReceta[];
   readonly alCambiar: (lineas: readonly LineaReceta[]) => void;
+  /** Lo que se lee debajo del nombre, si hace falta. */
+  readonly notaDe?: (linea: LineaReceta) => string | undefined;
 }
 
-export function LineasReceta({ lineas, alCambiar }: Propiedades) {
+export function LineasReceta({ lineas, alCambiar, notaDe }: Propiedades) {
   const { platos } = TEXTOS;
   const cambiar = (id: string, cambios: Partial<LineaReceta>) => {
     alCambiar(lineas.map((linea) => (linea.alimento.id === id ? { ...linea, ...cambios } : linea)));
@@ -29,12 +31,14 @@ export function LineasReceta({ lineas, alCambiar }: Propiedades) {
       {lineas.map((linea) => {
         const { alimento, cantidad, medida, pesoUnidad } = linea;
         const { id, nombre, marca, unidad, activo } = alimento;
+        const nota = notaDe?.(linea);
         return (
           <li key={id} className="ingrediente">
             <span className="fila-nombre">
               {nombre}
               {marca && <span className="tenue"> · {marca}</span>}
               {!activo && <span className="tenue"> · {platos.alimentoEliminado}</span>}
+              {nota !== undefined && <span className="tenue ingrediente-nota">{nota}</span>}
             </span>
             <input
               // Recién elegido, solo falta escribir cuánto.

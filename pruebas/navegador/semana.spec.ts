@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirGrupo } from './grupos';
 
 test.beforeEach(async ({ page }) => {
   // Un martes, para que haya días antes y después en la misma semana.
@@ -106,7 +107,8 @@ test('crea un plato desde una comida y lo deja puesto', async ({ page }) => {
   await expect(panel(page).getByLabel('Quitar Arroz blanco')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Platos' }).click();
-  await expect(page.getByRole('button', { name: /^Arroz blanco Otro/ })).toBeVisible();
+  await abrirGrupo(page, 'Sin categoría');
+  await expect(page.getByRole('button', { name: /^Arroz blanco/ })).toBeVisible();
 });
 
 test('edita un plato puesto, en el original o como plato nuevo', async ({ page }) => {
@@ -433,4 +435,46 @@ test('la tabla muestra las calorías de cada plato', async ({ page, viewport }) 
   await expect(plato).toHaveAccessibleName(/^Yogur con fruta\s*Ana\s*75\skcal\s*Luis\s*150\skcal$/);
   await page.getByText('Luis', { exact: true }).first().click();
   await expect(plato).toHaveAccessibleName(/^Yogur con fruta\s*150\skcal$/);
+});
+
+test('ajusta un plato solo en una comida y vuelve a la receta', async ({ page }) => {
+  await ponerYogur(page);
+  const abrir = () =>
+    panel(page).getByRole('button', { name: 'Ajustar Yogur con fruta en esta comida' }).click();
+  await abrir();
+  const ajuste = page.getByRole('dialog', { name: 'Yogur con fruta, solo en esta comida' });
+  await ajuste.getByLabel('Cantidad de Yogur de prueba').fill('250');
+  await expect(ajuste.getByText('En el plato: 125')).toBeVisible();
+  await ajuste.getByRole('searchbox').fill('arroz');
+  await ajuste.getByRole('button', { name: /^Arroz 386/ }).click();
+  await ajuste.getByRole('button', { name: 'Guardar en esta comida' }).click();
+  await expect(ajuste.getByText('Revisa las cantidades')).toBeVisible();
+  await ajuste.getByLabel('Cantidad de Arroz').fill('100');
+  await expect(ajuste.getByText('536 kcal por ración')).toBeVisible();
+  await ajuste.getByRole('button', { name: 'Guardar en esta comida' }).click();
+  await expect(ajuste).toHaveCount(0);
+  await expect(panel(page).getByText('536 kcal', { exact: true })).toHaveCount(2);
+  // El plato guardado sigue igual.
+  await expect(panel(page).getByRole('button', { name: /^Yogur con fruta 75 kcal/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(martes(page).getByText('Ajustado')).toBeVisible();
+
+  await martes(page)
+    .getByRole('button', { name: /^Yogur con fruta/ })
+    .click();
+  await abrir();
+  await ajuste.getByRole('button', { name: 'Volver a la receta del plato' }).click();
+  await expect(ajuste).toHaveCount(0);
+  await expect(panel(page).getByText('Ajustado', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(panel(page).getByText('536 kcal', { exact: true })).toHaveCount(2);
+});
+
+test('elige platos por su categoría, también los que no tienen', async ({ page }) => {
+  await page.getByRole('button', { name: 'Añadir a comida del martes 5' }).click();
+  const fila = panel(page).getByRole('button', { name: /^Yogur con fruta/ });
+  await panel(page).getByLabel('Categoría').selectOption('Sin categoría');
+  await expect(fila).toHaveCount(0);
+  await panel(page).getByLabel('Categoría').selectOption('Postre');
+  await expect(fila).toBeVisible();
 });

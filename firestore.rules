@@ -32,6 +32,17 @@ service cloud.firestore {
         allow create, update: if esMiembro(hogarId) && esPlato(request.resource.data);
       }
 
+      // Las categorías de los platos y las carpetas de los alimentos.
+      match /categorias/{grupoId} {
+        allow read: if esMiembro(hogarId);
+        allow create, update: if esMiembro(hogarId) && esGrupo(request.resource.data);
+      }
+
+      match /carpetas/{grupoId} {
+        allow read: if esMiembro(hogarId);
+        allow create, update: if esMiembro(hogarId) && esGrupo(request.resource.data);
+      }
+
       match /menus/{lunes} {
         allow read: if esMiembro(hogarId);
         allow create, update: if esMiembro(hogarId)
@@ -54,12 +65,23 @@ service cloud.firestore {
         && datos.registros is list && datos.registros.size() > 0;
     }
 
+    function esGrupo(datos) {
+      return datos.keys().hasOnly(['nombre', 'orden', 'activo'])
+        && datos.nombre is string && datos.nombre.size() > 0
+        && datos.orden is number
+        && datos.activo is bool;
+    }
+
+    // «favorito» y «carpeta» faltan en los datos anteriores a que existieran.
     function esAlimento(datos) {
-      return datos.keys().hasOnly(['nombre', 'marca', 'unidad', 'codigoOrigen', 'activo', 'fichas'])
+      return datos.keys().hasOnly(['nombre', 'marca', 'unidad', 'codigoOrigen', 'activo',
+          'favorito', 'carpeta', 'fichas'])
         && datos.nombre is string && datos.nombre.size() > 0
         && esTextoOpcional(datos.marca)
         && datos.unidad in ['GRAMOS', 'MILILITROS']
         && esTextoOpcional(datos.codigoOrigen)
+        && datos.get('favorito', false) is bool
+        && esTextoOpcional(datos.get('carpeta', null))
         && datos.activo is bool
         && datos.fichas is list && datos.fichas.size() > 0;
     }
@@ -67,9 +89,10 @@ service cloud.firestore {
     // Los platos antiguos llevaban «tiposAptos». Se admite para poder leerlos y corregirlos.
     function esPlato(datos) {
       return datos.keys().hasOnly(['nombre', 'categoria', 'tiposAptos', 'minutos', 'notas',
-          'activo', 'composiciones'])
+          'activo', 'favorito', 'composiciones'])
         && datos.nombre is string && datos.nombre.size() > 0
-        && datos.categoria is string
+        && esTextoOpcional(datos.categoria)
+        && datos.get('favorito', false) is bool
         && (datos.minutos == null || datos.minutos is number)
         && esTextoOpcional(datos.notas)
         && datos.activo is bool

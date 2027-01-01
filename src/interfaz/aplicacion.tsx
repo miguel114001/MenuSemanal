@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import type { ServicioAlimentos } from '../aplicacion/servicio-alimentos';
+import type { ServicioGrupos } from '../aplicacion/servicio-grupos';
 import type { ServicioHogar } from '../aplicacion/servicio-hogar';
 import type { ServicioMenu } from '../aplicacion/servicio-menu';
 import type { ServicioPlatos } from '../aplicacion/servicio-platos';
@@ -25,6 +26,10 @@ export interface Piezas {
   readonly alimentos: ServicioAlimentos;
   readonly platos: ServicioPlatos;
   readonly menu: ServicioMenu;
+  /** De los platos. */
+  readonly categorias: ServicioGrupos;
+  /** De los alimentos. */
+  readonly carpetas: ServicioGrupos;
   readonly fuentes: readonly FuenteAlimentos[];
   readonly cargadorTablas: CargadorTablas;
   readonly copias: RepositorioCopias;
@@ -36,6 +41,8 @@ export function Aplicacion({
   alimentos,
   platos,
   menu,
+  categorias,
+  carpetas,
   fuentes,
   cargadorTablas,
   copias,
@@ -66,10 +73,17 @@ export function Aplicacion({
           servicio={menu}
           servicioPlatos={platos}
           servicioAlimentos={alimentos}
+          servicioCategorias={categorias}
         />
       ),
-      platos: () => <PantallaPlatos servicio={platos} servicioAlimentos={alimentos} />,
-      alimentos: () => <PantallaAlimentos servicio={alimentos} />,
+      platos: () => (
+        <PantallaPlatos
+          servicio={platos}
+          servicioAlimentos={alimentos}
+          servicioCategorias={categorias}
+        />
+      ),
+      alimentos: () => <PantallaAlimentos servicio={alimentos} servicioCarpetas={carpetas} />,
       mas: () => (
         <PantallaMas
           nombre={sesion.persona.nombre}

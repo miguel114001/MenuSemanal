@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { abrirGrupo } from './grupos';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('pruebas/navegador/#alimentos');
@@ -6,13 +7,15 @@ test.beforeEach(async ({ page }) => {
 
 test('busca en las tablas y enseña el ingrediente', async ({ page }) => {
   await page.getByRole('searchbox').fill('arroz');
-  const resultados = page.getByRole('list', { name: 'Resultados' }).getByRole('button');
+  const resultados = page.getByRole('list', { name: 'Resultados' }).getByRole('button', {
+    name: /^Arroz/,
+  });
   await expect(resultados).toHaveCount(2);
   await resultados.first().click();
   const panel = page.getByRole('dialog', { name: 'Arroz' });
   await expect(panel.getByRole('row', { name: 'Hidratos 50,3 g' })).toBeVisible();
   // Los ingredientes de las tablas son fijos y no hace falta añadirlos para usarlos.
-  await expect(panel.getByRole('button')).toHaveCount(1);
+  await expect(panel.getByRole('button', { name: /Guardar|Añadir|Eliminar/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
 });
@@ -80,4 +83,55 @@ test('se mueve entre pantallas sin desbordar', async ({ page }) => {
     );
     expect(sobra).toBe(0);
   }
+});
+
+test('marca favoritos, que salen los primeros y en su grupo', async ({ page }) => {
+  const resultados = page.getByRole('list', { name: 'Resultados' });
+  await page.getByRole('searchbox').fill('arroz');
+  await expect(resultados.getByRole('listitem').first()).toHaveText(/^Arroz386/);
+  await resultados.getByRole('button', { name: 'Favorito: Arroz integral, crudo' }).click();
+  await expect(resultados.getByRole('listitem').first()).toHaveText(/^Arroz integral, crudo/);
+
+  await page.getByRole('searchbox').fill('');
+  const favoritos = page.getByRole('list', { name: 'Favoritos' });
+  await expect(favoritos.getByRole('listitem')).toHaveCount(1);
+  await favoritos.getByRole('button', { name: /^Arroz integral/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quitar de favoritos' }).click();
+  await expect(favoritos).toHaveCount(0);
+});
+
+test('mete varios alimentos en una carpeta nueva y lo deshace de una vez', async ({ page }) => {
+  await page.getByRole('button', { name: 'Seleccionar varios' }).click();
+  await expect(page.getByRole('button', { name: 'Mover a una carpeta' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: /^Yogur de prueba/ }).check();
+  // Lo elegido se conserva al buscar, también entre los ingredientes de las tablas.
+  await page.getByRole('searchbox').fill('arroz');
+  await page.getByRole('checkbox', { name: /^Arroz 386/ }).check();
+  await expect(page.getByText('2 elegidos')).toBeVisible();
+  await page.getByRole('button', { name: 'Mover a una carpeta' }).click();
+  const mover = page.getByRole('dialog', { name: 'Mover a una carpeta' });
+  await mover.getByRole('button', { name: 'Nueva carpeta' }).click();
+  await mover.getByLabel('Nombre de la carpeta nueva').fill('Básicos');
+  await mover.getByRole('button', { name: 'Crear' }).click();
+  await expect(mover).toHaveCount(0);
+  await expect(page.getByText('2 alimentos en «Básicos»')).toBeVisible();
+
+  await page.getByRole('searchbox').fill('');
+  await abrirGrupo(page, 'Básicos');
+  const basicos = page.getByRole('list', { name: 'Básicos' });
+  await expect(basicos.getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(basicos).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sin carpeta 2' })).toBeVisible();
+});
+
+test('elige la carpeta en la ficha de un alimento', async ({ page }) => {
+  await page.getByRole('button', { name: /^Yogur de prueba/ }).click();
+  const ficha = page.getByRole('dialog', { name: 'Yogur de prueba' });
+  await ficha.getByRole('button', { name: 'Nueva carpeta' }).click();
+  await ficha.getByLabel('Nombre de la carpeta nueva').fill('Lácteos');
+  await ficha.getByLabel('Nombre de la carpeta nueva').press('Enter');
+  await expect(ficha.getByLabel(/^Carpeta/).locator(':checked')).toHaveText('Lácteos');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Lácteos 1' })).toBeVisible();
 });

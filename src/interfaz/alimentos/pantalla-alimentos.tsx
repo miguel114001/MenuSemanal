@@ -1,13 +1,26 @@
-import { Plus, Search } from 'lucide-react';
-import { useCallback, useState } from 'react';
-import type { IngredienteEncontrado, ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
+import { Folders, Plus, Search } from 'lucide-react';
+import { useState } from 'react';
+import {
+  alimentoDe,
+  alimentoDeRegistro,
+  type IngredienteEncontrado,
+  type ServicioAlimentos,
+} from '../../aplicacion/servicio-alimentos';
+import type { ServicioGrupos } from '../../aplicacion/servicio-grupos';
 import type { Alimento } from '../../dominio/alimentos/alimento';
-import type { RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
-import { AvisoDeshacer } from '../comun/aviso-deshacer';
+import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
+import type { Grupo } from '../../dominio/grupos/grupo';
 import { Eliminados } from '../comun/eliminados';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { Panel } from '../comun/panel';
 import { TEXTOS } from '../comun/textos';
+import { usarAviso } from '../comun/usar-aviso';
+import { ListaAgrupada } from '../grupos/lista-agrupada';
+import { PanelGrupos } from '../grupos/panel-grupos';
+import { PanelMover } from '../grupos/panel-mover';
+import { BarraEleccion, BotonElegir, usarEleccion } from '../grupos/usar-eleccion';
+import { contarPor, usarGrupos } from '../grupos/usar-grupos';
+import { ClasificarAlimento } from './clasificar-alimento';
 import { DetalleGuardado, DetalleRegistro } from './detalle-alimento';
 import { FilaAlimento } from './fila-alimento';
 import { FormularioAlimento } from './formulario-alimento';
@@ -21,25 +34,51 @@ type Abierto =
   | { readonly tipo: 'DE_TABLA'; readonly registro: RegistroFuente }
   | { readonly tipo: 'NUEVO'; readonly nombre: string };
 
-export function PantallaAlimentos({ servicio }: { readonly servicio: ServicioAlimentos }) {
+/** Lo que se ve en el panel: un alimento, las carpetas o a cuál mover los elegidos. */
+type EnPanel = Abierto | { readonly tipo: 'CARPETAS' } | { readonly tipo: 'MOVER' };
+
+interface Propiedades {
+  readonly servicio: ServicioAlimentos;
+  readonly servicioCarpetas: ServicioGrupos;
+}
+
+export function PantallaAlimentos({ servicio, servicioCarpetas }: Propiedades) {
   const [texto, setTexto] = useState('');
-  const [abierto, setAbierto] = useState<Abierto>();
-  const [eliminado, setEliminado] = useState<Alimento>();
+  const [abierto, setAbierto] = useState<EnPanel>();
   const [fallo, setFallo] = useState<unknown>();
   const { activos, eliminados, encontrados, error } = usarAlimentos(servicio, texto);
-  const olvidarEliminado = useCallback(() => {
-    setEliminado(undefined);
-  }, []);
+  const { grupos: carpetas, error: errorCarpetas } = usarGrupos(servicioCarpetas);
+  const { elegidos, empezar, terminar, alternar } = usarEleccion<Alimento>();
+  const { avisar, olvidar, aviso } = usarAviso(setFallo);
 
   const cerrar = () => {
     setAbierto(undefined);
   };
   const recuperar = (id: string) => {
-    setEliminado(undefined);
+    olvidar();
     servicio.recuperar(id).catch(setFallo);
   };
+  const mover = (carpeta: Grupo | undefined) => {
+    if (!elegidos) return;
+    cerrar();
+    terminar();
+    servicio.moverACarpeta([...elegidos.values()], carpeta?.id).then((anteriores) => {
+      const textos = TEXTOS.carpetas;
+      avisar(
+        TEXTOS.grupos.hasMovido(textos.cuantos(elegidos.size), carpeta?.nombre ?? textos.sinGrupo),
+        () => servicio.ponerCarpetas(anteriores),
+      );
+    }, setFallo);
+  };
   const { alimentos } = TEXTOS;
-  const problema = fallo ?? error;
+  const problema = fallo ?? error ?? errorCarpetas;
+  const deLasFilas = {
+    elegidos,
+    alAlternar: alternar,
+    alMarcar: (alimento: Alimento, favorito: boolean) => {
+      servicio.marcarFavorito(alimento, favorito).catch(setFallo);
+    },
+  };
 
   return (
     <>
@@ -68,40 +107,118 @@ export function PantallaAlimentos({ servicio }: { readonly servicio: ServicioAli
           }}
         />
       </label>
+      {!elegidos && (
+        <div className="herramientas">
+          <button
+            type="button"
+            className="enlace"
+            onClick={() => {
+              setAbierto({ tipo: 'CARPETAS' });
+            }}
+          >
+            <Folders aria-hidden />
+            {TEXTOS.carpetas.titulo}
+          </button>
+          <BotonElegir
+            alPulsar={() => {
+              cerrar();
+              empezar();
+            }}
+          />
+          <span className="tenue">{alimentos.kcalPor100}</span>
+        </div>
+      )}
       {problema !== undefined && <p role="alert">{mensajeDeError(problema)}</p>}
       {encontrados ? (
-        <Encontrados encontrados={encontrados} texto={texto.trim()} alAbrir={setAbierto} />
-      ) : (
-        <Guardados
-          activos={activos}
-          eliminados={eliminados}
+        <Encontrados
+          {...deLasFilas}
+          encontrados={encontrados}
+          texto={texto.trim()}
           alAbrir={setAbierto}
-          alRecuperar={recuperar}
+        />
+      ) : activos && carpetas ? (
+        <>
+          {activos.length === 0 && <p className="vacio">{alimentos.listaVacia}</p>}
+          <ListaAgrupada
+            pantalla="alimentos"
+            titulo={alimentos.titulo}
+            textoSinGrupo={TEXTOS.carpetas.sinGrupo}
+            elementos={activos}
+            grupos={carpetas}
+            esFavorito={({ favorito }) => favorito}
+            grupoDe={({ carpeta }) => carpeta}
+            alPintar={(alimento) => (
+              <FilaAlimento
+                key={alimento.id}
+                {...deLasFilas}
+                alimento={alimento}
+                alAbrir={() => {
+                  setAbierto({ tipo: 'GUARDADO', id: alimento.id });
+                }}
+              />
+            )}
+          />
+          <Eliminados elementos={eliminados} alRecuperar={recuperar} />
+        </>
+      ) : (
+        problema === undefined && <p>{TEXTOS.cargando}</p>
+      )}
+      {elegidos && (
+        <BarraEleccion
+          cuantos={elegidos.size}
+          textoMover={TEXTOS.carpetas.mover}
+          alMover={() => {
+            setAbierto({ tipo: 'MOVER' });
+          }}
+          alCancelar={() => {
+            cerrar();
+            terminar();
+          }}
         />
       )}
-      {abierto && (
+      {abierto?.tipo === 'CARPETAS' && (
+        <PanelGrupos
+          textos={TEXTOS.carpetas}
+          grupos={carpetas ?? []}
+          cuantos={contarPor(activos ?? [], ({ carpeta }) => carpeta)}
+          servicio={servicioCarpetas}
+          alEliminar={({ id, nombre }) => {
+            servicioCarpetas.eliminar(id).then(() => {
+              avisar(TEXTOS.hasEliminado(nombre), () => servicioCarpetas.recuperar(id));
+            }, setFallo);
+          }}
+          alCerrar={cerrar}
+        >
+          {aviso}
+        </PanelGrupos>
+      )}
+      {abierto?.tipo === 'MOVER' && elegidos && (
+        <PanelMover
+          textos={TEXTOS.carpetas}
+          grupos={carpetas ?? []}
+          cuantos={elegidos.size}
+          servicio={servicioCarpetas}
+          alMover={mover}
+          alCerrar={cerrar}
+        />
+      )}
+      {abierto && abierto.tipo !== 'CARPETAS' && abierto.tipo !== 'MOVER' && (
         <PanelAlimento
           key={claveDe(abierto)}
           abierto={abierto}
           activos={activos ?? []}
+          carpetas={carpetas ?? []}
           servicio={servicio}
+          servicioCarpetas={servicioCarpetas}
           alCerrar={cerrar}
-          alEliminar={(alimento) => {
+          alFallar={setFallo}
+          alEliminar={({ id, nombre }) => {
             cerrar();
-            setEliminado(alimento);
+            avisar(TEXTOS.hasEliminado(nombre), () => servicio.recuperar(id));
           }}
         />
       )}
-      {eliminado && (
-        <AvisoDeshacer
-          key={eliminado.id}
-          texto={TEXTOS.hasEliminado(eliminado.nombre)}
-          alDeshacer={() => {
-            recuperar(eliminado.id);
-          }}
-          alTerminar={olvidarEliminado}
-        />
-      )}
+      {abierto?.tipo !== 'CARPETAS' && aviso}
     </>
   );
 }
@@ -118,33 +235,37 @@ function claveDe(abierto: Abierto): string {
   }
 }
 
-interface PropiedadesEncontrados {
+interface PropiedadesEncontrados extends Omit<
+  Parameters<typeof FilaAlimento>[0],
+  'alimento' | 'alAbrir'
+> {
   readonly encontrados: readonly IngredienteEncontrado[];
   readonly texto: string;
   readonly alAbrir: (abierto: Abierto) => void;
 }
 
-function Encontrados({ encontrados, texto, alAbrir }: PropiedadesEncontrados) {
+function Encontrados({ encontrados, texto, alAbrir, ...deLasFilas }: PropiedadesEncontrados) {
   const { alimentos } = TEXTOS;
   return (
     <>
       <ul className="lista" aria-label={alimentos.resultados}>
-        {encontrados.slice(0, MAXIMO_VISIBLE).map((uno) =>
-          uno.tipo === 'GUARDADO' ? (
-            <FilaGuardado key={uno.alimento.id} alimento={uno.alimento} alAbrir={alAbrir} />
-          ) : (
+        {encontrados.slice(0, MAXIMO_VISIBLE).map((uno) => {
+          const alimento = alimentoDe(uno);
+          return (
             <FilaAlimento
-              key={`${uno.registro.origen}-${uno.registro.codigo}`}
-              nombre={uno.nombre}
-              unidad="GRAMOS"
-              valores={uno.registro.valoresPor100}
-              deTabla
+              key={alimento.id}
+              {...deLasFilas}
+              alimento={alimento}
               alAbrir={() => {
-                alAbrir({ tipo: 'DE_TABLA', registro: uno.registro });
+                alAbrir(
+                  uno.tipo === 'GUARDADO'
+                    ? { tipo: 'GUARDADO', id: alimento.id }
+                    : { tipo: 'DE_TABLA', registro: uno.registro },
+                );
               }}
             />
-          ),
-        )}
+          );
+        })}
       </ul>
       {encontrados.length === 0 && <p>{alimentos.sinResultados(texto)}</p>}
       {encontrados.length > MAXIMO_VISIBLE && (
@@ -164,59 +285,29 @@ function Encontrados({ encontrados, texto, alAbrir }: PropiedadesEncontrados) {
   );
 }
 
-interface PropiedadesGuardados {
-  readonly activos: readonly Alimento[] | undefined;
-  readonly eliminados: readonly Alimento[];
-  readonly alAbrir: (abierto: Abierto) => void;
-  readonly alRecuperar: (id: string) => void;
-}
-
-function Guardados({ activos, eliminados, alAbrir, alRecuperar }: PropiedadesGuardados) {
-  const { alimentos } = TEXTOS;
-  if (!activos) return <p>{TEXTOS.cargando}</p>;
-  return (
-    <>
-      {activos.length === 0 && <p className="vacio">{alimentos.listaVacia}</p>}
-      <ul className="lista" aria-label={alimentos.titulo}>
-        {activos.map((alimento) => (
-          <FilaGuardado key={alimento.id} alimento={alimento} alAbrir={alAbrir} />
-        ))}
-      </ul>
-      <Eliminados elementos={eliminados} alRecuperar={alRecuperar} />
-    </>
-  );
-}
-
-interface PropiedadesFila {
-  readonly alimento: Alimento;
-  readonly alAbrir: (abierto: Abierto) => void;
-}
-
-function FilaGuardado({ alimento, alAbrir }: PropiedadesFila) {
-  return (
-    <FilaAlimento
-      nombre={alimento.nombre}
-      marca={alimento.marca}
-      unidad={alimento.unidad}
-      valores={alimento.fichas.actual.valoresPor100}
-      deTabla={alimento.esFijo}
-      alAbrir={() => {
-        alAbrir({ tipo: 'GUARDADO', id: alimento.id });
-      }}
-    />
-  );
-}
-
 interface PropiedadesPanel {
   readonly abierto: Abierto;
   readonly activos: readonly Alimento[];
+  readonly carpetas: readonly Grupo[];
   readonly servicio: ServicioAlimentos;
+  readonly servicioCarpetas: ServicioGrupos;
   readonly alCerrar: () => void;
+  readonly alFallar: (error: unknown) => void;
   readonly alEliminar: (alimento: Alimento) => void;
 }
 
 function PanelAlimento(propiedades: PropiedadesPanel) {
-  const { abierto, activos, servicio, alCerrar, alEliminar } = propiedades;
+  const { abierto, activos, carpetas, servicio, servicioCarpetas } = propiedades;
+  const { alCerrar, alFallar, alEliminar } = propiedades;
+  const clasificar = (alimento: Alimento) => (
+    <ClasificarAlimento
+      alimento={alimento}
+      servicio={servicio}
+      carpetas={carpetas}
+      servicioCarpetas={servicioCarpetas}
+      alFallar={alFallar}
+    />
+  );
   switch (abierto.tipo) {
     case 'NUEVO':
       return (
@@ -235,23 +326,28 @@ function PanelAlimento(propiedades: PropiedadesPanel) {
         </Panel>
       );
     case 'DE_TABLA':
+    case 'GUARDADO': {
+      const id = abierto.tipo === 'GUARDADO' ? abierto.id : idDeRegistro(abierto.registro);
+      const alimento = activos.find((uno) => uno.id === id);
+      if (alimento) {
+        return (
+          <Panel titulo={alimento.nombre} alCerrar={alCerrar}>
+            {clasificar(alimento)}
+            <DetalleGuardado
+              alimento={alimento}
+              servicio={servicio}
+              alTerminar={alCerrar}
+              alEliminar={alEliminar}
+            />
+          </Panel>
+        );
+      }
+      // Puede faltar si la otra persona lo acaba de eliminar.
+      if (abierto.tipo === 'GUARDADO') return null;
       return (
         <Panel titulo={abierto.registro.nombre} alCerrar={alCerrar}>
+          {clasificar(alimentoDeRegistro(abierto.registro))}
           <DetalleRegistro registro={abierto.registro} />
-        </Panel>
-      );
-    case 'GUARDADO': {
-      const alimento = activos.find(({ id }) => id === abierto.id);
-      // Puede faltar si la otra persona lo acaba de eliminar.
-      if (!alimento) return null;
-      return (
-        <Panel titulo={alimento.nombre} alCerrar={alCerrar}>
-          <DetalleGuardado
-            alimento={alimento}
-            servicio={servicio}
-            alTerminar={alCerrar}
-            alEliminar={alEliminar}
-          />
         </Panel>
       );
     }

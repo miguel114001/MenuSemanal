@@ -1,12 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ServicioAlimentos } from '../../src/aplicacion/servicio-alimentos';
+import { ServicioGrupos } from '../../src/aplicacion/servicio-grupos';
 import { ServicioHogar } from '../../src/aplicacion/servicio-hogar';
 import { ServicioMenu } from '../../src/aplicacion/servicio-menu';
 import { ServicioPlatos } from '../../src/aplicacion/servicio-platos';
 import type { Alimento } from '../../src/dominio/alimentos/alimento';
 import type { FuenteAlimentos, RegistroFuente } from '../../src/dominio/alimentos/fuente-alimentos';
 import { Fecha } from '../../src/dominio/comun/fecha';
+import { CATEGORIAS_INICIALES, type Grupo } from '../../src/dominio/grupos/grupo';
 import { Hogar, Persona } from '../../src/dominio/hogar/hogar';
 import { Receta } from '../../src/dominio/platos/composicion';
 import type { Plato } from '../../src/dominio/platos/plato';
@@ -68,6 +70,13 @@ const menu = new ServicioMenu(
   entorno,
 );
 
+const categorias = new ServicioGrupos(
+  new CatalogoEnMemoria<Grupo>(),
+  CATEGORIAS_INICIALES,
+  entorno,
+);
+const carpetas = new ServicioGrupos(new CatalogoEnMemoria<Grupo>(), [], entorno);
+
 /** Lo que hay ahora no cambia al importar: aquí solo se prueban las pantallas. */
 const copias: RepositorioCopias = {
   crear: () =>
@@ -78,6 +87,8 @@ const copias: RepositorioCopias = {
       alimentos: {},
       platos: {},
       menus: {},
+      categorias: {},
+      carpetas: {},
     }),
   leer: leerCopia,
   resumir: (copia) => ({
@@ -110,6 +121,8 @@ createRoot(raiz).render(
       alimentos={alimentos}
       platos={platos}
       menu={menu}
+      categorias={categorias}
+      carpetas={carpetas}
       fuentes={[bedca]}
       cargadorTablas={{ cargar: () => Promise.resolve() }}
       copias={copias}

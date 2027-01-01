@@ -13,6 +13,10 @@ export interface CopiaSeguridad {
   readonly alimentos: Documentos;
   readonly platos: Documentos;
   readonly menus: Documentos;
+  /** Las categorías de los platos que se han cambiado o creado. */
+  readonly categorias: Documentos;
+  /** Las carpetas de los alimentos. */
+  readonly carpetas: Documentos;
 }
 
 /** Cuánto hay en una copia, para reconocerla antes de importarla. */
@@ -32,7 +36,7 @@ export interface RepositorioCopias {
   leer(contenido: string): CopiaSeguridad;
   resumir(copia: CopiaSeguridad): ResumenCopia;
   /**
-   * Deja los menús, los alimentos y los platos como en la copia. Los alimentos y platos posteriores
+   * Deja los menús, los alimentos, los platos, las categorías y las carpetas como en la copia. Los alimentos y platos posteriores
    * pasan a los eliminados, y los nombres de las personas no cambian.
    *
    * Termina cuando todo ha llegado al servidor. Si se corta la conexión, espera a que vuelva.
