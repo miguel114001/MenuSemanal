@@ -140,29 +140,44 @@ async function abrirEjemplo(page: Page, opciones = '') {
 test('aplica solo las comidas elegidas y lo deshace', async ({ page }) => {
   const { comida, luis } = await abrirEjemplo(page);
   await expect(luis.getByText(/^1479 → \d+ de/)).toBeVisible();
-  await expect(comida).toContainText('1 ración → ');
+  // El detalle se ve antes de aplicar nada.
+  const ingredientes = comida.getByRole('list', {
+    name: ajuste.ingredientesDe('Lentejas con arroz', 'Luis'),
+  });
+  await expect(ingredientes).toContainText(/Lenteja70\sg → \d+\sg/);
+  await expect(comida).not.toContainText('raci');
   await page.getByRole('checkbox', { name: ajuste.aplicarEn('Comida') }).uncheck();
   await expect(page.getByText(ajuste.elegidas(3))).toBeVisible();
   await page.getByRole('button', { name: ajuste.aplicar, exact: true }).click();
   await expect(page.getByText(ajuste.aplicados)).toBeVisible();
-  await expect(comida).toContainText('1 ración');
+  await expect(ingredientes).toContainText(/Lenteja70\sg → /);
   const cena = page.getByRole('region', { name: 'Cena' });
-  await expect(cena).toContainText(/Luis[\d,]+ raciones/);
+  await expect(cena).not.toContainText('→');
 
   await page.getByRole('button', { name: TEXTOS.deshacer }).click();
   await expect(luis.getByText(/^1479/)).toBeVisible();
-  await expect(cena).toContainText('1 ración → ');
+  await expect(cena).toContainText(' → ');
 });
 
-test('fijar una comida la deja fuera de las sugerencias', async ({ page }) => {
+test('fijar una comida la deja fuera y dice por qué', async ({ page }) => {
   const { comida } = await abrirEjemplo(page);
   const candado = comida.getByRole('button', { name: ajuste.fijar(ajuste.comidas.COMIDA) });
   await candado.click();
   await expect(candado).toHaveAttribute('aria-pressed', 'true');
   await expect(comida).not.toContainText('→');
   await expect(comida.getByRole('checkbox')).toHaveCount(0);
+  await expect(comida).toContainText(ajuste.sinCambio.NO_SE_PUEDE);
   await candado.click();
   await expect(comida).toContainText('→');
+});
+
+test('en los platos de una persona cambia los gramos', async ({ page }) => {
+  const { comida } = await abrirEjemplo(page, '&solo');
+  await page.getByRole('group', { name: TEXTOS.semana.ver }).getByText('Luis').click();
+  await expect(comida).toContainText(/Arroz blanco40\sg → /);
+  await page.getByRole('button', { name: ajuste.aplicar, exact: true }).click();
+  await expect(page.getByText(ajuste.aplicados)).toBeVisible();
+  await expect(comida).not.toContainText('→');
 });
 
 test('avisa de lo que no conviene a una persona', async ({ page }) => {

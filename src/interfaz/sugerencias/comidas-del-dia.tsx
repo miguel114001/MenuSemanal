@@ -1,5 +1,5 @@
 import { Lock, LockOpen, TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { Persona } from '../../dominio/hogar/hogar';
 import type { HuecoComida } from '../../dominio/menu/hueco-comida';
 import type { MenuDia } from '../../dominio/menu/menu-semanal';
@@ -53,6 +53,7 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
   const { ajuste } = TEXTOS.sugerencias;
   const nombre = TEXTOS.comidas[tipo];
   const cambios = propuesta?.cambios.filter((cambio) => cambio.tipo === tipo) ?? [];
+  const sinCambio = propuesta?.sinCambio.get(tipo);
   const nuevos = cambios.filter(({ antes }) => !antes).map(({ despues }) => despues);
   const suyas = hueco.selecciones.filter((una) => visibles.some(({ id }) => una.racionDe(id)));
   const sePuedeFijar =
@@ -99,24 +100,35 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
               <strong>{nombrePlato}</strong>
               {suyas.length > 1 && !fijados.has(tipo) && candado(seleccion.id, nombrePlato)}
             </div>
-            {despues?.ajuste !== seleccion.ajuste && despues && (
-              <CambiosDeReceta
-                antes={seleccion}
-                despues={despues}
-                consulta={consulta}
-                fecha={fecha}
-              />
-            )}
             {visibles
               .filter(({ id }) => seleccion.racionDe(id))
               .map((persona) => (
-                <Linea key={persona.id} persona={persona} personas={personas}>
-                  <Cantidad
-                    antes={escribirParte(seleccion, persona.id, consulta)}
-                    despues={despues && escribirParte(despues, persona.id, consulta)}
-                    kcal={escribirKcal(kcalDe(despues ?? seleccion, persona.id))}
+                <Fragment key={persona.id}>
+                  <Linea persona={persona} personas={personas}>
+                    {despues ? (
+                      <Cambio
+                        antes={escribirSuelto(seleccion, persona.id, consulta)}
+                        despues={escribirSuelto(despues, persona.id, consulta)}
+                        kcalAntes={escribirKcal(kcalDe(seleccion, persona.id))}
+                        kcalDespues={escribirKcal(kcalDe(despues, persona.id))}
+                      />
+                    ) : (
+                      <span>
+                        {!recetaDe(seleccion, consulta, fecha) &&
+                          `${escribirParte(seleccion, persona.id, consulta)} · `}
+                        {escribirKcal(kcalDe(seleccion, persona.id))}
+                      </span>
+                    )}
+                  </Linea>
+                  <Ingredientes
+                    etiqueta={ajuste.ingredientesDe(nombrePlato, persona.nombre)}
+                    antes={seleccion}
+                    despues={despues}
+                    personaId={persona.id}
+                    consulta={consulta}
+                    fecha={fecha}
                   />
-                </Linea>
+                </Fragment>
               ))}
             <Avisos
               seleccion={seleccion}
@@ -149,6 +161,7 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
         </div>
       )}
       <Motivos motivos={propuesta?.motivos.get(tipo) ?? []} personas={personas} />
+      {sinCambio && <p className="tenue">{ajuste.sinCambio[sinCambio]}</p>}
     </section>
   );
 }
@@ -190,72 +203,89 @@ function Linea({ persona: { id, nombre }, personas, children }: PropiedadesLinea
   );
 }
 
-interface PropiedadesCantidad {
-  readonly antes: string;
-  /** `undefined` si no se propone cambiar nada del plato. */
+interface PropiedadesCambio {
+  /** La cantidad, solo si es un alimento suelto. Las de un plato van por ingredientes. */
+  readonly antes: string | undefined;
   readonly despues: string | undefined;
-  readonly kcal: string;
+  readonly kcalAntes: string;
+  readonly kcalDespues: string;
 }
 
-function Cantidad({ antes, despues, kcal }: PropiedadesCantidad) {
-  const { de } = TEXTOS.sugerencias;
-  if (despues === undefined || despues === antes) {
-    return (
-      <span>
-        {antes}
-        {' · '}
-        {kcal}
-      </span>
-    );
-  }
+function Cambio({ antes, despues, kcalAntes, kcalDespues }: PropiedadesCambio) {
   return (
     <span>
-      <span className="tenue">{de(antes, '')}</span>
-      <strong>
-        {despues}
-        {' · '}
-        {kcal}
-      </strong>
+      {antes !== undefined && despues !== undefined && (
+        <>
+          <AntesYDespues antes={antes} despues={despues} />
+          {' · '}
+        </>
+      )}
+      <AntesYDespues antes={kcalAntes} despues={kcalDespues} />
     </span>
   );
 }
 
-interface PropiedadesReceta {
+function AntesYDespues({ antes, despues }: { readonly antes: string; readonly despues: string }) {
+  if (antes === despues) return <span>{antes}</span>;
+  return (
+    <>
+      <span className="tenue">{TEXTOS.sugerencias.de(antes, '')}</span>
+      <strong>{despues}</strong>
+    </>
+  );
+}
+
+interface PropiedadesIngredientes {
+  readonly etiqueta: string;
   readonly antes: Seleccion;
-  readonly despues: Seleccion;
+  /** `undefined` si no se propone cambiar nada del plato. */
+  readonly despues: Seleccion | undefined;
+  readonly personaId: string;
   readonly consulta: Consulta;
   readonly fecha: MenuDia['fecha'];
 }
 
-/** Los ingredientes que cambian, con sus cantidades para una ración. */
-function CambiosDeReceta({ antes, despues, consulta, fecha }: PropiedadesReceta) {
-  const { de, ajuste } = TEXTOS.sugerencias;
-  const ingredientesDe = (seleccion: Seleccion) => {
-    const { contenido } = seleccion;
-    if (contenido.tipo !== 'PLATO') return [];
-    const composicion =
-      seleccion.ajuste ?? consulta.calcular((una) => una.vigente(contenido.platoId, fecha));
-    return composicion?.tipo === 'RECETA' ? composicion.porRacion().ingredientes : [];
+/** `undefined` si no se sabe qué lleva. */
+function recetaDe({ contenido, ajuste }: Seleccion, consulta: Consulta, fecha: MenuDia['fecha']) {
+  if (contenido.tipo !== 'PLATO') return undefined;
+  const composicion = ajuste ?? consulta.calcular((una) => una.vigente(contenido.platoId, fecha));
+  return composicion?.tipo === 'RECETA' ? composicion.porRacion() : undefined;
+}
+
+/** Cuánto de cada ingrediente come esa persona. Si cambia algo, se ve sin tener que abrirlo. */
+function Ingredientes(propiedades: PropiedadesIngredientes) {
+  const { etiqueta, antes, despues, personaId, consulta, fecha } = propiedades;
+  const suyos = (seleccion: Seleccion) => {
+    const raciones = seleccion.racionDe(personaId)?.cantidad ?? 0;
+    const receta = recetaDe(seleccion, consulta, fecha);
+    return (receta?.ingredientes ?? []).map(({ alimentoId, cantidad, medida }) => ({
+      clave: alimentoId + medida,
+      nombre: consulta.nombreDeId(alimentoId),
+      cantidad: escribirCantidad(cantidad * raciones, medida, consulta.unidadDe(alimentoId)),
+    }));
   };
-  const nuevos = ingredientesDe(despues);
-  const cambiados = ingredientesDe(antes).flatMap((ingrediente, indice) => {
-    const nuevo = nuevos[indice];
-    return nuevo && nuevo.cantidad !== ingrediente.cantidad ? [{ ingrediente, nuevo }] : [];
-  });
-  return cambiados.map(({ ingrediente: { alimentoId, cantidad, medida }, nuevo }) => {
-    const unidad = consulta.unidadDe(alimentoId);
-    return (
-      <p key={alimentoId + medida}>
-        <span className="etiqueta">{ajuste.receta}</span>
-        <span>
-          <span className="tenue">
-            {consulta.nombreDeId(alimentoId)} {de(escribirCantidad(cantidad, medida, unidad), '')}
+  const nuevos = despues ? suyos(despues) : [];
+  const actuales = suyos(antes);
+  if (actuales.length === 0) return null;
+  const lista = (
+    <ul className="ingredientes-sugeridos" aria-label={etiqueta}>
+      {actuales.map(({ clave, nombre, cantidad }, indice) => (
+        <li key={clave}>
+          <span>{nombre}</span>
+          <span>
+            <AntesYDespues antes={cantidad} despues={nuevos[indice]?.cantidad ?? cantidad} />
           </span>
-          <strong>{ajuste.porRacion(escribirCantidad(nuevo.cantidad, medida, unidad))}</strong>
-        </span>
-      </p>
-    );
-  });
+        </li>
+      ))}
+    </ul>
+  );
+  if (despues) return lista;
+  return (
+    <details className="ver-ingredientes">
+      <summary aria-label={etiqueta}>{TEXTOS.sugerencias.ajuste.ingredientes}</summary>
+      {lista}
+    </details>
+  );
 }
 
 interface PropiedadesAvisos {
@@ -317,6 +347,13 @@ function Motivos({ motivos, personas }: PropiedadesMotivos) {
         .join(' ')}
     </p>
   );
+}
+
+/** `undefined` si es un plato. */
+function escribirSuelto(seleccion: Seleccion, personaId: string, consulta: Consulta) {
+  return seleccion.contenido.tipo === 'ALIMENTO'
+    ? escribirParte(seleccion, personaId, consulta)
+    : undefined;
 }
 
 function escribirParte(seleccion: Seleccion, personaId: string, consulta: Consulta): string {

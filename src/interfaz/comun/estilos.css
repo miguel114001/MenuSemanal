@@ -1895,6 +1895,31 @@ select {
   margin: 0;
 }
 
+.ingredientes-sugeridos {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0 0 0.3rem;
+  padding: 0;
+  font-size: 0.95rem;
+  list-style: none;
+}
+
+.ver-ingredientes summary {
+  padding: 0.6rem 0;
+  font-size: 0.95rem;
+}
+
+.ingredientes-sugeridos li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ingredientes-sugeridos li > :last-child {
+  flex: none;
+}
+
 .sugerencias .vacio {
   align-self: start;
 }

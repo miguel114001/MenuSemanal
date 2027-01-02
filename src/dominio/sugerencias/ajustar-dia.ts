@@ -20,8 +20,9 @@ import {
   PersonaDelDia,
   Variable,
   type Aporte,
+  type IngredienteDeParte,
 } from './buscador';
-import { cantidadesPosibles, racionesPosibles } from './cantidades';
+import { cantidadesPosibles, racionesPosibles, TOPE_INGREDIENTE, TOPE_SUELTO } from './cantidades';
 import { extrasPara, type Extra } from './extras';
 import { repartir, type Reparto } from './reparto';
 
@@ -69,13 +70,24 @@ export interface ResultadoPersona extends Reparto {
   readonly yaCumple: boolean;
 }
 
+/**
+ * Por qué una comida se queda igual aunque otras cambien.
+ *
+ * - `NO_SE_PUEDE`: está fijada, o no se debe o no se sabe cambiar lo que lleva.
+ * - `AL_MAXIMO`: todo lo que se puede subir ya está en su tope.
+ * - `NO_HACE_FALTA`: basta con lo que cambia en las demás.
+ */
+export type SinCambio = 'NO_SE_PUEDE' | 'AL_MAXIMO' | 'NO_HACE_FALTA';
+
 export interface Propuesta {
   readonly personas: readonly ResultadoPersona[];
   readonly cambios: readonly CambioSugerido[];
   readonly motivos: ReadonlyMap<TipoComida, readonly Motivo[]>;
+  /** Solo si hay algún cambio en el día. */
+  readonly sinCambio: ReadonlyMap<TipoComida, SinCambio>;
 }
 
-/** Cuánto pesa cada cambio frente a acercarse al objetivo. Las raciones se cambian antes. */
+/** Cuánto pesa cada cambio frente a acercarse al objetivo. */
 const PRECIOS = { racion: 0.3, ingrediente: 0.4, extra: 0.5, extraConFibra: 0.35 } as const;
 /** Con menos, el día se puede dar por bueno. */
 const FALLO_ACEPTABLE = 0.5;
@@ -100,6 +112,8 @@ interface SeleccionEnCalculo {
   readonly raciones: ReadonlyMap<string, Variable>;
   /** Con sus cantidades para una ración. Vacío si su receta no se puede tocar. */
   readonly ingredientes: readonly (readonly [IngredientePlato, Variable])[];
+  /** La única persona que come ese plato. Para ella cambian los ingredientes y no las raciones. */
+  readonly soloPara: string | undefined;
 }
 
 interface ExtraEnCalculo {
@@ -112,8 +126,9 @@ interface ExtraEnCalculo {
 /**
  * Propone cantidades para un día con comidas.
  *
- * Primero cambia las raciones y los alimentos sueltos. Si no basta, las recetas de los platos. Si aún
- * falta algo, añade alimentos. Con los mismos datos propone siempre lo mismo.
+ * Primero cambia los ingredientes de los platos de una sola persona, los alimentos sueltos y cuánto
+ * toma cada una de los compartidos. Si no basta, las recetas compartidas. Si aún falta algo, añade
+ * alimentos. Con los mismos datos propone siempre lo mismo.
  */
 export function ajustarDia(peticion: PeticionAjuste): Propuesta {
   const { dia, personaIds, objetivos } = peticion;
@@ -126,7 +141,7 @@ export function ajustarDia(peticion: PeticionAjuste): Propuesta {
   );
   const personas = estudiadas.map(({ resultado }) => resultado);
   const comensales = estudiadas.flatMap(({ comensal }) => (comensal ? [comensal] : []));
-  const sinCambios: Propuesta = { personas, cambios: [], motivos: new Map() };
+  const sinCambios: Propuesta = { personas, cambios: [], motivos: new Map(), sinCambio: new Map() };
   const calculadas = personas.filter(({ situacion }) => situacion === 'CALCULADA');
   if (calculadas.every(({ yaCumple }) => yaCumple)) return sinCambios;
 
@@ -141,10 +156,16 @@ export function ajustarDia(peticion: PeticionAjuste): Propuesta {
     comensales.map(({ persona }) => persona),
     [...raciones, ...ingredientes, ...extras.map(({ cantidad }) => cantidad)],
   );
+  const primero = [
+    ...raciones,
+    ...enCalculo.flatMap((una) =>
+      una.soloPara === undefined ? [] : una.ingredientes.map(([, variable]) => variable),
+    ),
+  ];
   const antes = fotografiar(comensales);
   const falloInicial = calculo.fallo;
 
-  buscar(calculo, cambiables(raciones));
+  buscar(calculo, cambiables(primero));
   if (calculo.fallo > FALLO_ACEPTABLE) {
     buscar(calculo, cambiables([...raciones, ...ingredientes]));
   }
@@ -153,16 +174,28 @@ export function ajustarDia(peticion: PeticionAjuste): Propuesta {
       comensal,
       calculo,
       extras.filter(({ personaId }) => personaId === comensal.objetivo.personaId),
-      cambiables(enCalculo.flatMap((una) => una.raciones.get(comensal.objetivo.personaId) ?? [])),
+      cambiables(enCalculo.flatMap((una) => suyasEn(una, comensal.objetivo.personaId))),
       cambiables([...raciones, ...ingredientes]),
     );
   }
   if (falloInicial - calculo.fallo < MEJORA_MINIMA) return sinCambios;
+  const cambios = [...enCalculo.flatMap((una) => leerCambio(una, peticion)), ...leerExtras(extras)];
   return {
     personas,
-    cambios: [...enCalculo.flatMap((una) => leerCambio(una, peticion)), ...leerExtras(extras)],
+    cambios,
     motivos: explicar(comensales, antes),
+    sinCambio: explicarSinCambio(enCalculo, cambios),
   };
+}
+
+/** Lo que cambia solo lo que come esa persona. */
+function suyasEn(
+  { raciones, ingredientes, soloPara }: SeleccionEnCalculo,
+  personaId: string,
+): Variable[] {
+  if (soloPara === personaId) return ingredientes.map(([, variable]) => variable);
+  const suya = raciones.get(personaId);
+  return suya ? [suya] : [];
 }
 
 function estudiar(
@@ -230,6 +263,9 @@ function preparar(
       : undefined;
   const sinReceta = composicion?.tipo === 'VALORES_DIRECTOS';
   const calculadas = new Set(comensales.map(({ objetivo }) => objetivo.personaId));
+  const [primera, ...otras] = seleccion.raciones;
+  const soloPara =
+    composicion?.tipo === 'RECETA' && otras.length === 0 ? primera?.personaId : undefined;
   const recetaFija =
     fija ||
     graves.length > 0 ||
@@ -239,33 +275,40 @@ function preparar(
     limitado ? opciones.filter((opcion) => opcion <= actual) : opciones;
 
   const ingredientes: (readonly [IngredientePlato, Variable])[] = [];
-  const aportes: (readonly [Variable, Readonly<Aporte>])[] = [];
+  const aportes: IngredienteDeParte[] = [];
   if (contenido.tipo === 'ALIMENTO') {
     const unidad = calculadora
       .alimento(contenido.alimentoId)
       .valoresPara(1, contenido.medida, fecha);
-    aportes.push([Variable.fija(1), aAporte(unidad)]);
+    aportes.push({ cantidad: Variable.fija(1), aporte: aAporte(unidad) });
   } else if (composicion?.tipo === 'VALORES_DIRECTOS') {
-    aportes.push([Variable.fija(1), aAporte(composicion.porRacion)]);
+    aportes.push({ cantidad: Variable.fija(1), aporte: aAporte(composicion.porRacion) });
   } else if (composicion) {
     const original = calculadora.vigente(contenido.platoId, fecha);
     const referencias = original.tipo === 'RECETA' ? original.porRacion().ingredientes : [];
     for (const ingrediente of composicion.porRacion().ingredientes) {
       const { alimentoId, cantidad, medida } = ingrediente;
-      const referencia = referencias.find(
-        (otro) => otro.alimentoId === alimentoId && otro.medida === medida,
-      );
+      const referencia =
+        referencias.find((otro) => otro.alimentoId === alimentoId && otro.medida === medida)
+          ?.cantidad ?? cantidad;
       const opciones = recetaFija
         ? [cantidad]
         : sinSubir(
-            cantidadesPosibles(cantidad, medida, referencia?.cantidad),
+            cantidadesPosibles(cantidad, medida, TOPE_INGREDIENTE, referencia),
             cantidad,
             avisos.some((aviso) => aviso.alimentoId === alimentoId),
           );
       const variable = new Variable(cantidad, opciones, PRECIOS.ingrediente);
       const unidad = calculadora.alimento(alimentoId).valoresPara(1, medida, fecha);
       ingredientes.push([ingrediente, variable]);
-      aportes.push([variable, aAporte(unidad)]);
+      aportes.push({
+        cantidad: variable,
+        aporte: aAporte(unidad),
+        tope: {
+          minimo: referencia * TOPE_INGREDIENTE.minimo,
+          maximo: referencia * TOPE_INGREDIENTE.maximo,
+        },
+      });
     }
   }
 
@@ -277,9 +320,13 @@ function preparar(
     const suyos = avisos.filter((aviso) => aviso.personaId === personaId);
     const posibles =
       contenido.tipo === 'ALIMENTO'
-        ? cantidadesPosibles(cantidad, contenido.medida)
+        ? cantidadesPosibles(cantidad, contenido.medida, TOPE_SUELTO)
         : racionesPosibles(cantidad);
-    const noSeToca = fija || sinReceta || suyos.some(({ inconveniente }) => esGrave(inconveniente));
+    const noSeToca =
+      fija ||
+      soloPara !== undefined ||
+      sinReceta ||
+      suyos.some(({ inconveniente }) => esGrave(inconveniente));
     const opciones = noSeToca ? [cantidad] : sinSubir(posibles, cantidad, suyos.length > 0);
     const variable = new Variable(cantidad, opciones, PRECIOS.racion);
     raciones.set(personaId, variable);
@@ -287,7 +334,7 @@ function preparar(
     comidas.set(tipo, comida);
     new Parte(comida, variable, aportes);
   }
-  return { tipo, seleccion, raciones, ingredientes };
+  return { tipo, seleccion, raciones, ingredientes, soloPara };
 }
 
 /** Cada comida conserva su parte del día. Lo que no se puede tocar se descuenta antes. */
@@ -327,7 +374,7 @@ function prepararExtras(
         const precio = prefiereFibra ? PRECIOS.extraConFibra : PRECIOS.extra;
         const cantidad = new Variable(0, [0, ...extra.cantidades], precio);
         const unidad = extra.alimento.valoresPara(1, extra.medida, dia.fecha);
-        new Parte(comida, cantidad, [[Variable.fija(1), aAporte(unidad)]]);
+        new Parte(comida, cantidad, [{ cantidad: Variable.fija(1), aporte: aAporte(unidad) }]);
         return [{ tipo, personaId, extra, cantidad }];
       }),
     );
@@ -457,6 +504,31 @@ function explicar(
     }
   }
   return motivos;
+}
+
+/** Solo de las comidas de quienes entran en el cálculo. */
+function explicarSinCambio(
+  enCalculo: readonly SeleccionEnCalculo[],
+  cambios: readonly CambioSugerido[],
+): ReadonlyMap<TipoComida, SinCambio> {
+  const explicadas = new Map<TipoComida, SinCambio>();
+  if (cambios.length === 0) return explicadas;
+  const conCambios = new Set(cambios.map(({ tipo }) => tipo));
+  for (const { tipo } of enCalculo) {
+    if (conCambios.has(tipo) || explicadas.has(tipo)) continue;
+    const suyas = enCalculo.filter((una) => una.tipo === tipo && una.raciones.size > 0);
+    if (suyas.length === 0) continue;
+    const variables = cambiables(
+      suyas.flatMap((una) => [
+        ...una.raciones.values(),
+        ...una.ingredientes.map(([, variable]) => variable),
+      ]),
+    );
+    const alMaximo = variables.every(({ puedeSubir }) => !puedeSubir);
+    if (variables.length === 0) explicadas.set(tipo, 'NO_SE_PUEDE');
+    else explicadas.set(tipo, alMaximo ? 'AL_MAXIMO' : 'NO_HACE_FALTA');
+  }
+  return explicadas;
 }
 
 function motivoDe(

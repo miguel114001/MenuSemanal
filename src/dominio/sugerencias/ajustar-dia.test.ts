@@ -130,6 +130,19 @@ function ajustar(dia: MenuDia, cambios: Partial<PeticionAjuste> = {}) {
   };
 }
 
+/** Lo que come cada persona de cada ingrediente, entre la mitad y el doble de la receta. */
+function comprobarTopes({ raciones, ajuste }: Seleccion, platoId: string) {
+  const receta = RECETAS[platoId] ?? {};
+  for (const racion of raciones) {
+    for (const [id, original] of Object.entries(receta)) {
+      const suya = ajuste?.ingredientes.find(({ alimentoId }) => alimentoId === id)?.cantidad;
+      const come = racion.cantidad * (suya ?? original);
+      expect(come).toBeGreaterThanOrEqual(original / 2 - 1e-6);
+      expect(come).toBeLessThanOrEqual(original * 2 + 1e-6);
+    }
+  }
+}
+
 describe('Ajustar un día', () => {
   it('acerca a cada persona a su objetivo, sin tocar el día original', () => {
     const dia = crearDia(normal);
@@ -160,15 +173,7 @@ describe('Ajustar un día', () => {
           }
           for (const una of despues.huecos.flatMap(({ selecciones }) => selecciones)) {
             if (una.contenido.tipo !== 'PLATO') continue;
-            for (const { cantidad } of una.raciones) {
-              expect(cantidad).toBeGreaterThanOrEqual(0.5);
-              expect(cantidad).toBeLessThanOrEqual(2);
-            }
-            const receta = RECETAS[una.contenido.platoId] ?? {};
-            for (const { alimentoId, cantidad } of una.ajuste?.ingredientes ?? []) {
-              const original = receta[alimentoId] ?? 0;
-              expect(Math.abs(cantidad - original)).toBeLessThanOrEqual(original / 2);
-            }
+            comprobarTopes(una, una.contenido.platoId);
           }
         }
       }
@@ -185,6 +190,30 @@ describe('Ajustar un día', () => {
     expect(sinObjetivos.cambios).toEqual([]);
     expect(sinObjetivos.personas[0]?.situacion).toBe('SIN_OBJETIVO');
     expect(ajustar(new MenuDia(martes)).personas[0]?.situacion).toBe('NADA');
+  });
+
+  it('en los platos de una sola persona cambia los ingredientes y no las raciones', () => {
+    const dia = crearDia(normal, ['luis']);
+    const { despues, cambios, valores } = ajustar(dia, { personaIds: ['luis'] });
+    expect(cumple(valores('luis'), luis.metas.actual ?? { kcal: 0, proteinas: 0 })).toBe(true);
+    expect(cambios.some((cambio) => cambio.antes && cambio.despues.ajuste)).toBe(true);
+    for (const una of despues.huecos.flatMap(({ selecciones }) => selecciones)) {
+      if (una.contenido.tipo !== 'PLATO') continue;
+      expect(una.racionDe('luis')?.cantidad).toBe(1);
+      comprobarTopes(una, una.contenido.platoId);
+    }
+  });
+
+  it('explica por qué una comida se queda igual', () => {
+    const fijada = ajustar(crearDia(normal), { fijados: new Set(['CENA']) });
+    expect(fijada.sinCambio.get('CENA')).toBe('NO_SE_PUEDE');
+
+    const doble = Seleccion.para('doble', { tipo: 'PLATO', platoId: 'lentejas' }, ['luis']);
+    const dia = crearDia({ DESAYUNO: 'avena', CENA: 'merluza' }, ['luis']);
+    dia.hueco('COMIDA').agregar(doble.cambiarRaciones('luis', 2));
+    const { sinCambio, seleccion } = ajustar(dia, { personaIds: ['luis'], extras: new Map() });
+    expect(seleccion('COMIDA')?.ajuste).toBeUndefined();
+    expect(sinCambio.get('COMIDA')).toBe('AL_MAXIMO');
   });
 
   it('reserva la parte de las comidas que faltan', () => {

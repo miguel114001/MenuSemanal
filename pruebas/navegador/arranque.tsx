@@ -115,6 +115,8 @@ const perfiles = new ServicioPerfiles(repositorioPerfiles, entorno);
 if (conEjemplo) await ponerEjemplo();
 
 async function ponerEjemplo() {
+  /** Con `&solo`, la cena es lo único que comparten: lo demás es de Luis. */
+  const soloLuis = new URLSearchParams(location.search).has('solo');
   const hoy = Fecha.hoy();
   const recetas: readonly (readonly [string, TipoComida, Readonly<Record<string, number>>])[] = [
     [
@@ -145,7 +147,9 @@ async function ponerEjemplo() {
     await menu.agregar(
       { fecha: hoy, tipo },
       { tipo: 'PLATO', platoId: plato.id },
-      hogar.personas.map(({ id }) => id),
+      hogar.personas
+        .map(({ id }) => id)
+        .filter((id) => !soloLuis || tipo === 'CENA' || id === 'persona2'),
     );
   }
   for (const [personaId, kcal, proteinas, reglas] of [

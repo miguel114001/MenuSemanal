@@ -292,8 +292,6 @@ export const TEXTOS = {
     pasado: 'Los días pasados solo se pueden consultar.',
     de: (antes: string, despues: string) => `${antes} → ${despues}`,
     ajuste: {
-      receta: 'Receta',
-      porRacion: (cantidad: string) => `${cantidad} por ración`,
       nuevo: (alimento: string, cantidad: string) => `+ ${alimento}, ${cantidad}`,
       aplicarEn: (comida: string) => `Aplicar los cambios: ${comida}`,
       fijar: (que: string) => `Fijar ${que} para que no cambie`,
@@ -317,6 +315,13 @@ export const TEXTOS = {
       },
       pendientes: (nombre: string, comidas: readonly string[], kcal: string) =>
         `A ${nombre} le ${comidas.length === 1 ? 'falta' : 'faltan'} ${LISTA.format(comidas)}. Se reserva su parte del día, así que para lo planificado se buscan unas ${kcal}.`,
+      sinCambio: {
+        NO_SE_PUEDE: 'Sin cambios: sus cantidades están fijadas o no se pueden ajustar.',
+        AL_MAXIMO: 'Sin cambios: ya está en el máximo, que es el doble de la receta.',
+        NO_HACE_FALTA: 'Sin cambios: basta con lo que cambia en las demás comidas.',
+      },
+      ingredientes: 'Ingredientes',
+      ingredientesDe: (plato: string, nombre: string) => `Ingredientes de ${plato} para ${nombre}`,
       yaCumple: 'Las cantidades ya encajan con el objetivo. No hace falta cambiar nada.',
       sinMejora: 'No hay ningún cambio de cantidades que acerque más el día al objetivo.',
       noLlega: (nombre: string) =>

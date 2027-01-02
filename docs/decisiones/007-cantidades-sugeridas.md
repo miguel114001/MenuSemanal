@@ -4,9 +4,13 @@ Aprobado por Miguel el 1 y el 2 de enero de 2027. El planteamiento completo est�
 
 ## Qué se puede cambiar
 
-1. Primero, las raciones de cada persona (de la mitad al doble, de cuarto en cuarto) y los alimentos sueltos.
-2. Si no basta, los ingredientes de un plato, hasta un 50 % sobre su receta y solo en esa comida.
+1. Primero, los ingredientes de los platos que come una sola persona, los alimentos sueltos y cuánto toma cada una de los platos compartidos.
+2. Si no basta, los ingredientes de los platos compartidos, con las mismas proporciones para las dos.
 3. Si aún falta algo, se añaden hasta dos alimentos por persona, de la lista aprobada.
+
+Lo que come una persona de cada ingrediente queda entre la mitad y el doble de la receta. Un alimento suelto se mueve hasta un 50 %. Los cambios valen solo en esa comida.
+
+Miguel lo cambió el 2 de enero al probarlo: antes se cambiaban primero las raciones y el tope por ingrediente era del 50 %. Ahora un plato de una sola persona conserva su ración, y la pantalla enseña los gramos de cada ingrediente antes y después. Por dentro, un plato compartido sigue guardando raciones.
 
 Los gramos van de 5 en 5, o de 1 en 1 por debajo de 20 g. Entre dos soluciones parecidas se elige la que menos cambia el día. Cada comida conserva su parte de las calorías, con un margen de una cuarta parte.
 
