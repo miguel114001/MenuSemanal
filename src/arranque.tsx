@@ -11,9 +11,11 @@ import { ServicioAlimentos } from './aplicacion/servicio-alimentos';
 import { ServicioGrupos } from './aplicacion/servicio-grupos';
 import { ServicioHogar } from './aplicacion/servicio-hogar';
 import { ServicioMenu } from './aplicacion/servicio-menu';
+import { ServicioPerfiles } from './aplicacion/servicio-perfiles';
 import { ServicioPlatos } from './aplicacion/servicio-platos';
 import { AccesoGoogle } from './infraestructura/firebase/acceso-google';
 import { CONFIGURACION_FIREBASE } from './infraestructura/firebase/configuracion';
+import { DatosLocales } from './infraestructura/firebase/datos-locales';
 import { crearRepositorios } from './infraestructura/firebase/repositorios';
 import { Fecha } from './dominio/comun/fecha';
 import { CATEGORIAS_INICIALES } from './dominio/grupos/grupo';
@@ -28,11 +30,14 @@ const base = initializeFirestore(firebase, {
   // Guarda una copia en el dispositivo para que funcione sin conexión.
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
+const datosLocales = new DatosLocales(base);
+// Antes de usar la base, porque después ya no se puede.
+await datosLocales.borrarSiToca();
 const repositorios = crearRepositorios(base, (error) => {
   console.error('No se ha podido guardar un cambio.', error);
 });
 const { hogar, alimentos, platos, menus, fuentes, cargadorTablas, copias } = repositorios;
-const { categorias, carpetas } = repositorios;
+const { categorias, carpetas, perfiles } = repositorios;
 const entorno = { generarId: () => crypto.randomUUID(), hoy: () => Fecha.hoy() };
 
 if (import.meta.env.PROD) {
@@ -47,11 +52,12 @@ if (import.meta.env.PROD) {
 createRoot(raiz).render(
   <StrictMode>
     <Aplicacion
-      acceso={new AccesoGoogle(getAuth(firebase))}
+      acceso={new AccesoGoogle(getAuth(firebase), datosLocales)}
       hogares={new ServicioHogar(hogar)}
       alimentos={new ServicioAlimentos(alimentos, platos, fuentes, entorno)}
       platos={new ServicioPlatos(platos, alimentos, entorno)}
       menu={new ServicioMenu(menus, platos, alimentos, entorno)}
+      perfiles={new ServicioPerfiles(perfiles, entorno)}
       categorias={new ServicioGrupos(categorias, CATEGORIAS_INICIALES, entorno)}
       carpetas={new ServicioGrupos(carpetas, [], entorno)}
       fuentes={fuentes}

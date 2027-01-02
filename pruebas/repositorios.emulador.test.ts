@@ -4,6 +4,7 @@ import { ServicioAlimentos } from '../src/aplicacion/servicio-alimentos';
 import { ServicioGrupos } from '../src/aplicacion/servicio-grupos';
 import { ServicioHogar } from '../src/aplicacion/servicio-hogar';
 import { ServicioMenu } from '../src/aplicacion/servicio-menu';
+import { ServicioPerfiles } from '../src/aplicacion/servicio-perfiles';
 import { ServicioPlatos } from '../src/aplicacion/servicio-platos';
 import {
   DatosNoValidosError,
@@ -13,6 +14,7 @@ import {
 import { Fecha } from '../src/dominio/comun/fecha';
 import { CATEGORIAS_INICIALES, type Grupo } from '../src/dominio/grupos/grupo';
 import type { MenuSemanal } from '../src/dominio/menu/menu-semanal';
+import { perfilDePrueba } from '../src/dominio/perfil/perfil-de-prueba';
 import { Receta } from '../src/dominio/platos/composicion';
 import { crearRepositorios } from '../src/infraestructura/firebase/repositorios';
 import { abrirComo, abrirComoConsola, cerrarTodo, prepararHogar } from './entorno-emulador';
@@ -26,7 +28,7 @@ const valoresPor100 = { kcal: 350, proteinas: 7, hidratos: 78, grasas: null };
 function iniciar(base: Firestore) {
   const fallos: Error[] = [];
   const repositorios = crearRepositorios(base, (error) => fallos.push(error));
-  const { hogar, alimentos, platos, menus, fuentes, categorias, carpetas } = repositorios;
+  const { hogar, alimentos, platos, menus, fuentes, categorias, carpetas, perfiles } = repositorios;
   const entorno = { generarId: () => crypto.randomUUID(), hoy: () => martes };
   return {
     fallos,
@@ -37,6 +39,7 @@ function iniciar(base: Firestore) {
     menu: new ServicioMenu(menus, platos, alimentos, entorno),
     categorias: new ServicioGrupos(categorias, CATEGORIAS_INICIALES, entorno),
     carpetas: new ServicioGrupos(carpetas, [], entorno),
+    perfiles: new ServicioPerfiles(perfiles, entorno),
     enviar: () => waitForPendingWrites(base),
   };
 }
@@ -178,16 +181,16 @@ describe('Repositorios de Firestore', () => {
     };
     const iniciales = CATEGORIAS_INICIALES.map(({ nombre }) => nombre);
     // Como las copias hechas antes de que hubiera categorías propias.
-    const { categorias, carpetas, ...antigua } = await copias.crear();
+    const { categorias, carpetas, ...antigua } = await copias.crear('persona1');
     expect([categorias, carpetas]).toEqual([{}, {}]);
 
     await ana.categorias.crear('Verano');
     await ana.categorias.eliminar('POSTRE');
     await ana.enviar();
-    const nueva = JSON.stringify(await copias.crear());
-    await copias.importar(copias.leer(JSON.stringify(antigua)));
+    const nueva = JSON.stringify(await copias.crear('persona1'));
+    await copias.importar(copias.leer(JSON.stringify(antigua)), 'persona1');
     expect(await activas()).toEqual(iniciales);
-    await copias.importar(copias.leer(nueva));
+    await copias.importar(copias.leer(nueva), 'persona1');
     expect(await activas()).toEqual([...iniciales.filter((uno) => uno !== 'Postre'), 'Verano']);
   });
 
@@ -238,13 +241,52 @@ describe('Repositorios de Firestore', () => {
       valoresPor100,
     });
     await ana.enviar();
-    const copia = await luis.repositorios.copias.crear();
+    const copia = await luis.repositorios.copias.crear('persona2');
     expect(copia).toMatchObject({
       versionDatos: 1,
       nombres: { persona1: 'Persona 1' },
       alimentos: { [alimento.id]: { nombre: 'Arroz' } },
     });
     expect(JSON.stringify(copia)).not.toContain('@');
+  });
+
+  it('guarda el perfil tal como se escribió, y la otra persona solo ve el objetivo', async () => {
+    const perfil = perfilDePrueba({
+      patologias: ['CELIAQUIA'],
+      metaAMano: { kcal: 2000, proteinas: 90 },
+    });
+    const excluidos = [{ id: 'gamba', nombre: 'Gamba' }];
+    await ana.perfiles.guardar('persona1', perfil, excluidos);
+    await ana.enviar();
+    expect(await ana.repositorios.perfiles.obtenerPerfil('persona1')).toEqual(perfil);
+    expect(await luis.repositorios.perfiles.obtenerObjetivo('persona1')).toMatchObject({
+      excluidos,
+      reglas: ['SIN_GLUTEN'],
+      metas: { actual: { kcal: 2000, proteinas: 90 } },
+    });
+    await expect(luis.repositorios.perfiles.obtenerPerfil('persona1')).rejects.toThrow(
+      SinPermisoError,
+    );
+  });
+
+  it('la copia solo lleva y solo recupera el perfil de quien la descarga', async () => {
+    const meta = async () =>
+      (await luis.repositorios.perfiles.obtenerObjetivo('persona1'))?.metas.actual?.kcal;
+    await ana.perfiles.guardar('persona1', perfilDePrueba(), []);
+    await luis.perfiles.guardar('persona2', perfilDePrueba({ sexo: 'HOMBRE' }), []);
+    await Promise.all([ana.enviar(), luis.enviar()]);
+    const suya = await ana.repositorios.copias.crear('persona1');
+    const deLuis = await luis.repositorios.copias.crear('persona2');
+    expect(Object.keys(suya.perfiles)).toEqual(['persona1']);
+    expect(Object.keys(deLuis.perfiles)).toEqual(['persona2']);
+
+    await ana.perfiles.guardar('persona1', perfilDePrueba({ kilos: 80 }), []);
+    await ana.enviar();
+    const nueva = await meta();
+    await ana.repositorios.copias.importar(deLuis, 'persona1');
+    expect(await meta()).toBe(nueva);
+    await ana.repositorios.copias.importar(suya, 'persona1');
+    expect(await meta()).toBe(2170);
   });
 
   it('importar deja todo como en la copia y archiva lo posterior', async () => {
@@ -264,7 +306,7 @@ describe('Repositorios de Firestore', () => {
       },
     });
     await ana.enviar();
-    const antes = await copias.crear();
+    const antes = await copias.crear('persona2');
     const archivo = JSON.stringify(antes);
 
     await ana.alimentos.editarManual(arroz.id, { nombre: 'Otro nombre', valoresPor100 });
@@ -277,8 +319,8 @@ describe('Repositorios de Firestore', () => {
 
     const copia = copias.leer(archivo);
     expect(copias.resumir(copia)).toEqual({ alimentos: 1, platos: 0, semanas: 1 });
-    await copias.importar(copia);
-    const despues = await copias.crear();
+    await copias.importar(copia, 'persona2');
+    const despues = await copias.crear('persona2');
     expect(despues.alimentos[arroz.id]).toEqual(antes.alimentos[arroz.id]);
     expect(despues.alimentos[nuevo.id]).toMatchObject({ nombre: 'Posterior', activo: false });
     expect(despues.menus).toEqual({ ...antes.menus, '2027-01-11': { huecos: {} } });
@@ -298,13 +340,13 @@ describe('Repositorios de Firestore', () => {
     const platos = Object.fromEntries(
       Array.from({ length: 850 }, (_, indice) => [`p${String(indice)}`, plato]),
     );
-    await copias.importar({ ...(await copias.crear()), platos });
-    expect(Object.keys((await copias.crear()).platos)).toHaveLength(850);
+    await copias.importar({ ...(await copias.crear('persona1')), platos }, 'persona1');
+    expect(Object.keys((await copias.crear('persona1')).platos)).toHaveLength(850);
   });
 
   it('no acepta un archivo que no sea una copia completa', async () => {
     const { copias } = ana.repositorios;
-    const copia = await copias.crear();
+    const copia = await copias.crear('persona1');
     const conMenu = (lunes: string, platoId: string) => ({
       ...copia,
       menus: {

@@ -1,4 +1,7 @@
-import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
+import {
+  COMPLEMENTARIOS,
+  type DatosNutricionales,
+} from '../../dominio/nutricion/valores-nutricionales';
 import { escribirGramos, escribirKcal } from './numeros';
 import { TEXTOS } from './textos';
 
@@ -10,6 +13,8 @@ interface Propiedades {
 
 export function TablaValores({ valores, titulo }: Propiedades) {
   const { nutrientes } = TEXTOS.alimentos;
+  /** Solo si se sabe alguno, para no enseñar tres rayas. */
+  const complementos = COMPLEMENTARIOS.some((cual) => (valores[cual] ?? null) !== null);
   return (
     <table className="valores">
       <caption>{titulo}</caption>
@@ -24,6 +29,13 @@ export function TablaValores({ valores, titulo }: Propiedades) {
             <td>{escribirGramos(valores[nutriente])}</td>
           </tr>
         ))}
+        {complementos &&
+          COMPLEMENTARIOS.map((cual) => (
+            <tr key={cual}>
+              <th scope="row">{nutrientes[cual]}</th>
+              <td>{escribirGramos(valores[cual] ?? null)}</td>
+            </tr>
+          ))}
       </tbody>
     </table>
   );

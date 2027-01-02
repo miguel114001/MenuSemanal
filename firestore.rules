@@ -11,6 +11,14 @@ service cloud.firestore {
           in get(/databases/$(database)/documents/hogares/$(hogarId)).data.correos.values();
     }
 
+    // El documento es de la persona que ha entrado.
+    function esSuya(hogarId, personaId) {
+      return esMiembro(hogarId)
+        && request.auth.token.email.lower()
+          == get(/databases/$(database)/documents/hogares/$(hogarId)).data.correos
+            .get(personaId, null);
+    }
+
     function esTextoOpcional(valor) {
       return valor == null || valor is string;
     }
@@ -51,6 +59,21 @@ service cloud.firestore {
           && request.resource.data.huecos is map;
       }
 
+      // El perfil físico es privado: solo lo lee y lo cambia su dueño, que también puede borrarlo.
+      match /perfiles/{personaId} {
+        allow read, delete: if esSuya(hogarId, personaId);
+        allow create, update: if esSuya(hogarId, personaId) && esPerfil(request.resource.data);
+      }
+
+      // El objetivo diario lo leen los dos, pero cada uno solo cambia el suyo.
+      match /objetivos/{personaId} {
+        allow read: if esMiembro(hogarId);
+        allow delete: if esSuya(hogarId, personaId);
+        allow create, update: if esSuya(hogarId, personaId)
+          && esObjetivo(request.resource.data, getAfter(
+            /databases/$(database)/documents/hogares/$(hogarId)/perfiles/$(personaId)).data);
+      }
+
       // Las tablas de BEDCA y CIQUAL se cargan una vez. Después no se cambian desde la web.
       match /fuentes/{tabla} {
         allow read: if esMiembro(hogarId);
@@ -63,6 +86,39 @@ service cloud.firestore {
         && datos.origen in ['BEDCA', 'CIQUAL']
         && id == datos.origen.lower()
         && datos.registros is list && datos.registros.size() > 0;
+    }
+
+    function esPerfil(datos) {
+      return datos.keys().hasOnly(['nacimiento', 'sexo', 'altura', 'actividad', 'entrenaFuerza',
+          'objetivo', 'ritmo', 'necesitaProfesional', 'patologias', 'metaAMano', 'pesos'])
+        && datos.nacimiento is string
+        && datos.sexo in ['MUJER', 'HOMBRE']
+        && datos.altura is number
+        && datos.actividad is string
+        && datos.entrenaFuerza is bool
+        && datos.objetivo is string
+        && datos.ritmo is string
+        && datos.necesitaProfesional is bool
+        && datos.patologias is list
+        && (datos.metaAMano == null || datos.metaAMano is map)
+        && datos.pesos is map && datos.pesos.size() > 0;
+    }
+
+    function esObjetivo(datos, perfil) {
+      return datos.keys().hasOnly(['versiones', 'excluidos', 'reglas'])
+        && datos.excluidos is list
+        && datos.reglas is list
+        && datos.versiones is list && datos.versiones.size() > 0
+        && esMeta(datos.versiones[datos.versiones.size() - 1].meta, perfil);
+    }
+
+    // Con la casilla de salud marcada no puede haber ninguna, y nunca por debajo del mínimo.
+    function esMeta(meta, perfil) {
+      return meta == null
+        || (perfil.necesitaProfesional == false
+          && meta.proteinas is number
+          && meta.kcal is number
+          && meta.kcal >= (perfil.sexo == 'MUJER' ? 1200 : 1500));
     }
 
     function esGrupo(datos) {

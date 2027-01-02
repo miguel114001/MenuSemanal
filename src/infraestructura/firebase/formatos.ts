@@ -6,11 +6,12 @@ import {
   nombreEnTablaPropia,
   valorPropioDe,
 } from '../../dominio/alimentos/tabla-propia';
+import { completarComplementos } from '../../dominio/alimentos/complementos';
 import { completarValores } from '../../dominio/alimentos/valores-completados';
 import { DatosNoValidosError } from '../../dominio/comun/errores';
 import { VERSION_DATOS, type CopiaSeguridad } from '../../dominio/copia/copia-seguridad';
 import { Fecha } from '../../dominio/comun/fecha';
-import { Historial, type Version } from '../../dominio/comun/historial';
+import type { Version } from '../../dominio/comun/historial';
 import type { Grupo } from '../../dominio/grupos/grupo';
 import { Hogar, Persona } from '../../dominio/hogar/hogar';
 import { HuecoComida } from '../../dominio/menu/hueco-comida';
@@ -20,6 +21,8 @@ import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
 import { ValoresNutricionales } from '../../dominio/nutricion/valores-nutricionales';
 import { Receta, ValoresDirectos, type Composicion } from '../../dominio/platos/composicion';
 import { Plato } from '../../dominio/platos/plato';
+import { leerObjetivo, leerPerfil } from './formatos-perfil';
+import { leerHistorial, validar } from './validacion';
 
 /**
  * Cómo se guarda cada clase en Firestore.
@@ -36,6 +39,10 @@ const esquemaValores = z.object({
   proteinas: numeroOpcional,
   hidratos: numeroOpcional,
   grasas: numeroOpcional,
+  /** Faltan en los datos anteriores a que existieran. */
+  fibra: numeroOpcional.default(null),
+  saturadas: numeroOpcional.default(null),
+  sal: numeroOpcional.default(null),
 });
 
 const esquemaAlimento = z.object({
@@ -142,6 +149,8 @@ const esquemaCopia = z.object({
   /** Las copias de antes de que se pudieran cambiar no las llevan. */
   categorias: esquemaDocumentos.default({}),
   carpetas: esquemaDocumentos.default({}),
+  perfiles: esquemaDocumentos.default({}),
+  objetivos: esquemaDocumentos.default({}),
 });
 
 type DocumentoAlimento = z.infer<typeof esquemaAlimento>;
@@ -188,7 +197,10 @@ export function leerAlimento(id: string, datos: unknown): Alimento {
         valoresPor100: new ValoresNutricionales(completarValores(id, ficha.valoresPor100)),
         cantidadPorUnidad: ficha.cantidadPorUnidad ?? undefined,
       })),
-    ),
+    ).transformar((ficha) => ({
+      ...ficha,
+      valoresPor100: completarComplementos(id, ficha.valoresPor100),
+    })),
   });
 }
 
@@ -278,6 +290,8 @@ export function leerArchivoDeTabla(contenido: string): DocumentoFuente {
 export function leerCopia(contenido: string): CopiaSeguridad {
   const copia = validar(esquemaCopia, leerJson(contenido), 'la copia');
   const { alimentos, platos, menus } = abrirCopia(copia);
+  for (const datos of Object.values(copia.perfiles)) leerPerfil(datos);
+  for (const [id, datos] of Object.entries(copia.objetivos)) leerObjetivo(id, datos);
   const exigir = (ids: ReadonlySet<string>, id: string) => {
     if (!ids.has(id)) throw new DatosNoValidosError(`A la copia le falta «${id}».`);
   };
@@ -320,10 +334,12 @@ export function leerFuente(id: string, datos: unknown): RegistroFuente[] {
     const registro = { ...datosRegistro, origen };
     const id = idDeRegistro(registro);
     const propio = valorPropioDe(id);
+    const valores =
+      propio?.valores ?? new ValoresNutricionales(completarValores(id, registro.valoresPor100));
     return {
       ...registro,
       nombre: nombreEnTablaPropia(id, registro.nombre),
-      valoresPor100: propio?.valores ?? completarValores(id, registro.valoresPor100),
+      valoresPor100: completarComplementos(id, valores),
       enTablaPropia: propio !== undefined,
     };
   });
@@ -335,24 +351,6 @@ function leerJson(contenido: string): unknown {
   } catch {
     throw new DatosNoValidosError('El archivo no tiene el formato esperado.');
   }
-}
-
-function validar<T>(esquema: z.ZodType<T>, datos: unknown, que: string): T {
-  const resultado = esquema.safeParse(datos);
-  if (resultado.success) return resultado.data;
-  throw new DatosNoValidosError(`No se puede leer ${que}: ${z.prettifyError(resultado.error)}`);
-}
-
-function leerHistorial<D extends { readonly desde: string | null }, T>(
-  documentos: readonly D[],
-  leer: (documento: D) => T,
-): Historial<T> {
-  const [primera, ...siguientes] = documentos.map((documento): Version<T> => ({
-    desde: documento.desde === null ? undefined : Fecha.desdeTexto(documento.desde),
-    valor: leer(documento),
-  }));
-  if (!primera) throw new DatosNoValidosError('Falta la primera versión de un dato.');
-  return new Historial([primera, ...siguientes]);
 }
 
 function leerHueco(
@@ -382,8 +380,9 @@ function leerHueco(
   );
 }
 
-function escribirValores({ kcal, proteinas, hidratos, grasas }: ValoresNutricionales) {
-  return { kcal, proteinas, hidratos, grasas };
+function escribirValores(valores: ValoresNutricionales) {
+  const { kcal, proteinas, hidratos, grasas, fibra, saturadas, sal } = valores;
+  return { kcal, proteinas, hidratos, grasas, fibra, saturadas, sal };
 }
 
 function escribirComposicion({ desde, valor }: Version<Composicion>): DocumentoComposicion {

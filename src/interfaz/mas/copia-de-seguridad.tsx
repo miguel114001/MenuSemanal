@@ -16,14 +16,20 @@ interface Elegida {
   readonly ahora: ResumenCopia;
 }
 
-export function CopiaDeSeguridad({ copias }: { readonly copias: RepositorioCopias }) {
+interface Propiedades {
+  readonly copias: RepositorioCopias;
+  /** Quien ha entrado. La copia solo lleva su perfil. */
+  readonly personaId: string;
+}
+
+export function CopiaDeSeguridad({ copias, personaId }: Propiedades) {
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState<{ readonly texto: string; readonly fallo: boolean }>();
   const [elegida, setElegida] = useState<Elegida>();
   const { copia: textos } = TEXTOS.mas;
 
   const descargar = async () => {
-    const contenido = JSON.stringify(await copias.crear(), undefined, 2);
+    const contenido = JSON.stringify(await copias.crear(personaId), undefined, 2);
     descargarArchivo(textos.archivo(Fecha.hoy().aTexto()), contenido);
   };
   const ejecutar = async (accion: () => Promise<void>) => {
@@ -45,7 +51,7 @@ export function CopiaDeSeguridad({ copias }: { readonly copias: RepositorioCopia
       setMensaje({ texto: textos.noValida, fallo: true });
       return;
     }
-    const ahora = copias.resumir(await copias.crear());
+    const ahora = copias.resumir(await copias.crear(personaId));
     setElegida({ copia, suya: copias.resumir(copia), ahora });
   };
   const alElegir = (evento: ChangeEvent<HTMLInputElement>) => {
@@ -86,7 +92,7 @@ export function CopiaDeSeguridad({ copias }: { readonly copias: RepositorioCopia
         <ImportarCopia
           {...elegida}
           descargarActual={descargar}
-          importar={() => copias.importar(elegida.copia)}
+          importar={() => copias.importar(elegida.copia, personaId)}
           alTerminar={() => {
             setElegida(undefined);
             setMensaje({

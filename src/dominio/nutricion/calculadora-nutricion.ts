@@ -6,7 +6,11 @@ import type { Seleccion } from '../menu/seleccion';
 import type { MenuDia, MenuSemanal } from '../menu/menu-semanal';
 import type { Composicion, IngredientePlato, Receta } from '../platos/composicion';
 import type { Plato } from '../platos/plato';
-import { ValoresNutricionales } from './valores-nutricionales';
+import {
+  COMPLEMENTARIOS,
+  ValoresNutricionales,
+  type Complementario,
+} from './valores-nutricionales';
 
 export interface ResultadoNutricion {
   /** La suma de lo que se sabe. */
@@ -14,6 +18,8 @@ export interface ResultadoNutricion {
   /** Alimentos y platos a los que les falta algún dato. Si hay alguno, se avisa. */
   readonly alimentosSinDatos: ReadonlySet<string>;
   readonly platosSinDatos: ReadonlySet<string>;
+  /** De los que no se sabe todo, así que su suma se queda corta. No se avisa como los otros. */
+  readonly complementosIncompletos: ReadonlySet<Complementario>;
 }
 
 export interface ResultadoSemana extends ResultadoNutricion {
@@ -73,6 +79,7 @@ export class CalculadoraNutricion {
       valores,
       alimentosSinDatos: NADA,
       platosSinDatos: valores.faltanDatos() ? new Set([platoId]) : NADA,
+      complementosIncompletos: incompletosDe(valores),
     };
   }
 
@@ -139,7 +146,12 @@ export class CalculadoraNutricion {
   private deReceta(platoId: string, receta: Receta, fecha: Fecha): ResultadoNutricion {
     // Una receta vacía no aporta 0 calorías: aún no se sabe cuántas tiene.
     if (receta.ingredientes.length === 0) {
-      return { valores: SIN_DATOS, alimentosSinDatos: NADA, platosSinDatos: new Set([platoId]) };
+      return {
+        valores: SIN_DATOS,
+        alimentosSinDatos: NADA,
+        platosSinDatos: new Set([platoId]),
+        complementosIncompletos: incompletosDe(SIN_DATOS),
+      };
     }
     const partes = receta.ingredientes.map((ingrediente) => this.deIngrediente(ingrediente, fecha));
     return escalar(sumar(partes), 1 / receta.raciones);
@@ -163,6 +175,7 @@ export class CalculadoraNutricion {
       valores,
       alimentosSinDatos: valores.faltanDatos() ? new Set([alimentoId]) : NADA,
       platosSinDatos: NADA,
+      complementosIncompletos: incompletosDe(valores),
     };
   }
 }
@@ -170,13 +183,23 @@ export class CalculadoraNutricion {
 function sumar(partes: readonly ResultadoNutricion[]): ResultadoNutricion {
   const [primera, ...resto] = partes;
   if (!primera) {
-    return { valores: ValoresNutricionales.CERO, alimentosSinDatos: NADA, platosSinDatos: NADA };
+    return {
+      valores: ValoresNutricionales.CERO,
+      alimentosSinDatos: NADA,
+      platosSinDatos: NADA,
+      complementosIncompletos: new Set(),
+    };
   }
   return {
     valores: resto.reduce((suma, parte) => suma.sumar(parte.valores), primera.valores),
     alimentosSinDatos: new Set(partes.flatMap((parte) => [...parte.alimentosSinDatos])),
     platosSinDatos: new Set(partes.flatMap((parte) => [...parte.platosSinDatos])),
+    complementosIncompletos: new Set(partes.flatMap((parte) => [...parte.complementosIncompletos])),
   };
+}
+
+function incompletosDe(valores: ValoresNutricionales): ReadonlySet<Complementario> {
+  return new Set(COMPLEMENTARIOS.filter((cual) => valores[cual] === null));
 }
 
 function escalar(resultado: ResultadoNutricion, factor: number): ResultadoNutricion {

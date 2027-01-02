@@ -15,6 +15,7 @@ import {
 import { FuenteFirestore } from './fuente-firestore';
 import { HogarFirestore } from './hogar-firestore';
 import { MenusFirestore } from './menus-firestore';
+import { PerfilesFirestore } from './perfiles-firestore';
 
 export function crearRepositorios(base: Firestore, alFallarAlGuardar: AlFallar) {
   const hogar = doc(base, 'hogares', HOGAR_ID);
@@ -40,6 +41,7 @@ export function crearRepositorios(base: Firestore, alFallarAlGuardar: AlFallar) 
     categorias: gruposDe('categorias'),
     carpetas: gruposDe('carpetas'),
     menus: new MenusFirestore(collection(hogar, 'menus'), alFallarAlGuardar),
+    perfiles: new PerfilesFirestore(hogar, alFallarAlGuardar),
     copias: new CopiasFirestore(hogar),
     cargadorTablas: new CargadorTablasFirestore(fuentes),
     /** En el orden en que se consultan. */

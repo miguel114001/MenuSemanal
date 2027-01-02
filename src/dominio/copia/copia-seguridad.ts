@@ -4,7 +4,7 @@ export const VERSION_DATOS = 1;
 /** Los documentos de una colección, por su identificador y tal como están guardados. */
 export type Documentos = Readonly<Record<string, unknown>>;
 
-/** Todo lo que han escrito las dos personas. No lleva sus correos. */
+/** Lo que han escrito las dos personas, salvo el perfil de la otra. No lleva sus correos. */
 export interface CopiaSeguridad {
   readonly versionDatos: typeof VERSION_DATOS;
   /** El momento en que se hizo, en formato ISO. */
@@ -17,6 +17,10 @@ export interface CopiaSeguridad {
   readonly categorias: Documentos;
   /** Las carpetas de los alimentos. */
   readonly carpetas: Documentos;
+  /** Solo el de quien la descarga, porque el de la otra persona es privado. */
+  readonly perfiles: Documentos;
+  /** Los objetivos diarios de las dos. */
+  readonly objetivos: Documentos;
 }
 
 /** Cuánto hay en una copia, para reconocerla antes de importarla. */
@@ -31,7 +35,7 @@ export interface ResumenCopia {
 
 export interface RepositorioCopias {
   /** Falla con `SinConexionError` sin conexión, porque la copia podría salir incompleta. */
-  crear(): Promise<CopiaSeguridad>;
+  crear(personaId: string): Promise<CopiaSeguridad>;
   /** Falla con `DatosNoValidosError` si el contenido del archivo no es una copia completa. */
   leer(contenido: string): CopiaSeguridad;
   resumir(copia: CopiaSeguridad): ResumenCopia;
@@ -39,7 +43,9 @@ export interface RepositorioCopias {
    * Deja los menús, los alimentos, los platos, las categorías y las carpetas como en la copia. Los alimentos y platos posteriores
    * pasan a los eliminados, y los nombres de las personas no cambian.
    *
+   * El perfil y el objetivo solo se recuperan si la copia la descargó la misma persona.
+   *
    * Termina cuando todo ha llegado al servidor. Si se corta la conexión, espera a que vuelva.
    */
-  importar(copia: CopiaSeguridad): Promise<void>;
+  importar(copia: CopiaSeguridad, personaId: string): Promise<void>;
 }

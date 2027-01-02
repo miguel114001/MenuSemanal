@@ -1,4 +1,14 @@
-import { deleteDoc, doc, getDoc, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { abrirComo, cerrarTodo, prepararHogar } from './entorno-emulador';
 
@@ -21,6 +31,26 @@ const plato = {
 };
 
 const grupo = { nombre: 'Verano', orden: 7, activo: true };
+
+const perfil = {
+  nacimiento: '1991-06-15',
+  sexo: 'MUJER',
+  altura: 165,
+  actividad: 'MODERADO',
+  entrenaFuerza: false,
+  objetivo: 'MANTENER',
+  ritmo: 'SUAVE',
+  necesitaProfesional: false,
+  patologias: [],
+  metaAMano: null,
+  pesos: { '2027-01-05': 62 },
+};
+const objetivoCon = (meta: unknown) => ({
+  versiones: [{ desde: null, meta }],
+  excluidos: [],
+  reglas: [],
+});
+const objetivo = objetivoCon({ kcal: 2000, proteinas: 80 });
 
 const permitido = (operacion: Promise<unknown>) => expect(operacion).resolves.not.toThrow();
 const denegado = (operacion: Promise<unknown>) =>
@@ -54,7 +84,16 @@ describe('Reglas de seguridad', () => {
   ])('%s no puede leer ni escribir nada', async (_, correo, verificado) => {
     const base = abrirComo(correo, verificado);
     await denegado(getDoc(doc(base, HOGAR)));
-    for (const coleccion of ['alimentos', 'platos', 'menus', 'categorias', 'carpetas', 'fuentes']) {
+    for (const coleccion of [
+      'alimentos',
+      'platos',
+      'menus',
+      'categorias',
+      'carpetas',
+      'fuentes',
+      'perfiles',
+      'objetivos',
+    ]) {
       await denegado(getDoc(doc(base, `${HOGAR}/${coleccion}/x`)));
     }
     await denegado(setDoc(doc(base, `${HOGAR}/alimentos/pan`), alimento));
@@ -107,5 +146,54 @@ describe('Reglas de seguridad', () => {
     await denegado(setDoc(doc(ana, `${HOGAR}/menus/lunes`), { huecos: {} }));
     await setDoc(pan, alimento);
     await denegado(deleteDoc(pan));
+  });
+
+  describe('el perfil físico', () => {
+    const guardar = (base: Firestore, persona: string, suyo: object, meta: object) => {
+      const lote = writeBatch(base);
+      lote.set(doc(base, `${HOGAR}/perfiles/${persona}`), suyo);
+      lote.set(doc(base, `${HOGAR}/objetivos/${persona}`), meta);
+      return lote.commit();
+    };
+
+    it('solo lo lee, lo cambia y lo borra su dueño', async () => {
+      const luis = abrirComo('luis@example.com');
+      await permitido(guardar(ana, 'persona1', perfil, objetivo));
+      await permitido(getDoc(doc(ana, `${HOGAR}/perfiles/persona1`)));
+      await denegado(getDoc(doc(luis, `${HOGAR}/perfiles/persona1`)));
+      await denegado(getDocs(collection(luis, `${HOGAR}/perfiles`)));
+      await denegado(guardar(luis, 'persona1', perfil, objetivo));
+      await denegado(deleteDoc(doc(luis, `${HOGAR}/perfiles/persona1`)));
+      await denegado(guardar(ana, 'persona3', perfil, objetivo));
+      await permitido(deleteDoc(doc(ana, `${HOGAR}/perfiles/persona1`)));
+    });
+
+    it('el objetivo lo leen los dos, pero cada uno cambia el suyo', async () => {
+      const luis = abrirComo('luis@example.com');
+      await guardar(ana, 'persona1', perfil, objetivo);
+      await permitido(getDocs(collection(luis, `${HOGAR}/objetivos`)));
+      await denegado(setDoc(doc(luis, `${HOGAR}/objetivos/persona1`), objetivo));
+      await denegado(deleteDoc(doc(luis, `${HOGAR}/objetivos/persona1`)));
+      await permitido(deleteDoc(doc(ana, `${HOGAR}/objetivos/persona1`)));
+    });
+
+    it('no admite objetivos por debajo del mínimo ni con la casilla de salud', async () => {
+      const con = (kcal: number) => objetivoCon({ kcal, proteinas: 70 });
+      const hombre = { ...perfil, sexo: 'HOMBRE' };
+      const conCasilla = { ...perfil, necesitaProfesional: true };
+      await permitido(guardar(ana, 'persona1', perfil, con(1200)));
+      await denegado(guardar(ana, 'persona1', perfil, con(1199)));
+      await permitido(guardar(ana, 'persona1', hombre, con(1500)));
+      await denegado(guardar(ana, 'persona1', hombre, con(1499)));
+      await denegado(guardar(ana, 'persona1', conCasilla, objetivo));
+      await permitido(guardar(ana, 'persona1', conCasilla, objetivoCon(null)));
+    });
+
+    it('rechaza campos desconocidos y tipos incorrectos', async () => {
+      await denegado(guardar(ana, 'persona1', { ...perfil, motivo: 'diabetes' }, objetivo));
+      await denegado(guardar(ana, 'persona1', { ...perfil, pesos: {} }, objetivo));
+      await denegado(guardar(ana, 'persona1', { ...perfil, altura: '165' }, objetivo));
+      await denegado(guardar(ana, 'persona1', perfil, { ...objetivo, patologias: ['GOTA'] }));
+    });
   });
 });

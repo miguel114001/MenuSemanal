@@ -3,6 +3,7 @@ import type { ServicioAlimentos } from '../aplicacion/servicio-alimentos';
 import type { ServicioGrupos } from '../aplicacion/servicio-grupos';
 import type { ServicioHogar } from '../aplicacion/servicio-hogar';
 import type { ServicioMenu } from '../aplicacion/servicio-menu';
+import type { ServicioPerfiles } from '../aplicacion/servicio-perfiles';
 import type { ServicioPlatos } from '../aplicacion/servicio-platos';
 import type { Acceso } from '../dominio/acceso/acceso';
 import { Fecha } from '../dominio/comun/fecha';
@@ -19,6 +20,7 @@ import type { IdPantalla } from './navegacion/pantallas';
 import { usarPantalla } from './navegacion/usar-pantalla';
 import { PantallaPlatos } from './platos/pantalla-platos';
 import { PantallaSemana } from './semana/pantalla-semana';
+import { PantallaSugerencias } from './sugerencias/pantalla-sugerencias';
 
 export interface Piezas {
   readonly acceso: Acceso;
@@ -26,6 +28,7 @@ export interface Piezas {
   readonly alimentos: ServicioAlimentos;
   readonly platos: ServicioPlatos;
   readonly menu: ServicioMenu;
+  readonly perfiles: ServicioPerfiles;
   /** De los platos. */
   readonly categorias: ServicioGrupos;
   /** De los alimentos. */
@@ -41,6 +44,7 @@ export function Aplicacion({
   alimentos,
   platos,
   menu,
+  perfiles,
   categorias,
   carpetas,
   fuentes,
@@ -76,6 +80,18 @@ export function Aplicacion({
           servicioCategorias={categorias}
         />
       ),
+      sugerencias: () => (
+        <PantallaSugerencias
+          dia={dia}
+          alCambiarDia={setDia}
+          persona={sesion.persona}
+          personas={sesion.hogar.personas}
+          servicio={perfiles}
+          servicioMenu={menu}
+          servicioPlatos={platos}
+          servicioAlimentos={alimentos}
+        />
+      ),
       platos: () => (
         <PantallaPlatos
           servicio={platos}
@@ -86,7 +102,7 @@ export function Aplicacion({
       alimentos: () => <PantallaAlimentos servicio={alimentos} servicioCarpetas={carpetas} />,
       mas: () => (
         <PantallaMas
-          nombre={sesion.persona.nombre}
+          persona={sesion.persona}
           personas={sesion.hogar.personas}
           alGuardarNombres={async (nombres) => {
             for (const [id, nombre] of nombres) await hogares.cambiarNombre(id, nombre);

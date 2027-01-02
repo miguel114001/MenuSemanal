@@ -30,6 +30,25 @@ describe('Tabla propia', () => {
     expect(aplicarTablaPropia('bedca-994', cambiada)).toBe(cambiada);
   });
 
+  it('corrige el arroz integral si se guardó con el valor erróneo, pero no si se cambió', () => {
+    const guardado = (kcal: number) =>
+      Historial.iniciar({
+        ...ficha,
+        origen: 'PROPIA' as const,
+        valoresPor100: new ValoresNutricionales({
+          kcal,
+          proteinas: 8.4,
+          hidratos: 70.1,
+          grasas: 1.5,
+        }),
+      });
+    const corregido = aplicarTablaPropia('bedca-904', guardado(333));
+    expect(corregido.actual.valoresPor100).toMatchObject({ kcal: 345, proteinas: 8.1 });
+    expect(aplicarTablaPropia('bedca-904', corregido)).toBe(corregido);
+    const aMano = guardado(350);
+    expect(aplicarTablaPropia('bedca-904', aMano)).toBe(aMano);
+  });
+
   it('no toca los que solo están en BEDCA ni los añadidos a mano', () => {
     const fichas = Historial.iniciar(ficha);
     expect(aplicarTablaPropia('bedca-691', fichas)).toBe(fichas);

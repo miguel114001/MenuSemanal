@@ -1,7 +1,12 @@
 import { useState, type SyntheticEvent } from 'react';
 import type { AlimentoManual } from '../../aplicacion/servicio-alimentos';
 import type { Alimento, Unidad } from '../../dominio/alimentos/alimento';
-import { NUTRIENTES, type Nutriente } from '../../dominio/nutricion/valores-nutricionales';
+import {
+  COMPLEMENTARIOS,
+  NUTRIENTES,
+  type Complementario,
+  type Nutriente,
+} from '../../dominio/nutricion/valores-nutricionales';
 import { Campo } from '../comun/campo';
 import { escribirParaEditar, leerNumero } from '../comun/numeros';
 import { TEXTOS } from '../comun/textos';
@@ -27,11 +32,14 @@ export function FormularioAlimento({
   const [marca, setMarca] = useState(alimento?.marca ?? '');
   const [unidad, setUnidad] = useState<Unidad>(alimento?.unidad ?? 'GRAMOS');
   const [peso, setPeso] = useState(escribirParaEditar(ficha?.cantidadPorUnidad));
-  const [valores, setValores] = useState<Record<Nutriente, string>>({
+  const [valores, setValores] = useState<Record<Nutriente | Complementario, string>>({
     kcal: escribirParaEditar(ficha?.valoresPor100.kcal),
     proteinas: escribirParaEditar(ficha?.valoresPor100.proteinas),
     hidratos: escribirParaEditar(ficha?.valoresPor100.hidratos),
     grasas: escribirParaEditar(ficha?.valoresPor100.grasas),
+    fibra: escribirParaEditar(ficha?.valoresPor100.fibra),
+    saturadas: escribirParaEditar(ficha?.valoresPor100.saturadas),
+    sal: escribirParaEditar(ficha?.valoresPor100.sal),
   });
   const { avisar, intentar, resultado } = usarIntento(alRecuperar, [
     nombre,
@@ -46,12 +54,16 @@ export function FormularioAlimento({
   const enviar = (evento: SyntheticEvent) => {
     evento.preventDefault();
     const [kcal, proteinas, hidratos, grasas] = NUTRIENTES.map((uno) => leerNumero(valores[uno]));
+    const [fibra, saturadas, sal] = COMPLEMENTARIOS.map((uno) => leerNumero(valores[uno]));
     const cantidadPorUnidad = leerNumero(peso);
     if (
       kcal === undefined ||
       proteinas === undefined ||
       hidratos === undefined ||
       grasas === undefined ||
+      fibra === undefined ||
+      saturadas === undefined ||
+      sal === undefined ||
       cantidadPorUnidad === undefined
     ) {
       avisar(TEXTOS.numeroNoValido);
@@ -67,7 +79,7 @@ export function FormularioAlimento({
         nombre,
         marca,
         unidad,
-        valoresPor100: { kcal, proteinas, hidratos, grasas },
+        valoresPor100: { kcal, proteinas, hidratos, grasas, fibra, saturadas, sal },
         cantidadPorUnidad: cantidadPorUnidad ?? undefined,
       }),
     );
@@ -105,6 +117,20 @@ export function FormularioAlimento({
             valor={valores[nutriente]}
             alCambiar={(valor) => {
               setValores((anteriores) => ({ ...anteriores, [nutriente]: valor }));
+            }}
+          />
+        ))}
+      </fieldset>
+      <fieldset className="nutrientes">
+        <legend>{alimentos.complementarios}</legend>
+        {COMPLEMENTARIOS.map((cual) => (
+          <Campo
+            key={cual}
+            etiqueta={alimentos.nutrientes[cual]}
+            unidad="g"
+            valor={valores[cual]}
+            alCambiar={(valor) => {
+              setValores((anteriores) => ({ ...anteriores, [cual]: valor }));
             }}
           />
         ))}

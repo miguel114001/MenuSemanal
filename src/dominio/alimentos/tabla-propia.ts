@@ -19,6 +19,9 @@ export interface ValorPropio {
 /** Los que ya estaban en vuestros platos conservan los valores de antes en las semanas anteriores. */
 const DESDE = Fecha.desdeTexto('2026-12-30');
 
+/** Las calorías con las que se publicaron por error. Si siguen guardadas, también se corrigen. */
+const KCAL_ERRONEAS: ReadonlyMap<string, number> = new Map([['bedca-904', 333]]);
+
 /** «Romero» tiene los valores del seco. */
 const NOMBRES: ReadonlyMap<string, string> = new Map([['bedca-2586', 'Romero, seco']]);
 
@@ -35,13 +38,16 @@ export function valorPropioDe(id: string): ValorPropio | undefined {
  * Las fichas de un alimento guardado, con la tabla propia como una versión más.
  *
  * Una vez guardada no se vuelve a aplicar, para respetar lo que Miguel cambie en la base de datos.
+ * Solo se corrige si conserva un valor que era erróneo.
  */
 export function aplicarTablaPropia(
   id: string,
   fichas: Historial<FichaAlimento>,
 ): Historial<FichaAlimento> {
   const propio = TABLA.get(id);
-  if (!propio || fichas.actual.origen === 'PROPIA') return fichas;
+  if (!propio) return fichas;
+  const { origen, valoresPor100 } = fichas.actual;
+  if (origen === 'PROPIA' && valoresPor100.kcal !== KCAL_ERRONEAS.get(id)) return fichas;
   return fichas.corregir(
     { ...fichas.actual, valoresPor100: propio.valores, origen: 'PROPIA' },
     DESDE,

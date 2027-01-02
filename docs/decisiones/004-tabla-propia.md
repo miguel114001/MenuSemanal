@@ -18,3 +18,6 @@
 - **Cambios a mano:** si Miguel cambia un ingrediente en la base de datos, esa ficha debe llevar
   `origen: "PROPIA"`. Si no, se le aplica la tabla.
 - **Ocultos:** los erróneos sin equivalente y los repetidos están en `ocultos.ts`.
+- **Corrección del 2 de enero de 2027:** el arroz integral crudo incluía por error el código 27017 de
+  CIQUAL, que es un pescado. Sin él pasa de 333 a 345 kcal. Si ya estaba guardado con el valor
+  erróneo, se corrige al leerlo.
