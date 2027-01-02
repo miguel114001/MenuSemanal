@@ -1,7 +1,14 @@
 import type { Medida } from '../alimentos/alimento';
 
-/** Un ingrediente puede bajar o subir como mucho esta parte. */
-const CAMBIO_MAXIMO = 0.5;
+interface Tope {
+  readonly minimo: number;
+  readonly maximo: number;
+}
+
+/** Cada ingrediente de un plato, sobre su receta: de la mitad al doble. */
+export const TOPE_INGREDIENTE: Tope = { minimo: 0.5, maximo: 2 };
+/** Un alimento suelto no tiene receta con la que comparar, así que se mueve menos. */
+export const TOPE_SUELTO: Tope = { minimo: 0.5, maximo: 1.5 };
 const RACIONES = { minima: 0.5, maxima: 2, paso: 0.25 } as const;
 const PASO_UNIDADES = 0.5;
 /** Por debajo de esta cantidad se afina de 1 en 1. */
@@ -19,9 +26,14 @@ export function racionesPosibles(actual: number): number[] {
  * El tope se mide desde la referencia, que en un plato es su receta: así no se aleja un poco más
  * cada vez que se aplica una sugerencia. La actual siempre está.
  */
-export function cantidadesPosibles(actual: number, medida: Medida, referencia = actual): number[] {
-  const minima = referencia * (1 - CAMBIO_MAXIMO);
-  const maxima = referencia * (1 + CAMBIO_MAXIMO);
+export function cantidadesPosibles(
+  actual: number,
+  medida: Medida,
+  tope: Tope,
+  referencia = actual,
+): number[] {
+  const minima = referencia * tope.minimo;
+  const maxima = referencia * tope.maximo;
   const redondas =
     medida === 'UNIDADES'
       ? multiplos(minima, maxima, PASO_UNIDADES)

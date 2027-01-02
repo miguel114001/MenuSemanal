@@ -39,6 +39,18 @@ export class Variable {
     return this.precio * (COSTE_DE_CAMBIAR + Math.abs(Math.log2(this.valor / this.inicial)));
   }
 
+  /** Si hay una opción mayor que no se pase del tope de nadie. */
+  get puedeSubir(): boolean {
+    const { valor } = this;
+    const puede = this.opciones.some((opcion) => {
+      if (opcion <= valor) return false;
+      this.valor = opcion;
+      return this.partes.every((parte) => parte.dentroDelTope);
+    });
+    this.valor = valor;
+    return puede;
+  }
+
   /** La opción que está a esos pasos de la actual. */
   aPasos(pasos: number): number | undefined {
     return this.opciones[this.opciones.indexOf(this.valor) + pasos];
@@ -47,34 +59,58 @@ export class Variable {
 
 const COSTE_DE_CAMBIAR = 0.25;
 
+export interface IngredienteDeParte {
+  readonly cantidad: Variable;
+  /** Lo que aporta cada unidad. */
+  readonly aporte: Readonly<Aporte>;
+  /** Entre qué cantidades debe quedar lo que come, contando las raciones. */
+  readonly tope?: Margen;
+}
+
+/** Para que el redondeo de la máquina no cuente como pasarse. */
+const HOLGURA = 1e-9;
+
 /** Lo que come una persona de un plato: sus raciones por lo que aporta cada ingrediente. */
 export class Parte {
   readonly comida: ComidaDePersona;
   private readonly raciones: Variable;
-  private readonly ingredientes: readonly (readonly [Variable, Readonly<Aporte>])[];
+  private readonly ingredientes: readonly IngredienteDeParte[];
 
   constructor(
     comida: ComidaDePersona,
     raciones: Variable,
-    ingredientes: readonly (readonly [Variable, Readonly<Aporte>])[],
+    ingredientes: readonly IngredienteDeParte[],
   ) {
     this.comida = comida;
     this.raciones = raciones;
-    this.ingredientes = ingredientes;
+    // Lo que ya come siempre vale, aunque se pase.
+    this.ingredientes = ingredientes.map(({ cantidad, aporte, tope }) => {
+      if (!tope) return { cantidad, aporte };
+      const come = raciones.valor * cantidad.valor;
+      const minimo = Math.min(tope.minimo, come);
+      return { cantidad, aporte, tope: { minimo, maximo: Math.max(tope.maximo, come) } };
+    });
     comida.partes.push(this);
-    for (const variable of [raciones, ...ingredientes.map(([una]) => una)]) {
+    for (const variable of [raciones, ...ingredientes.map(({ cantidad }) => cantidad)]) {
       if (variable.opciones.length > 1) variable.partes.push(this);
     }
   }
 
   get sePuedeCambiar(): boolean {
-    return [this.raciones, ...this.ingredientes.map(([una]) => una)].some(
+    return [this.raciones, ...this.ingredientes.map(({ cantidad }) => cantidad)].some(
       ({ opciones }) => opciones.length > 1,
     );
   }
 
+  get dentroDelTope(): boolean {
+    return this.ingredientes.every(({ cantidad, tope }) => {
+      const come = this.raciones.valor * cantidad.valor;
+      return !tope || (come >= tope.minimo - HOLGURA && come <= tope.maximo + HOLGURA);
+    });
+  }
+
   sumarEn(total: Aporte): void {
-    for (const [cantidad, aporte] of this.ingredientes) {
+    for (const { cantidad, aporte } of this.ingredientes) {
       const factor = this.raciones.valor * cantidad.valor;
       total.kcal += aporte.kcal * factor;
       total.proteinas += aporte.proteinas * factor;
@@ -219,7 +255,8 @@ export function buscar(dia: Dia, variables: readonly Variable[] = dia.variables)
   const probar = (cambios: readonly (readonly [Variable, number])[]): boolean => {
     const anteriores = cambios.map(([variable]) => variable.valor);
     for (const [variable, valor] of cambios) cambiar(variable, valor);
-    const nuevo = dia.coste;
+    const cabe = cambios.every(([{ partes }]) => partes.every((parte) => parte.dentroDelTope));
+    const nuevo = cabe ? dia.coste : Infinity;
     if (nuevo < coste - MEJORA_MINIMA) {
       coste = nuevo;
       return true;
