@@ -117,6 +117,7 @@ export function FormularioPerfil(propiedades: Propiedades) {
       </div>
       <fieldset className="opciones explicadas">
         <legend>{textos.actividad}</legend>
+        <p className="tenue">{textos.ayudaActividad}</p>
         {ACTIVIDADES.map((actividad) => (
           <label key={actividad}>
             <input

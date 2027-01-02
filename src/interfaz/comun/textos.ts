@@ -363,7 +363,9 @@ export const TEXTOS = {
       pesoActual: (kilos: string, fecha: string) => `Peso: ${kilos}, del ${fecha}.`,
       sexo: 'Sexo para la fórmula',
       sexos: { MUJER: 'Mujer', HOMBRE: 'Hombre' },
-      actividad: 'Actividad de un día normal',
+      actividad: 'Actividad media de la semana',
+      ayudaActividad:
+        'Cuenta todo lo que te mueves en una semana, también los entrenamientos de fuerza, y repártelo entre los siete días. No la cambies según entrenes o descanses.',
       actividades: {
         POCO_ACTIVO: 'Poco activo',
         MODERADO: 'Moderado',
