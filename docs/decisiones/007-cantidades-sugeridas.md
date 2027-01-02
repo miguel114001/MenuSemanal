@@ -12,6 +12,8 @@ Lo que come una persona de cada ingrediente queda entre la mitad y el doble de l
 
 Miguel lo cambió el 2 de enero al probarlo: antes se cambiaban primero las raciones y el tope por ingrediente era del 50 %. Ahora un plato de una sola persona conserva su ración, y la pantalla enseña los gramos de cada ingrediente antes y después. Por dentro, un plato compartido sigue guardando raciones.
 
+Cuando la proteína ya pasa de 2,2 g por kg, seguir subiéndola cuesta mucho, para que se suban antes los hidratos. Con poco coste, el buscador doblaba el pollo y dejaba igual la patata.
+
 Los gramos van de 5 en 5, o de 1 en 1 por debajo de 20 g. Entre dos soluciones parecidas se elige la que menos cambia el día. Cada comida conserva su parte de las calorías, con un margen de una cuarta parte.
 
 No se toca lo fijado, los platos con calorías a mano, lo que lleva algo que una persona debe evitar ni las recetas que también come alguien para quien no se está calculando.
