@@ -7,7 +7,7 @@ Aprobado por Miguel el 1 y el 2 de enero de 2027. Sigue sin usar IA.
 - **Vuestros platos**, si tienen todos los datos y no llevan nada que no convenga a quien lo come.
 - **Combinaciones de ingredientes** de la lista aprobada, como pollo con arroz y calabacín. Están en `dominio/sugerencias/ingredientes.ts` y `combinaciones.ts`. Al aplicarlas se añaden como alimentos sueltos, con los gramos de cada persona.
 
-Un plato vale para una comida si ya se ha puesto en ella en las últimas doce semanas. Si no se ha usado nunca, decide su categoría: «Desayuno» para el desayuno, «Postre» para la media mañana y la merienda, y «Primero», «Segundo» y «Plato único» para la comida y la cena. Falta que Miguel confirme esta regla.
+Un plato vale para una comida si ya se ha puesto en ella en las últimas doce semanas. Si no se ha usado nunca, decide su categoría: «Desayuno» para el desayuno, «Postre» para la media mañana y la merienda, y «Primero», «Segundo» y «Plato único» para la comida y la cena. Miguel lo confirmó el 2 de enero.
 
 ## Qué comidas se rellenan
 
