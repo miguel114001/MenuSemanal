@@ -6,6 +6,7 @@ import type { ServicioPerfiles } from '../../aplicacion/servicio-perfiles';
 import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import { Fecha } from '../../dominio/comun/fecha';
 import type { Persona } from '../../dominio/hogar/hogar';
+import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
 import { metaDe } from '../../dominio/perfil/calcular-meta';
 import type { Perfil } from '../../dominio/perfil/perfil';
 import { ElegirFecha } from '../comun/elegir-fecha';
@@ -16,6 +17,7 @@ import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
 import { usarPlatos } from '../platos/usar-platos';
 import { usarMenu } from '../semana/usar-semana';
+import { usarUsosPorComida } from '../semana/usar-usos';
 import { BorrarPerfil } from './borrar-perfil';
 import { DiaAbierto } from './dia-abierto';
 import { FormularioPerfil } from './formulario-perfil';
@@ -44,6 +46,10 @@ export function PantallaSugerencias(propiedades: Propiedades) {
   const idSemana = elegido.lunesDeSuSemana().aTexto();
   const lunes = useMemo(() => Fecha.desdeTexto(idSemana), [idSemana]);
   const { menu, error: errorMenu } = usarMenu(servicioMenu, lunes);
+  const ayer = usarDia(servicioMenu, elegido, -1);
+  const manana = usarDia(servicioMenu, elegido, 1);
+  const vecinos = useMemo(() => (ayer && manana ? [ayer, manana] : undefined), [ayer, manana]);
+  const usos = usarUsosPorComida(servicioMenu);
   const catalogo = usarPlatos(servicioPlatos, servicioAlimentos);
   const { cargando, perfil, objetivos, error: errorPerfil } = usarPerfiles(servicio, persona.id);
   const { sugerencias, semana } = TEXTOS;
@@ -140,6 +146,10 @@ export function PantallaSugerencias(propiedades: Propiedades) {
         <DiaAbierto
           key={elegido.aTexto()}
           dia={dia}
+          vecinos={vecinos}
+          usos={usos}
+          comidas={perfil?.datos.comidas ?? TIPOS_COMIDA}
+          alRecordarComidas={(comidas) => servicio.recordarComidas(persona.id, comidas)}
           personas={personas}
           visibles={visibles}
           objetivos={objetivos}
@@ -156,10 +166,15 @@ export function PantallaSugerencias(propiedades: Propiedades) {
         <Panel titulo={sugerencias.miPerfil} alCerrar={cerrar}>
           <FormularioPerfil
             perfil={perfil}
-            excluidos={objetivos.find(({ personaId }) => personaId === persona.id)?.excluidos ?? []}
+            elegidos={
+              objetivos.find(({ personaId }) => personaId === persona.id) ?? {
+                excluidos: [],
+                tolerados: [],
+              }
+            }
             servicioAlimentos={servicioAlimentos}
-            alGuardar={async (nuevo, excluidos) => {
-              await servicio.guardar(persona.id, nuevo, excluidos);
+            alGuardar={async (nuevo, elegidos) => {
+              await servicio.guardar(persona.id, nuevo, elegidos);
               cerrar();
             }}
           />
@@ -192,4 +207,13 @@ function motivoDe(perfil: Perfil, nombre: string): string {
   return resultado.tipo === 'SIN_META'
     ? TEXTOS.sugerencias.motivos[resultado.motivo]
     : TEXTOS.sugerencias.sinObjetivo(nombre);
+}
+
+/** El día que está a esos días de distancia, que puede ser de otra semana. */
+function usarDia(servicio: ServicioMenu, desde: Fecha, distancia: number) {
+  const fecha = desde.sumarDias(distancia);
+  const idSemana = fecha.lunesDeSuSemana().aTexto();
+  const lunes = useMemo(() => Fecha.desdeTexto(idSemana), [idSemana]);
+  const { menu } = usarMenu(servicio, lunes);
+  return menu?.dias.find((dia) => dia.fecha.esIgualA(fecha));
 }

@@ -43,11 +43,13 @@ const perfil = {
   necesitaProfesional: false,
   patologias: [],
   metaAMano: null,
+  comidas: ['COMIDA', 'CENA'],
   pesos: { '2027-01-05': 62 },
 };
 const objetivoCon = (meta: unknown) => ({
   versiones: [{ desde: null, meta }],
   excluidos: [],
+  tolerados: [],
   reglas: [],
 });
 const objetivo = objetivoCon({ kcal: 2000, proteinas: 80 });

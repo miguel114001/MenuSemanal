@@ -171,18 +171,18 @@ describe('Servicios', () => {
       const encontrado = { tipo: 'DE_TABLA', nombre: 'Pan', habitual: false, registro } as const;
       await alimentos.guardarUsado(alimentoDe(encontrado));
       await alimentos.guardarUsado(alimentoDe(encontrado));
-      expect(await nombresDe('pan')).toEqual(['GUARDADO: Pan']);
+      expect(await nombresDe('pan')).toEqual(['GUARDADO: Pan', 'DE_TABLA: Pan sin gluten']);
     });
 
     it('ofrece recuperar uno eliminado', async () => {
       const pan = await alimentos.crearManual({ nombre: 'Pan', unidad: 'GRAMOS', valoresPor100 });
       await alimentos.eliminar(pan.id);
-      expect(await nombresDe('pan')).toEqual([]);
+      expect(await nombresDe('pan')).not.toContain('GUARDADO: Pan');
       await expect(
         alimentos.crearManual({ nombre: 'pan', unidad: 'GRAMOS', valoresPor100 }),
       ).rejects.toMatchObject({ existenteId: pan.id, sePuedeRecuperar: true });
       await alimentos.recuperar(pan.id);
-      expect(await nombresDe('pan')).toEqual(['GUARDADO: Pan']);
+      expect(await nombresDe('pan')).toEqual(['GUARDADO: Pan', 'DE_TABLA: Pan sin gluten']);
     });
 
     it('edita uno añadido a mano sin crear versiones iguales', async () => {

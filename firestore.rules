@@ -90,7 +90,8 @@ service cloud.firestore {
 
     function esPerfil(datos) {
       return datos.keys().hasOnly(['nacimiento', 'sexo', 'altura', 'actividad', 'entrenaFuerza',
-          'objetivo', 'ritmo', 'necesitaProfesional', 'patologias', 'metaAMano', 'pesos'])
+          'objetivo', 'ritmo', 'necesitaProfesional', 'patologias', 'metaAMano', 'comidas',
+          'pesos'])
         && datos.nacimiento is string
         && datos.sexo in ['MUJER', 'HOMBRE']
         && datos.altura is number
@@ -101,12 +102,14 @@ service cloud.firestore {
         && datos.necesitaProfesional is bool
         && datos.patologias is list
         && (datos.metaAMano == null || datos.metaAMano is map)
+        && datos.get('comidas', []) is list
         && datos.pesos is map && datos.pesos.size() > 0;
     }
 
     function esObjetivo(datos, perfil) {
-      return datos.keys().hasOnly(['versiones', 'excluidos', 'reglas'])
+      return datos.keys().hasOnly(['versiones', 'excluidos', 'tolerados', 'reglas'])
         && datos.excluidos is list
+        && datos.get('tolerados', []) is list
         && datos.reglas is list
         && datos.versiones is list && datos.versiones.size() > 0
         && esMeta(datos.versiones[datos.versiones.size() - 1].meta, perfil);

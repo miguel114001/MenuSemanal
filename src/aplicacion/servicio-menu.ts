@@ -155,12 +155,13 @@ export class ServicioMenu {
       return actual;
     });
     for (const { antes, despues } of sugeridos) {
-      if (!antes) await this.comprobarContenido(despues.contenido);
+      if (!antes && despues) await this.comprobarContenido(despues.contenido);
     }
     const cambios = registrarCambios(huecos, () => {
       for (const { tipo, antes, despues } of sugeridos) {
         const hueco = menu.hueco(dia.fecha, tipo);
-        if (antes) hueco.actualizar(despues);
+        if (!despues) hueco.quitar(antes?.id ?? '');
+        else if (antes) hueco.actualizar(despues);
         else hueco.agregar(despues.copiar(this.entorno.generarId()));
       }
     });

@@ -1,5 +1,7 @@
 import { useState, type SyntheticEvent } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
+import type { AlimentosElegidos } from '../../aplicacion/servicio-perfiles';
+import { presenciaDe } from '../../dominio/alimentos/delicados';
 import { MetaImposibleError } from '../../dominio/comun/errores';
 import { Fecha } from '../../dominio/comun/fecha';
 import {
@@ -7,7 +9,6 @@ import {
   objetivosDisponibles,
   type ResultadoMeta,
 } from '../../dominio/perfil/calcular-meta';
-import type { AlimentoExcluido } from '../../dominio/perfil/objetivo-diario';
 import { PATOLOGIAS } from '../../dominio/perfil/patologias';
 import { ACTIVIDADES, OBJETIVOS, RITMOS, SEXOS, type Perfil } from '../../dominio/perfil/perfil';
 import { Campo } from '../comun/campo';
@@ -17,23 +18,24 @@ import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
 import { usarIntento } from '../comun/usar-intento';
 import { borradorDe, leerBorrador, type BorradorPerfil } from './borrador-perfil';
-import { ElegirExcluidos } from './elegir-excluidos';
+import { ElegirAlimentos } from './elegir-alimentos';
 
 interface Propiedades {
   /** Sin él, se rellena por primera vez. */
   readonly perfil: Perfil | undefined;
-  readonly excluidos: readonly AlimentoExcluido[];
+  readonly elegidos: AlimentosElegidos;
   readonly servicioAlimentos: ServicioAlimentos;
-  readonly alGuardar: (perfil: Perfil, excluidos: readonly AlimentoExcluido[]) => Promise<void>;
+  readonly alGuardar: (perfil: Perfil, elegidos: AlimentosElegidos) => Promise<void>;
 }
 
 export function FormularioPerfil(propiedades: Propiedades) {
   const { perfil, servicioAlimentos, alGuardar } = propiedades;
   const [borrador, setBorrador] = useState(() => borradorDe(perfil));
-  const [excluidos, setExcluidos] = useState(propiedades.excluidos);
+  const [excluidos, setExcluidos] = useState(propiedades.elegidos.excluidos);
+  const [tolerados, setTolerados] = useState(propiedades.elegidos.tolerados);
   const { avisar, intentar, resultado } = usarIntento(
     () => Promise.resolve(),
-    [borrador, excluidos],
+    [borrador, excluidos, tolerados],
   );
   const { perfil: textos, motivos } = TEXTOS.sugerencias;
   const hoy = Fecha.hoy();
@@ -63,7 +65,7 @@ export function FormularioPerfil(propiedades: Propiedades) {
     ) {
       avisar(motivos[meta.motivo]);
     } else {
-      intentar(() => alGuardar(nuevo, excluidos));
+      intentar(() => alGuardar(nuevo.conComidas(perfil?.datos.comidas), { excluidos, tolerados }));
     }
   };
 
@@ -208,8 +210,18 @@ export function FormularioPerfil(propiedades: Propiedades) {
           <p className="nota">{textos.avisoOvario}</p>
         )}
       </fieldset>
-      <ElegirExcluidos
-        excluidos={excluidos}
+      {borrador.patologias.includes('INTOLERANCIA_LACTOSA') && (
+        <ElegirAlimentos
+          textos={textos.tolerados}
+          elegidos={tolerados}
+          alCambiar={setTolerados}
+          servicio={servicioAlimentos}
+          valen={(alimento) => presenciaDe(alimento, 'lactosa') !== 'NO_LLEVA'}
+        />
+      )}
+      <ElegirAlimentos
+        textos={textos.excluidos}
+        elegidos={excluidos}
         alCambiar={setExcluidos}
         servicio={servicioAlimentos}
       />

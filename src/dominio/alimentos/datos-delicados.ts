@@ -998,4 +998,6 @@ ciqual-20990 N N
 ciqual-20999 N N
 ciqual-20987 N N
 ciqual-31034 N N
+propia-pan-sin-gluten N -
+propia-avena-sin-gluten N N
 `;

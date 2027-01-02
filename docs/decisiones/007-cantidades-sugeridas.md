@@ -20,7 +20,7 @@ No se toca lo fijado, los platos con calorías a mano, lo que lleva algo que una
 
 ## Día a medio planificar
 
-Se reserva la parte habitual del desayuno, la comida y la cena que falten. Una media mañana o una merienda vacías se entienden como que no se hacen.
+Se reserva la parte habitual del desayuno, la comida y la cena que falten. Una media mañana o una merienda vacías se entienden como que no se hacen, salvo que se pida rellenarlas: entonces se proponen como explica la decisión 008.
 
 ## Cómo se busca
 

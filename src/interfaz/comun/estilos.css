@@ -1904,6 +1904,39 @@ select {
   list-style: none;
 }
 
+.por-rellenar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.por-rellenar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.por-rellenar input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--acento);
+}
+
+.otras-opciones summary {
+  padding: 0.6rem 0;
+  color: var(--acento);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.otras-opciones .fila > span {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .ver-ingredientes summary {
   padding: 0.6rem 0;
   font-size: 0.95rem;

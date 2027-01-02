@@ -1,5 +1,6 @@
 import { CantidadNoValidaError, DatosNoValidosError } from '../comun/errores';
 import type { Fecha } from '../comun/fecha';
+import type { TipoComida } from '../menu/tipo-comida';
 import type { Meta } from './meta';
 import type { Patologia } from './patologias';
 
@@ -36,6 +37,8 @@ export interface DatosPerfil {
   readonly patologias: readonly Patologia[];
   /** Sustituye al calculado. */
   readonly metaAMano?: Meta | undefined;
+  /** Las que suele querer rellenar cuando están vacías. Si falta, aún no lo ha elegido. */
+  readonly comidas?: readonly TipoComida[] | undefined;
   /** Al menos uno, y uno por día como mucho. */
   readonly pesos: readonly Peso[];
 }
@@ -85,6 +88,10 @@ export class Perfil {
   conPeso(peso: Peso): Perfil {
     const otros = this.datos.pesos.filter(({ fecha }) => !fecha.esIgualA(peso.fecha));
     return new Perfil({ ...this.datos, pesos: [...otros, peso] });
+  }
+
+  conComidas(comidas: readonly TipoComida[] | undefined): Perfil {
+    return new Perfil({ ...this.datos, comidas });
   }
 
   sinPeso(quitada: Fecha): Perfil {

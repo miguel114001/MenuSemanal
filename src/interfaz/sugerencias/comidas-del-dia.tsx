@@ -7,10 +7,12 @@ import type { Seleccion } from '../../dominio/menu/seleccion';
 import type { TipoComida } from '../../dominio/menu/tipo-comida';
 import type { ObjetivoDiario } from '../../dominio/perfil/objetivo-diario';
 import { avisosDe } from '../../dominio/sugerencias/avisos';
-import type { Motivo, PorQue, Propuesta } from '../../dominio/sugerencias/ajustar-dia';
+import type { Motivo, PorQue } from '../../dominio/sugerencias/ajustar-dia';
+import type { PropuestaDia } from '../../dominio/sugerencias/proponer-dia';
 import { escribirCantidad, escribirKcal, escribirNumero } from '../comun/numeros';
 import { TEXTOS } from '../comun/textos';
 import { colorDe } from '../semana/personas';
+import { OtrasOpciones } from './otras-opciones';
 import type { Consulta } from '../semana/usar-semana';
 
 interface Propiedades {
@@ -21,23 +23,29 @@ interface Propiedades {
   readonly objetivos: readonly ObjetivoDiario[];
   readonly consulta: Consulta;
   /** `undefined` si no se puede sugerir nada, como en los días pasados. */
-  readonly propuesta: Propuesta | undefined;
+  readonly propuesta: PropuestaDia | undefined;
   /** Las comidas cuyos cambios se van a aplicar. */
   readonly elegidas: ReadonlySet<TipoComida>;
   readonly alElegir: (tipo: TipoComida) => void;
   /** Comidas, por su tipo, y platos, por el id de su selección. */
   readonly fijados: ReadonlySet<string>;
   readonly alFijar: (cual: string) => void;
+  /** Las opciones elegidas a mano. */
+  readonly opciones: ReadonlyMap<TipoComida, string>;
+  /** Sin opción, vuelve a lo que había. */
+  readonly alElegirOpcion: (tipo: TipoComida, opcionId: string | undefined) => void;
 }
 
 /** Cada comida en una tarjeta, con lo que hay, lo que se propone y por qué. */
 export function ComidasDelDia(propiedades: Propiedades) {
-  const { dia, visibles } = propiedades;
+  const { dia, visibles, propuesta } = propiedades;
   return (
     <div className="comidas">
       {dia.huecos
-        .filter(({ selecciones }) =>
-          selecciones.some((una) => visibles.some(({ id }) => una.racionDe(id))),
+        .filter(
+          ({ tipo, selecciones }) =>
+            (propuesta?.puestas.has(tipo) ?? false) ||
+            selecciones.some((una) => visibles.some(({ id }) => una.racionDe(id))),
         )
         .map((hueco) => (
           <TarjetaComida key={hueco.tipo} {...propiedades} hueco={hueco} />
@@ -48,16 +56,18 @@ export function ComidasDelDia(propiedades: Propiedades) {
 
 function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida }) {
   const { hueco, visibles, personas, objetivos, consulta, propuesta } = propiedades;
-  const { elegidas, alElegir, fijados, alFijar } = propiedades;
+  const { elegidas, alElegir, fijados, alFijar, opciones, alElegirOpcion } = propiedades;
   const { tipo, fecha } = hueco;
-  const { ajuste } = TEXTOS.sugerencias;
+  const { ajuste, relleno } = TEXTOS.sugerencias;
   const nombre = TEXTOS.comidas[tipo];
   const cambios = propuesta?.cambios.filter((cambio) => cambio.tipo === tipo) ?? [];
   const sinCambio = propuesta?.sinCambio.get(tipo);
   const dondeCambia = [...new Set(propuesta?.cambios.map((cambio) => cambio.tipo))].map(
     (otra) => ajuste.comidas[otra],
   );
-  const nuevos = cambios.filter(({ antes }) => !antes).map(({ despues }) => despues);
+  const nuevos = cambios.flatMap(({ antes, despues }) => (!antes && despues ? [despues] : []));
+  const puesta = propuesta?.puestas.get(tipo);
+  const alternativas = propuesta?.alternativas.get(tipo) ?? [];
   const suyas = hueco.selecciones.filter((una) => visibles.some(({ id }) => una.racionDe(id)));
   const sePuedeFijar =
     propuesta?.personas.some(({ situacion }) => situacion === 'CALCULADA') ?? false;
@@ -92,11 +102,18 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
         ) : (
           <h3>{nombre}</h3>
         )}
-        {candado(tipo, ajuste.comidas[tipo])}
+        {!puesta && candado(tipo, ajuste.comidas[tipo])}
       </header>
       {suyas.map((seleccion) => {
         const despues = cambios.find(({ antes }) => antes === seleccion)?.despues;
         const nombrePlato = consulta.nombreDe(seleccion.contenido);
+        if (puesta) {
+          return (
+            <p key={seleccion.id} className="tenue">
+              {relleno.seQuita(nombrePlato)}
+            </p>
+          );
+        }
         return (
           <div key={seleccion.id}>
             <div className="plato-sugerido">
@@ -143,23 +160,14 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
           </div>
         );
       })}
+      {puesta && <p className="tenue">{relleno.nueva}</p>}
       {nuevos.length > 0 && (
         <div>
-          {nuevos.flatMap((nuevo) =>
-            personas
-              .filter(({ id }) => nuevo.racionDe(id))
-              .map((persona) => (
-                <Linea key={nuevo.id + persona.id} persona={persona} personas={personas}>
-                  <strong>
-                    {ajuste.nuevo(
-                      consulta.nombreDe(nuevo.contenido),
-                      escribirParte(nuevo, persona.id, consulta),
-                    )}
-                    {' · '}
-                    {escribirKcal(kcalDe(nuevo, persona.id))}
-                  </strong>
-                </Linea>
-              )),
+          {nuevos.map((nuevo) => (
+            <Nuevo key={nuevo.id} {...propiedades} nuevo={nuevo} fecha={fecha} />
+          ))}
+          {puesta && puesta.platoId === undefined && ESTAN_EN_CRUDO.has(tipo) && (
+            <p className="tenue">{relleno.enCrudo}</p>
           )}
         </div>
       )}
@@ -170,7 +178,79 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
           {sinCambio === 'NO_HACE_FALTA' && ` ${ajuste.dondeCambia(dondeCambia)}`}
         </p>
       )}
+      {alternativas.length > 0 && (
+        <OtrasOpciones
+          // Al elegir una se cierra, para ver la comida nueva.
+          key={puesta?.id}
+          tipo={tipo}
+          fecha={fecha}
+          opciones={alternativas}
+          visibles={visibles}
+          consulta={consulta}
+          alElegir={(opcionId) => {
+            alElegirOpcion(tipo, opcionId);
+          }}
+        />
+      )}
+      {suyas.length > 0 && opciones.has(tipo) && (
+        <button
+          type="button"
+          className="boton secundario"
+          onClick={() => {
+            alElegirOpcion(tipo, undefined);
+          }}
+        >
+          {relleno.dejar}
+        </button>
+      )}
     </section>
+  );
+}
+
+/** Lo que se pesa antes de cocinarlo. */
+const ESTAN_EN_CRUDO: ReadonlySet<TipoComida> = new Set(['COMIDA', 'CENA']);
+
+interface PropiedadesNuevo extends Pick<Propiedades, 'personas' | 'visibles' | 'consulta'> {
+  readonly nuevo: Seleccion;
+  readonly fecha: MenuDia['fecha'];
+}
+
+/** Un plato o un alimento que aún no está en la comida. */
+function Nuevo({ nuevo, personas, visibles, consulta, fecha }: PropiedadesNuevo) {
+  const { ajuste } = TEXTOS.sugerencias;
+  const nombre = consulta.nombreDe(nuevo.contenido);
+  const esPlato = nuevo.contenido.tipo === 'PLATO';
+  return (
+    <div>
+      <div className="plato-sugerido">
+        <strong>{ajuste.nuevo(nombre)}</strong>
+      </div>
+      {visibles
+        .filter(({ id }) => nuevo.racionDe(id))
+        .map((persona) => {
+          const total = consulta.calcular((una) => una.deSeleccion(nuevo, persona.id, fecha));
+          return (
+            <Fragment key={persona.id}>
+              <Linea persona={persona} personas={personas}>
+                <span>
+                  {!esPlato && `${escribirParte(nuevo, persona.id, consulta)} · `}
+                  {escribirKcal(total?.valores.kcal ?? null)}
+                </span>
+              </Linea>
+              {esPlato && (
+                <Ingredientes
+                  etiqueta={ajuste.ingredientesDe(nombre, persona.nombre)}
+                  antes={nuevo}
+                  despues={undefined}
+                  personaId={persona.id}
+                  consulta={consulta}
+                  fecha={fecha}
+                />
+              )}
+            </Fragment>
+          );
+        })}
+    </div>
   );
 }
 

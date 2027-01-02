@@ -1,3 +1,4 @@
+import { ANADIDOS } from '../dominio/alimentos/anadidos';
 import { OCULTOS } from '../dominio/alimentos/ocultos';
 import {
   Alimento,
@@ -231,7 +232,7 @@ export class ServicioAlimentos {
 
   private async obtenerCatalogo(): Promise<RegistroFuente[]> {
     const tablas = await Promise.all(this.fuentes.map((fuente) => fuente.obtenerTodos()));
-    const registros = tablas.flat();
+    const registros = [...tablas.flat(), ...ANADIDOS];
     const ids = new Set(registros.map(idDeRegistro));
     const porNombre = new Map<string, RegistroFuente>();
     for (const registro of registros) {

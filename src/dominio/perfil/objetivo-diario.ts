@@ -3,9 +3,9 @@ import { Historial } from '../comun/historial';
 import type { Meta } from './meta';
 import type { ReglaAlimentacion } from './patologias';
 
-export interface AlimentoExcluido {
+export interface AlimentoElegido {
   readonly id: string;
-  /** El que tenía al excluirlo, porque puede no estar entre los guardados. */
+  /** El que tenía al elegirlo, porque puede no estar entre los guardados. */
   readonly nombre: string;
 }
 
@@ -14,7 +14,9 @@ export interface ObjetivoDiario {
   readonly personaId: string;
   /** `undefined` mientras no tiene ninguna. */
   readonly metas: Historial<Meta | undefined>;
-  readonly excluidos: readonly AlimentoExcluido[];
+  readonly excluidos: readonly AlimentoElegido[];
+  /** Con lactosa, pero los tolera aunque su regla los evite. */
+  readonly tolerados: readonly AlimentoElegido[];
   readonly reglas: readonly ReglaAlimentacion[];
 }
 
