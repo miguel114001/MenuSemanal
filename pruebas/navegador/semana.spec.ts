@@ -251,6 +251,12 @@ test('muestra los macros del día y su reparto', async ({ page }) => {
   await expect(panel(page).getByText('0,9 g · 4 %')).toBeVisible();
 });
 
+test('no muestra la media de la semana', async ({ page }) => {
+  await expect(martes(page).getByRole('button', { name: /^Ana:/ })).toBeVisible();
+  await expect(page.getByText('Media de la semana')).toHaveCount(0);
+});
+
+/* Vuelve a hacer falta si se recupera «Media de la semana».
 test('muestra la media de la semana de cada persona y su detalle', async ({ page }) => {
   const medias = page.locator('.medias');
   await expect(medias.getByRole('button', { name: /^Ana:/ })).toHaveText('Ana: —');
@@ -283,6 +289,7 @@ test('muestra la media de la semana de cada persona y su detalle', async ({ page
   await detalle.getByRole('radio', { name: 'Luis' }).check({ force: true });
   await expect(detalle.getByRole('radio', { name: 'Luis' })).toBeChecked();
 });
+*/
 
 test('deshace lo añadido y vuelve al mismo día desde otra pantalla', async ({ page }) => {
   await ponerYogur(page);

@@ -154,7 +154,7 @@ export const TEXTOS = {
     macrosCortos: (proteinas: string, hidratos: string, grasas: string) =>
       `P\u00A0${proteinas} · H\u00A0${hidratos} · G\u00A0${grasas}`,
     leyendaMacros:
-      'P: proteínas, H: hidratos y G: grasas, en gramos. Pulsa un total o una media para ver el detalle.',
+      'P: proteínas, H: hidratos y G: grasas, en gramos. Pulsa un total para ver el detalle.',
     kcalDe: (nombre: string, kcal: string) => `${nombre}: ${kcal}`,
     anadirA: (comida: string, dia: string) => `Añadir a ${comida} del ${dia}`,
     quizaSinGuardar:

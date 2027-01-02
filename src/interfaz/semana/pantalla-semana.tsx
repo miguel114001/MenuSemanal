@@ -7,7 +7,7 @@ import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import { Fecha } from '../../dominio/comun/fecha';
 import type { Persona } from '../../dominio/hogar/hogar';
 import type { HuecoComida } from '../../dominio/menu/hueco-comida';
-import type { MenuDia, MenuSemanal } from '../../dominio/menu/menu-semanal';
+import type { MenuDia /* , MenuSemanal */ } from '../../dominio/menu/menu-semanal';
 import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
 import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
 import { ElegirFecha } from '../comun/elegir-fecha';
@@ -175,6 +175,7 @@ export function PantallaSemana(propiedades: Propiedades) {
           ))}
         </div>
       )}
+      {/* Oculta a petición de Miguel. Para recuperarla, buscar «Media de la semana» en este archivo.
       {menu && (
         <Medias
           menu={menu}
@@ -185,6 +186,7 @@ export function PantallaSemana(propiedades: Propiedades) {
           alAbrir={setAbierto}
         />
       )}
+      */}
       {menu && <p className="tenue leyenda">{semana.leyendaMacros}</p>}
       {abierto?.tipo !== 'COMIDA' && avisos}
       {menu && abiertoDia && abierto.tipo === 'COMIDA' && (
@@ -331,6 +333,8 @@ function Dia({
   );
 }
 
+/* «Media de la semana», oculta. Sin ella no se llega a `PanelResumen`, que se conserva.
+   Al recuperarla, `leyendaMacros` debe volver a decir «Pulsa un total o una media».
 interface PropiedadesMedias extends Pick<
   PropiedadesDia,
   'personas' | 'visibles' | 'consulta' | 'abierto' | 'alAbrir'
@@ -338,7 +342,7 @@ interface PropiedadesMedias extends Pick<
   readonly menu: MenuSemanal;
 }
 
-/** La media por día de cada persona. */
+// La media por día de cada persona.
 function Medias({ menu, personas, visibles, consulta, abierto, alAbrir }: PropiedadesMedias) {
   return (
     <section className="medias">
@@ -366,6 +370,7 @@ function Medias({ menu, personas, visibles, consulta, abierto, alAbrir }: Propie
     </section>
   );
 }
+*/
 
 interface PropiedadesTotal {
   readonly nombre: string;
