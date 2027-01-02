@@ -1,5 +1,5 @@
 import type { RepositorioAlimentos } from '../dominio/alimentos/repositorio-alimentos';
-import { DatosNoValidosError } from '../dominio/comun/errores';
+import { DatosNoValidosError, DiaCambiadoError } from '../dominio/comun/errores';
 import type { Fecha } from '../dominio/comun/fecha';
 import {
   buscarConflictos,
@@ -12,12 +12,13 @@ import {
 import { duplicarComida, type ModoDuplicar } from '../dominio/menu/duplicar-comida';
 import type { HuecoComida } from '../dominio/menu/hueco-comida';
 import type { AlFallar } from '../dominio/comun/repositorio';
-import type { MenuSemanal } from '../dominio/menu/menu-semanal';
+import type { MenuDia, MenuSemanal } from '../dominio/menu/menu-semanal';
 import type { RepositorioMenus } from '../dominio/menu/repositorio-menus';
 import { Seleccion, type Contenido } from '../dominio/menu/seleccion';
 import type { TipoComida } from '../dominio/menu/tipo-comida';
 import type { Receta } from '../dominio/platos/composicion';
 import type { RepositorioPlatos } from '../dominio/platos/repositorio-platos';
+import type { CambioSugerido } from '../dominio/sugerencias/ajustar-dia';
 import { comprobarIngredientes } from './comprobar-ingredientes';
 import type { Entorno } from './entorno';
 import { obtenerExistente } from './obtener-existente';
@@ -134,6 +135,37 @@ export class ServicioMenu {
     return this.cambiar(lugar, (hueco) => {
       hueco.modificar(seleccionId, (seleccion) => seleccion.conAjuste(ajuste));
     });
+  }
+
+  /**
+   * Aplica a la vez los cambios que se han elegido de una sugerencia. Si el día ya no es el que se usó
+   * para calcularla, no aplica ninguno.
+   */
+  async aplicarSugerencia(
+    dia: MenuDia,
+    sugeridos: readonly CambioSugerido[],
+  ): Promise<CambioSeleccion[]> {
+    const menu = await this.menus.obtener(dia.fecha);
+    const huecos = dia.huecos.map(({ tipo, selecciones }) => {
+      const actual = menu.hueco(dia.fecha, tipo);
+      const esIgual =
+        actual.selecciones.length === selecciones.length &&
+        selecciones.every((una) => actual.seleccion(una.id)?.tieneLoMismoQue(una));
+      if (!esIgual) throw new DiaCambiadoError('El día ha cambiado después de la sugerencia.');
+      return actual;
+    });
+    for (const { antes, despues } of sugeridos) {
+      if (!antes) await this.comprobarContenido(despues.contenido);
+    }
+    const cambios = registrarCambios(huecos, () => {
+      for (const { tipo, antes, despues } of sugeridos) {
+        const hueco = menu.hueco(dia.fecha, tipo);
+        if (antes) hueco.actualizar(despues);
+        else hueco.agregar(despues.copiar(this.entorno.generarId()));
+      }
+    });
+    await this.menus.guardarCambios(cambios);
+    return cambios;
   }
 
   async duplicarComida(

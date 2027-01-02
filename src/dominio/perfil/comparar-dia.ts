@@ -18,16 +18,26 @@ export interface Comparacion {
 export function compararDia(valores: ValoresNutricionales, meta: Meta): Comparacion | undefined {
   const { kcal, proteinas, grasas, hidratos } = valores;
   if (kcal === null || proteinas === null || grasas === null || hidratos === null) return undefined;
-  const margenes = margenesDe(meta);
-  return {
+  const margenes = margenesDelDia(meta, proteinas);
+  const resto = {
     kcal: situar(kcal, {
       minimo: meta.kcal * (1 - MARGEN_KCAL),
       maximo: meta.kcal * (1 + MARGEN_KCAL),
     }),
     proteinas: Math.round(proteinas) < meta.proteinas ? 'FALTA' : 'CUMPLE',
     grasas: situar(grasas, margenes.grasas),
-    hidratos: situar(hidratos, margenes.hidratos),
-  };
+  } as const;
+  const cumple = Object.values(resto).every((estado) => estado === 'CUMPLE');
+  // Los hidratos son lo que queda: si lo demás cumple, no pueden fallar.
+  return { ...resto, hidratos: cumple ? 'CUMPLE' : situar(hidratos, margenes.hidratos) };
+}
+
+/** Pasarse de proteína está permitido, y deja menos sitio para los hidratos. */
+export function margenesDelDia(
+  meta: Meta,
+  proteinas: number | null,
+): ReturnType<typeof margenesDe> {
+  return margenesDe({ ...meta, proteinas: Math.max(meta.proteinas, proteinas ?? 0) });
 }
 
 /** Sin decimales, como se ven en la pantalla. */

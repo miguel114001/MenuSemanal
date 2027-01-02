@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from 'react';
 import type { AlimentoManual } from '../../aplicacion/servicio-alimentos';
 import type { Alimento, Unidad } from '../../dominio/alimentos/alimento';
+import { DELICADOS, type Marcas, type Presencia } from '../../dominio/alimentos/delicados';
 import {
   COMPLEMENTARIOS,
   NUTRIENTES,
@@ -9,6 +10,7 @@ import {
 } from '../../dominio/nutricion/valores-nutricionales';
 import { Campo } from '../comun/campo';
 import { escribirParaEditar, leerNumero } from '../comun/numeros';
+import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
 import { usarIntento } from '../comun/usar-intento';
 
@@ -19,6 +21,8 @@ interface Propiedades {
   readonly alGuardar: (datos: AlimentoManual) => Promise<void>;
   readonly alRecuperar: (id: string) => Promise<void>;
 }
+
+const PRESENCIAS = ['LLEVA', 'NO_LLEVA', 'SIN_CONFIRMAR'] as const;
 
 /** Para los alimentos que no están en las tablas. */
 export function FormularioAlimento({
@@ -41,12 +45,14 @@ export function FormularioAlimento({
     saturadas: escribirParaEditar(ficha?.valoresPor100.saturadas),
     sal: escribirParaEditar(ficha?.valoresPor100.sal),
   });
+  const [marcas, setMarcas] = useState<Marcas>(ficha?.marcas ?? {});
   const { avisar, intentar, resultado } = usarIntento(alRecuperar, [
     nombre,
     marca,
     unidad,
     peso,
     valores,
+    marcas,
   ]);
   const { alimentos } = TEXTOS;
   const simbolo = unidad === 'GRAMOS' ? 'g' : 'ml';
@@ -81,6 +87,7 @@ export function FormularioAlimento({
         unidad,
         valoresPor100: { kcal, proteinas, hidratos, grasas, fibra, saturadas, sal },
         cantidadPorUnidad: cantidadPorUnidad ?? undefined,
+        marcas,
       }),
     );
   };
@@ -143,6 +150,23 @@ export function FormularioAlimento({
         valor={peso}
         alCambiar={setPeso}
       />
+      <fieldset className="marcas">
+        <legend>{alimentos.marcas}</legend>
+        {DELICADOS.map((cual) => (
+          <div key={cual}>
+            <span aria-hidden>{alimentos.delicados[cual]}</span>
+            <Segmentos
+              etiqueta={alimentos.delicados[cual]}
+              opciones={PRESENCIAS.map((valor) => ({ valor, texto: alimentos.presencias[valor] }))}
+              valor={aPresencia(marcas[cual])}
+              alCambiar={(valor) => {
+                setMarcas((anteriores) => ({ ...anteriores, [cual]: dePresencia(valor) }));
+              }}
+            />
+          </div>
+        ))}
+        <p className="tenue">{alimentos.ayudaMarcas}</p>
+      </fieldset>
       <div className="guardar">
         {resultado}
         <button type="submit" className="boton">
@@ -151,4 +175,13 @@ export function FormularioAlimento({
       </div>
     </form>
   );
+}
+
+function aPresencia(marca: boolean | undefined): Presencia {
+  if (marca === undefined) return 'SIN_CONFIRMAR';
+  return marca ? 'LLEVA' : 'NO_LLEVA';
+}
+
+function dePresencia(presencia: Presencia): boolean | undefined {
+  return presencia === 'SIN_CONFIRMAR' ? undefined : presencia === 'LLEVA';
 }

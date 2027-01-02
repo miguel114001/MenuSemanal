@@ -15,11 +15,9 @@ import { Panel } from '../comun/panel';
 import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
 import { usarPlatos } from '../platos/usar-platos';
-import { colorDe } from '../semana/personas';
-import { usarConsulta, usarMenu } from '../semana/usar-semana';
+import { usarMenu } from '../semana/usar-semana';
 import { BorrarPerfil } from './borrar-perfil';
-import { ComidasDelDia } from './comidas-del-dia';
-import { EstadoDelDia } from './estado-del-dia';
+import { DiaAbierto } from './dia-abierto';
 import { FormularioPerfil } from './formulario-perfil';
 import { Pesos } from './pesos';
 import { usarPerfiles } from './usar-perfiles';
@@ -47,7 +45,6 @@ export function PantallaSugerencias(propiedades: Propiedades) {
   const lunes = useMemo(() => Fecha.desdeTexto(idSemana), [idSemana]);
   const { menu, error: errorMenu } = usarMenu(servicioMenu, lunes);
   const catalogo = usarPlatos(servicioPlatos, servicioAlimentos);
-  const consulta = usarConsulta(catalogo.todos, catalogo.alimentos);
   const { cargando, perfil, objetivos, error: errorPerfil } = usarPerfiles(servicio, persona.id);
   const { sugerencias, semana } = TEXTOS;
   const problema = errorMenu ?? catalogo.error ?? errorPerfil;
@@ -140,40 +137,20 @@ export function PantallaSugerencias(propiedades: Propiedades) {
         </section>
       )}
       {!cargando && dia && (
-        <div className="sugerencias">
-          <div className="estados">
-            {visibles.map(({ id, nombre }) => {
-              const tieneAlgo = dia.huecos.some((hueco) =>
-                hueco.selecciones.some((seleccion) => seleccion.racionDe(id)),
-              );
-              const objetivo = objetivos.find(({ personaId }) => personaId === id);
-              const suyo = id === persona.id ? perfil : undefined;
-              return (
-                <EstadoDelDia
-                  key={id}
-                  nombre={nombre}
-                  color={colorDe(personas, id)}
-                  meta={objetivo?.metas.vigenteEn(elegido)}
-                  sinMeta={<p>{suyo ? motivoDe(suyo, nombre) : sugerencias.sinObjetivo(nombre)}</p>}
-                  total={
-                    tieneAlgo
-                      ? consulta.calcular((calculadora) => calculadora.deDia(dia, id))
-                      : undefined
-                  }
-                />
-              );
-            })}
-            <p className="tenue">{sugerencias.orientacion}</p>
-          </div>
-          {dia.huecos.every((hueco) => hueco.estaVacia()) ? (
-            <div className="vacio">
-              <p>{sugerencias.vacio}</p>
-              <a href="#semana">{sugerencias.planificar}</a>
-            </div>
-          ) : (
-            <ComidasDelDia dia={dia} personas={personas} visibles={visibles} consulta={consulta} />
-          )}
-        </div>
+        <DiaAbierto
+          key={elegido.aTexto()}
+          dia={dia}
+          personas={personas}
+          visibles={visibles}
+          objetivos={objetivos}
+          platos={catalogo.todos}
+          alimentos={catalogo.alimentos}
+          servicioMenu={servicioMenu}
+          servicioAlimentos={servicioAlimentos}
+          sinMeta={({ id, nombre }) =>
+            id === persona.id && perfil ? motivoDe(perfil, nombre) : sugerencias.sinObjetivo(nombre)
+          }
+        />
       )}
       {abierto === 'PERFIL' && (
         <Panel titulo={sugerencias.miPerfil} alCerrar={cerrar}>

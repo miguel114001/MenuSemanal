@@ -64,8 +64,13 @@ export class CalculadoraNutricion {
     return this.deComposicion(platoId, this.vigente(platoId, fecha), fecha);
   }
 
-  private vigente(platoId: string, fecha: Fecha): Composicion {
+  /** La receta o los valores de un plato que valen en una fecha. */
+  vigente(platoId: string, fecha: Fecha): Composicion {
     return buscar(this.platos, platoId).composiciones.vigenteEn(fecha);
+  }
+
+  alimento(id: string): Alimento {
+    return buscar(this.alimentos, id);
   }
 
   private deComposicion(

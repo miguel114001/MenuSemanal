@@ -1,5 +1,6 @@
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { Alimento, Origen } from '../../dominio/alimentos/alimento';
+import { DELICADOS, presenciaEnTablas } from '../../dominio/alimentos/delicados';
 import { gramosPorMililitro } from '../../dominio/alimentos/densidades';
 import { idDeRegistro, type RegistroFuente } from '../../dominio/alimentos/fuente-alimentos';
 import { valorPropioDe } from '../../dominio/alimentos/tabla-propia';
@@ -24,6 +25,7 @@ export function DetalleRegistro({ registro }: { readonly registro: RegistroFuent
         enTablaPropia={registro.enTablaPropia ?? false}
       />
       <Equivalencia id={idDeRegistro(registro)} />
+      <GlutenYLactosa id={idDeRegistro(registro)} />
     </>
   );
 }
@@ -46,6 +48,7 @@ export function DetalleGuardado({ alimento, servicio, alTerminar, alEliminar }: 
         <TablaValores valores={valoresPor100} titulo={TEXTOS.alimentos.por100[unidad]} />
         <Procedencia id={id} valores={valoresPor100} enTablaPropia={origen === 'PROPIA'} />
         <Equivalencia id={id} />
+        <GlutenYLactosa id={id} />
         <PesoUnidad
           inicial={cantidadPorUnidad}
           alGuardar={(gramos) => servicio.indicarCantidadPorUnidad(id, gramos)}
@@ -118,4 +121,15 @@ function Equivalencia({ id }: { readonly id: string }) {
   const densidad = gramosPorMililitro(id);
   if (densidad === undefined) return null;
   return <p className="tenue">{TEXTOS.alimentos.equivalencia(escribirGramos(densidad * 100))}</p>;
+}
+
+function GlutenYLactosa({ id }: { readonly id: string }) {
+  const { delicados, presenciasFijas } = TEXTOS.alimentos;
+  return (
+    <p className="tenue">
+      {DELICADOS.map(
+        (cual) => `${delicados[cual]}: ${presenciasFijas[presenciaEnTablas(id, cual)]}.`,
+      ).join(' ')}
+    </p>
+  );
 }

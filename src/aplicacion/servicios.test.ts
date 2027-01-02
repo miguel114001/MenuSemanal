@@ -8,12 +8,14 @@ import type {
 import { ValoresNutricionales } from '../dominio/nutricion/valores-nutricionales';
 import {
   DatosNoValidosError,
+  DiaCambiadoError,
   IngredienteFijoError,
   NombreRepetidoError,
   PlatoArchivadoError,
 } from '../dominio/comun/errores';
 import { Fecha } from '../dominio/comun/fecha';
 import { CATEGORIAS_INICIALES, type Grupo } from '../dominio/grupos/grupo';
+import { Seleccion } from '../dominio/menu/seleccion';
 import { Receta, ValoresDirectos } from '../dominio/platos/composicion';
 import type { Plato } from '../dominio/platos/plato';
 import {
@@ -100,6 +102,23 @@ describe('Servicios', () => {
     (await repositorioMenus.obtener(fecha)).hueco(fecha, tipo).selecciones;
 
   describe('ServicioAlimentos', () => {
+    it('guarda si uno a mano lleva gluten o lactosa, y se puede corregir', async () => {
+      const datos = { nombre: 'Pan de maíz', unidad: 'GRAMOS', valoresPor100 } as const;
+      const { id } = await alimentos.crearManual({ ...datos, marcas: { gluten: false } });
+      const pan = async () => {
+        const [primero] = await alimentos.buscar('pan de maíz');
+        return primero?.tipo === 'GUARDADO' ? primero.alimento.fichas.actual.marcas : undefined;
+      };
+      expect(await pan()).toEqual({ gluten: false });
+      await alimentos.editarManual(id, { ...datos, marcas: { gluten: true, lactosa: false } });
+      expect(await pan()).toEqual({ gluten: true, lactosa: false });
+    });
+
+    it('encuentra por su id ingredientes de las tablas sin usar', async () => {
+      const encontrados = await alimentos.obtenerDeTablas(['bedca-Arroz', 'bedca-otro']);
+      expect(encontrados.map(({ nombre }) => nombre)).toEqual(['Arroz']);
+    });
+
     it('«arroz» da siempre el mismo ingrediente, aunque haya otros parecidos guardados', async () => {
       await alimentos.crearManual({ nombre: 'Arroz inflado', unidad: 'GRAMOS', valoresPor100 });
       expect(await nombresDe('arroz')).toEqual([
@@ -312,6 +331,36 @@ describe('Servicios', () => {
   });
 
   describe('ServicioMenu', () => {
+    it('aplica a la vez lo elegido de una sugerencia, y se deshace entero', async () => {
+      const plato = await crearPlato('Lentejas');
+      await menu.agregar(comida, unPlato(plato.id), ['ana']);
+      const dia = (await repositorioMenus.obtener(martes)).dias[1];
+      const [antes] = await platosEn(comida);
+      if (!dia || !antes) throw new Error('Falta el plato.');
+      const arroz = await guardarPrimero('arroz');
+      const nuevo = Seleccion.para(
+        'nuevo',
+        { tipo: 'ALIMENTO', alimentoId: arroz.id, medida: 'BASE' },
+        ['ana'],
+        60,
+      );
+      const sugeridos = [
+        { tipo: 'COMIDA', antes, despues: antes.cambiarRaciones('ana', 1.5) },
+        { tipo: 'COMIDA', antes: undefined, despues: nuevo },
+      ] as const;
+      const cambios = await menu.aplicarSugerencia(dia, sugeridos);
+      const puestos = await platosEn(comida);
+      expect(puestos.map(({ raciones }) => raciones[0]?.cantidad)).toEqual([1.5, 60]);
+      expect(puestos[1]?.id).not.toBe('nuevo');
+
+      // El día ya no es el de la sugerencia, así que no se aplica nada.
+      await expect(menu.aplicarSugerencia(dia, sugeridos)).rejects.toThrow(DiaCambiadoError);
+      expect(await platosEn(comida)).toHaveLength(2);
+
+      await menu.deshacer(cambios);
+      expect((await platosEn(comida)).map(({ raciones }) => raciones[0]?.cantidad)).toEqual([1]);
+    });
+
     it('ajusta un plato en una sola comida, sin cambiar el plato', async () => {
       const paella = await crearPlato('Paella');
       await menu.agregar(comida, unPlato(paella.id), ['ana']);
