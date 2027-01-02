@@ -107,35 +107,37 @@ export function PantallaSugerencias(propiedades: Propiedades) {
           </button>
           <ElegirFecha valor={elegido} alCambiar={alCambiarDia} />
         </div>
+        {perfil && (
+          <div className="acciones">
+            <button type="button" className="boton secundario" onClick={abrirPerfil}>
+              <UserRound aria-hidden />
+              {sugerencias.miPerfil}
+            </button>
+            <button
+              type="button"
+              className="boton secundario"
+              onClick={() => {
+                setAbierto('PESOS');
+              }}
+            >
+              <Scale aria-hidden />
+              {sugerencias.apuntarPeso}
+            </button>
+          </div>
+        )}
       </header>
       {problema !== undefined && <p role="alert">{mensajeDeError(problema)}</p>}
       {(cargando || !dia) && problema === undefined && <p>{TEXTOS.cargando}</p>}
       {!cargando && !perfil && (
-        <section className="tarjeta formulario empezar">
-          <h2>{sugerencias.empieza}</h2>
-          <p>{sugerencias.paraQueSirve}</p>
+        <section className="empezar">
+          <div>
+            <h2>{sugerencias.empieza}</h2>
+            <p>{sugerencias.paraQueSirve}</p>
+          </div>
           <button type="button" className="boton" onClick={abrirPerfil}>
             {sugerencias.rellenar}
           </button>
         </section>
-      )}
-      {perfil && (
-        <div className="acciones">
-          <button type="button" className="boton secundario" onClick={abrirPerfil}>
-            <UserRound aria-hidden />
-            {sugerencias.miPerfil}
-          </button>
-          <button
-            type="button"
-            className="boton secundario"
-            onClick={() => {
-              setAbierto('PESOS');
-            }}
-          >
-            <Scale aria-hidden />
-            {sugerencias.apuntarPeso}
-          </button>
-        </div>
       )}
       {!cargando && dia && (
         <div className="sugerencias">
