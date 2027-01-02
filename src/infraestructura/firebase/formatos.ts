@@ -59,6 +59,8 @@ const esquemaAlimento = z.object({
       origen: z.enum(['BEDCA', 'CIQUAL', 'PROPIA', 'MANUAL']),
       valoresPor100: esquemaValores,
       cantidadPorUnidad: numeroOpcional,
+      gluten: z.boolean().nullable().default(null),
+      lactosa: z.boolean().nullable().default(null),
     }),
   ),
 });
@@ -175,6 +177,8 @@ export function escribirAlimento(alimento: Alimento): DocumentoAlimento {
       origen: valor.origen,
       valoresPor100: escribirValores(valor.valoresPor100),
       cantidadPorUnidad: valor.cantidadPorUnidad ?? null,
+      gluten: valor.marcas?.gluten ?? null,
+      lactosa: valor.marcas?.lactosa ?? null,
     })),
   };
 }
@@ -196,6 +200,10 @@ export function leerAlimento(id: string, datos: unknown): Alimento {
         origen: ficha.origen,
         valoresPor100: new ValoresNutricionales(completarValores(id, ficha.valoresPor100)),
         cantidadPorUnidad: ficha.cantidadPorUnidad ?? undefined,
+        marcas: {
+          ...(ficha.gluten !== null && { gluten: ficha.gluten }),
+          ...(ficha.lactosa !== null && { lactosa: ficha.lactosa }),
+        },
       })),
     ).transformar((ficha) => ({
       ...ficha,

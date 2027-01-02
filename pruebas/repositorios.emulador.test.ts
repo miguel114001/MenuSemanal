@@ -80,12 +80,17 @@ describe('Repositorios de Firestore', () => {
     await ana.alimentos.editarManual(arroz.id, {
       nombre: 'Arroz',
       valoresPor100: { ...valoresPor100, kcal: 360 },
+      marcas: { gluten: false },
     });
     await ana.enviar();
     expect(await luis.repositorios.alimentos.obtener(arroz.id)).toEqual(
       await ana.repositorios.alimentos.obtener(arroz.id),
     );
     const leido = await luis.repositorios.alimentos.obtener(arroz.id);
+    expect(leido?.fichas.versiones.map(({ valor }) => valor.marcas)).toEqual([
+      { gluten: false },
+      { gluten: false },
+    ]);
     expect(leido?.fichas.versiones.map(({ desde }) => desde?.aTexto())).toEqual([
       undefined,
       '2027-01-04',

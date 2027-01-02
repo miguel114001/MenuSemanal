@@ -4,6 +4,8 @@ const contar = (cuantos: number, uno: string, varios: string) =>
 
 const escribirDias = (dias: number) => (dias === 1 ? '1 día' : `${String(dias)} días`);
 
+const LISTA = new Intl.ListFormat('es');
+
 /** Todos los textos de pantalla, separados de la lógica. */
 export const TEXTOS = {
   nombre: 'Menú semanal',
@@ -49,6 +51,19 @@ export const TEXTOS = {
     trazas: (nutrientes: string) => `BEDCA indica trazas de ${nutrientes}: cuentan como 0.`,
     deCiqual: (nutrientes: string, codigo: string) =>
       `BEDCA no da estos valores: ${nutrientes}. Son los de CIQUAL, alimento ${codigo}.`,
+    marcas: 'Gluten y lactosa (opcional)',
+    ayudaMarcas: 'Mira la etiqueta. Si no lo sabes, no se sugerirá a quien deba evitarlo.',
+    delicados: { gluten: 'Gluten', lactosa: 'Lactosa' },
+    presencias: {
+      LLEVA: 'Lleva',
+      NO_LLEVA: 'No lleva',
+      SIN_CONFIRMAR: 'No lo sé',
+    },
+    presenciasFijas: {
+      LLEVA: 'lleva',
+      NO_LLEVA: 'no lleva',
+      SIN_CONFIRMAR: 'sin confirmar, mira la etiqueta',
+    },
     tablaPropia: 'Ingrediente de vuestra tabla. Sus valores son fijos.',
     tablasOficiales: {
       CIQUAL: 'Francia (CIQUAL)',
@@ -274,6 +289,62 @@ export const TEXTOS = {
     complementarioIncompleto: (nombre: string, valor: string) => `${nombre}: al menos ${valor}`,
     salDeCocina: 'La sal no incluye la que añadís al cocinar.',
     orientacion: 'Es una orientación, no un consejo médico.',
+    pasado: 'Los días pasados solo se pueden consultar.',
+    de: (antes: string, despues: string) => `${antes} → ${despues}`,
+    ajuste: {
+      receta: 'Receta',
+      porRacion: (cantidad: string) => `${cantidad} por ración`,
+      nuevo: (alimento: string, cantidad: string) => `+ ${alimento}, ${cantidad}`,
+      aplicarEn: (comida: string) => `Aplicar los cambios: ${comida}`,
+      fijar: (que: string) => `Fijar ${que} para que no cambie`,
+      motivos: {
+        MAS_KCAL: (quien: string, son: boolean) =>
+          `${quien} ${son ? 'necesitan' : 'necesita'} más calorías.`,
+        MENOS_KCAL: (quien: string, son: boolean) =>
+          `${quien} ${son ? 'necesitan' : 'necesita'} menos calorías.`,
+        MAS_PROTEINA: (quien: string, son: boolean) =>
+          `${quien} ${son ? 'necesitan' : 'necesita'} más proteína.`,
+        EQUILIBRIO: (quien: string) => `Equilibra el día de ${quien}.`,
+      },
+      losDos: 'Los dos',
+      deLosDos: 'los dos',
+      comidas: {
+        DESAYUNO: 'el desayuno',
+        MEDIA_MANANA: 'la media mañana',
+        COMIDA: 'la comida',
+        MERIENDA: 'la merienda',
+        CENA: 'la cena',
+      },
+      pendientes: (nombre: string, comidas: readonly string[], kcal: string) =>
+        `A ${nombre} le ${comidas.length === 1 ? 'falta' : 'faltan'} ${LISTA.format(comidas)}. Se reserva su parte del día, así que para lo planificado se buscan unas ${kcal}.`,
+      yaCumple: 'Las cantidades ya encajan con el objetivo. No hace falta cambiar nada.',
+      sinMejora: 'No hay ningún cambio de cantidades que acerque más el día al objetivo.',
+      noLlega: (nombre: string) =>
+        `Con estos cambios ${nombre} se acerca a su objetivo, pero no llega del todo.`,
+      elegidas: (cuantas: number) =>
+        cuantas === 1 ? '1 comida elegida' : `${String(cuantas)} comidas elegidas`,
+      aplicar: 'Aplicar',
+      aplicados: 'Cantidades cambiadas',
+      diaCambiado:
+        'Este día ha cambiado mientras lo mirabas y no se ha aplicado nada. Revisa las sugerencias nuevas.',
+    },
+    avisos: {
+      EXCLUIDO: (alimento: string, nombre: string) => `${nombre} no come ${alimento}.`,
+      GLUTEN: (alimento: string, nombre: string) =>
+        `Lleva gluten (${alimento}): no conviene a ${nombre}.`,
+      GLUTEN_SIN_CONFIRMAR: (alimento: string, nombre: string) =>
+        `Puede llevar gluten (${alimento}): ${nombre} debe mirar la etiqueta.`,
+      LACTOSA: (alimento: string, nombre: string) =>
+        `Lleva lactosa (${alimento}): no conviene a ${nombre}.`,
+      LACTOSA_SIN_CONFIRMAR: (alimento: string, nombre: string) =>
+        `Puede llevar lactosa (${alimento}): ${nombre} debe mirar la etiqueta.`,
+      MUCHA_SAL: (alimento: string, nombre: string) =>
+        `Lleva mucha sal (${alimento}): mejor poca cantidad para ${nombre}.`,
+      PURINAS: (alimento: string, nombre: string) =>
+        `Lleva muchas purinas (${alimento}): mejor evitarlo para ${nombre}.`,
+      SIN_INGREDIENTES: (_alimento: string, nombre: string) =>
+        `No se sabe qué lleva este plato. Compruébalo antes de que lo coma ${nombre}.`,
+    },
     raciones: (cantidad: string, esUna: boolean) => `${cantidad} ${esUna ? 'ración' : 'raciones'}`,
     motivos: {
       NECESITA_PROFESIONAL:

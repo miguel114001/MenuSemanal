@@ -1773,6 +1773,104 @@ select {
   flex-basis: 100%;
 }
 
+.propuesta {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.propuesta > p {
+  margin: 0;
+}
+
+.comidas .tarjeta.elegida {
+  border-color: var(--acento);
+}
+
+.comidas header,
+.comidas header label,
+.plato-sugerido {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.comidas header,
+.plato-sugerido {
+  justify-content: space-between;
+}
+
+.comidas header {
+  min-height: 2.75rem;
+  margin-block: -0.4rem;
+}
+
+.comidas header label {
+  flex: 1;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.comidas header input {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0;
+  accent-color: var(--acento);
+}
+
+.candado {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline-end: -0.6rem;
+  border: 0;
+  border-radius: 0.6rem;
+  color: var(--tenue);
+  background: none;
+}
+
+.plato-sugerido .candado {
+  margin-block: -0.5rem;
+}
+
+.candado[aria-pressed='true'] {
+  color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.candado svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.comidas p .etiqueta {
+  flex: none;
+}
+
+.comidas .inconveniente {
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+
+.inconveniente svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.1rem;
+}
+
+.marcas > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+}
+
 .comidas .tarjeta {
   display: grid;
   align-content: start;
@@ -1792,8 +1890,7 @@ select {
 
 .comidas p {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 0.1rem 0.5rem;
   margin: 0;
 }

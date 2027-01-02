@@ -37,6 +37,9 @@ export class NombreRepetidoError extends ErrorMenu {
   }
 }
 
+/** El día ya no es el mismo con el que se calculó una sugerencia. */
+export class DiaCambiadoError extends ErrorMenu {}
+
 export class CantidadNoValidaError extends ErrorMenu {}
 
 /** Un objetivo escrito a mano cuyas cifras no cuadran. */

@@ -1,6 +1,7 @@
 import {
   CantidadNoValidaError,
   DatosNoValidosError,
+  DiaCambiadoError,
   IngredienteFijoError,
   MetaImposibleError,
   NombreRepetidoError,
@@ -18,6 +19,7 @@ export function mensajeDeError(error: unknown): string {
   if (error instanceof NombreRepetidoError) return TEXTOS.nombreRepetido;
   if (error instanceof IngredienteFijoError) return TEXTOS.ingredienteFijo;
   if (error instanceof MetaImposibleError) return TEXTOS.sugerencias.perfil.metaImposible;
+  if (error instanceof DiaCambiadoError) return TEXTOS.sugerencias.ajuste.diaCambiado;
   if (error instanceof CantidadNoValidaError) return TEXTOS.numeroNoValido;
   if (error instanceof DatosNoValidosError) return TEXTOS.datosNoValidos;
   if (error instanceof VentanaBloqueadaError) return TEXTOS.ventanaBloqueada;

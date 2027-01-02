@@ -4,6 +4,7 @@ import type { Fecha } from '../comun/fecha';
 import { Historial } from '../comun/historial';
 import { exigirNombre } from '../comun/nombre';
 import type { ValoresNutricionales } from '../nutricion/valores-nutricionales';
+import type { Marcas } from './delicados';
 import { gramosPorMililitro } from './densidades';
 
 /** En qué se miden los valores por 100 del alimento. */
@@ -23,6 +24,8 @@ export interface FichaAlimento {
   readonly origen: Origen;
   /** Gramos o mililitros de una unidad. Sin este dato no se puede usar por unidades. */
   readonly cantidadPorUnidad?: number | undefined;
+  /** Si lleva gluten o lactosa, marcado a mano. Los de las tablas ya lo traen. */
+  readonly marcas?: Marcas | undefined;
 }
 
 export interface DatosAlimento {
@@ -113,6 +116,12 @@ export class Alimento {
     this.exigirQueNoSeaFijo();
     const ficha = { ...this._fichas.actual, valoresPor100 };
     this._fichas = this._fichas.corregir(ficha, hoy);
+  }
+
+  /** Vale también para el pasado, porque no influye en las calorías. */
+  marcar(marcas: Marcas): void {
+    this.exigirQueNoSeaFijo();
+    this._fichas = this._fichas.transformar((ficha) => ({ ...ficha, marcas }));
   }
 
   indicarCantidadPorUnidad(cantidad: number, hoy: Fecha): void {

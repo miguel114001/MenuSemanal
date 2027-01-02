@@ -6,6 +6,7 @@ import {
   type Origen,
   type Unidad,
 } from '../dominio/alimentos/alimento';
+import type { Marcas } from '../dominio/alimentos/delicados';
 import {
   filtrarPorNombre,
   idDeRegistro,
@@ -47,6 +48,8 @@ export interface EdicionAlimento {
   readonly marca?: string | undefined;
   readonly valoresPor100: DatosNutricionales;
   readonly cantidadPorUnidad?: number | undefined;
+  /** Si lleva gluten o lactosa. Lo que falta está sin confirmar. */
+  readonly marcas?: Marcas | undefined;
 }
 
 export interface AlimentoManual extends EdicionAlimento {
@@ -109,6 +112,14 @@ export class ServicioAlimentos {
     );
   }
 
+  /** Esos ingredientes de las tablas, como quedarían al guardarlos. Los que no estén, se omiten. */
+  async obtenerDeTablas(ids: readonly string[]): Promise<Alimento[]> {
+    const buscados = new Set(ids);
+    return (await this.obtenerCatalogo())
+      .filter((registro) => buscados.has(idDeRegistro(registro)))
+      .map(alimentoDeRegistro);
+  }
+
   /** Guarda lo que falte de un ingrediente elegido para un plato: él mismo o el peso de una unidad. */
   async guardarUsado(elegido: Alimento): Promise<void> {
     const guardado = await this.alimentos.obtener(elegido.id);
@@ -165,7 +176,7 @@ export class ServicioAlimentos {
       nombre: datos.nombre,
       marca: datos.marca,
       unidad: datos.unidad,
-      fichas: iniciarFicha(datos.valoresPor100, 'MANUAL', datos.cantidadPorUnidad),
+      fichas: iniciarFicha(datos.valoresPor100, 'MANUAL', datos.cantidadPorUnidad, datos.marcas),
     });
   }
 
@@ -184,6 +195,7 @@ export class ServicioAlimentos {
     if (cantidadPorUnidad !== undefined && cantidadPorUnidad !== actual.cantidadPorUnidad) {
       alimento.indicarCantidadPorUnidad(cantidadPorUnidad, this.entorno.hoy());
     }
+    alimento.marcar(datos.marcas ?? {});
     await this.alimentos.guardar(alimento);
   }
 
@@ -260,9 +272,10 @@ function iniciarFicha(
   valoresPor100: DatosNutricionales,
   origen: Origen,
   cantidadPorUnidad?: number,
+  marcas?: Marcas,
 ): Historial<FichaAlimento> {
   const valores = new ValoresNutricionales(valoresPor100);
-  return Historial.iniciar({ valoresPor100: valores, origen, cantidadPorUnidad });
+  return Historial.iniciar({ valoresPor100: valores, origen, cantidadPorUnidad, marcas });
 }
 
 /** El ingrediente encontrado, aunque todavía no se haya guardado. */

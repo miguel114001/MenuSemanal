@@ -1,6 +1,6 @@
 import { MetaImposibleError } from '../comun/errores';
 
-const KCAL_POR_GRAMO = { proteinas: 4, hidratos: 4, grasas: 9 } as const;
+export const KCAL_POR_GRAMO = { proteinas: 4, hidratos: 4, grasas: 9 } as const;
 /** Parte de las calorías que puede venir de la grasa. */
 const GRASA = { minima: 0.2, maxima: 0.35 } as const;
 

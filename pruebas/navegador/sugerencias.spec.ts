@@ -125,3 +125,62 @@ test('no se desplaza a los lados, con perfil y sin él, en ningún ancho', async
   await expect(panel).toHaveCount(0);
   expect(await sobra()).toEqual(nada);
 });
+
+const { ajuste } = sugerencias;
+
+/** Hoy es lunes y las dos personas tienen objetivo y cuatro comidas. */
+async function abrirEjemplo(page: Page, opciones = '') {
+  await page.clock.setFixedTime(new Date('2027-01-04T12:00:00'));
+  await page.goto(`pruebas/navegador/?ejemplo${opciones}#sugerencias`);
+  await expect(page.getByRole('button', { name: ajuste.aplicar, exact: true })).toBeVisible();
+  const comida = page.getByRole('region', { name: 'Comida', exact: true });
+  return { comida, luis: page.getByRole('region', { name: 'Luis' }) };
+}
+
+test('aplica solo las comidas elegidas y lo deshace', async ({ page }) => {
+  const { comida, luis } = await abrirEjemplo(page);
+  await expect(luis.getByText(/^1479 → \d+ de/)).toBeVisible();
+  await expect(comida).toContainText('1 ración → ');
+  await page.getByRole('checkbox', { name: ajuste.aplicarEn('Comida') }).uncheck();
+  await expect(page.getByText(ajuste.elegidas(3))).toBeVisible();
+  await page.getByRole('button', { name: ajuste.aplicar, exact: true }).click();
+  await expect(page.getByText(ajuste.aplicados)).toBeVisible();
+  await expect(comida).toContainText('1 ración');
+  const cena = page.getByRole('region', { name: 'Cena' });
+  await expect(cena).toContainText(/Luis[\d,]+ raciones/);
+
+  await page.getByRole('button', { name: TEXTOS.deshacer }).click();
+  await expect(luis.getByText(/^1479/)).toBeVisible();
+  await expect(cena).toContainText('1 ración → ');
+});
+
+test('fijar una comida la deja fuera de las sugerencias', async ({ page }) => {
+  const { comida } = await abrirEjemplo(page);
+  const candado = comida.getByRole('button', { name: ajuste.fijar(ajuste.comidas.COMIDA) });
+  await candado.click();
+  await expect(candado).toHaveAttribute('aria-pressed', 'true');
+  await expect(comida).not.toContainText('→');
+  await expect(comida.getByRole('checkbox')).toHaveCount(0);
+  await candado.click();
+  await expect(comida).toContainText('→');
+});
+
+test('avisa de lo que no conviene a una persona', async ({ page }) => {
+  await abrirEjemplo(page, '&gluten');
+  const merienda = page.getByRole('region', { name: 'Merienda' });
+  await expect(merienda).toContainText(sugerencias.avisos.GLUTEN('Pan blanco', 'Ana'));
+  await page.getByRole('group', { name: TEXTOS.semana.ver }).getByText('Luis').click();
+  await expect(merienda).not.toContainText('gluten');
+});
+
+test('las sugerencias caben en cualquier ancho', async ({ page }) => {
+  await abrirEjemplo(page, '&gluten');
+  for (const width of [360, 800, 1000, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const sobra = await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return scrollWidth - clientWidth;
+    });
+    expect(sobra).toBe(0);
+  }
+});
