@@ -5,7 +5,7 @@ import type { Alimento } from '../../dominio/alimentos/alimento';
 import { Fecha } from '../../dominio/comun/fecha';
 import type { Persona } from '../../dominio/hogar/hogar';
 import type { MenuDia } from '../../dominio/menu/menu-semanal';
-import type { TipoComida } from '../../dominio/menu/tipo-comida';
+import { TIPOS_COMIDA, type TipoComida } from '../../dominio/menu/tipo-comida';
 import type { ObjetivoDiario } from '../../dominio/perfil/objetivo-diario';
 import type { Plato } from '../../dominio/platos/plato';
 import {
@@ -14,17 +14,25 @@ import {
   type Propuesta,
   type ResultadoPersona,
 } from '../../dominio/sugerencias/ajustar-dia';
+import type { UsosPorComida } from '../../dominio/sugerencias/platos-adecuados';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirKcal } from '../comun/numeros';
 import { TEXTOS } from '../comun/textos';
 import { colorDe } from '../semana/personas';
 import { usarOperaciones } from '../semana/usar-operaciones';
 import { ComidasDelDia } from './comidas-del-dia';
+import { ComidasPorRellenar } from './comidas-por-rellenar';
 import { EstadoDelDia } from './estado-del-dia';
 import { usarSugerencia } from './usar-sugerencia';
 
 interface Propiedades {
   readonly dia: MenuDia;
+  /** El anterior y el siguiente. `undefined` mientras llegan. */
+  readonly vecinos: readonly MenuDia[] | undefined;
+  readonly usos: UsosPorComida | undefined;
+  /** Las que se rellenan si están vacías, según lo último que se eligió. */
+  readonly comidas: readonly TipoComida[];
+  readonly alRecordarComidas: (comidas: readonly TipoComida[]) => Promise<void>;
   readonly personas: readonly Persona[];
   /** Las del filtro. */
   readonly visibles: readonly Persona[];
@@ -42,6 +50,9 @@ export function DiaAbierto(propiedades: Propiedades) {
   const { dia, personas, visibles, objetivos, servicioMenu, servicioAlimentos } = propiedades;
   const [fijados, setFijados] = useState<ReadonlySet<string>>(new Set());
   const [descartadas, setDescartadas] = useState<ReadonlySet<TipoComida>>(new Set());
+  const [rellenar, setRellenar] = useState<ReadonlySet<TipoComida>>(new Set(propiedades.comidas));
+  const [opciones, setOpciones] = useState<ReadonlyMap<TipoComida, string>>(new Map());
+  const [fallo, setFallo] = useState<unknown>();
   const [aplicando, setAplicando] = useState(false);
   const { operar, avisos } = usarOperaciones(servicioMenu);
   const { consulta, propuesta, error } = usarSugerencia({
@@ -49,6 +60,10 @@ export function DiaAbierto(propiedades: Propiedades) {
     personaIds: visibles.map(({ id }) => id),
     objetivos,
     fijados,
+    rellenar,
+    elegidas: opciones,
+    vecinos: propiedades.vecinos,
+    usos: propiedades.usos,
     platos: propiedades.platos,
     alimentos: propiedades.alimentos,
     servicio: servicioAlimentos,
@@ -67,17 +82,33 @@ export function DiaAbierto(propiedades: Propiedades) {
     operar(async () => {
       try {
         for (const { antes, despues: nueva } of elegidos) {
+          if (antes || nueva?.contenido.tipo !== 'ALIMENTO') continue;
           const { contenido } = nueva;
-          if (antes || contenido.tipo !== 'ALIMENTO') continue;
           const alimento = consulta.calcular((una) => una.alimento(contenido.alimentoId));
           if (alimento) await servicioAlimentos.guardarUsado(alimento);
         }
-        return await servicioMenu.aplicarSugerencia(dia, elegidos);
+        const cambios = await servicioMenu.aplicarSugerencia(dia, elegidos);
+        // Lo aplicado ya es lo que hay. Lo demás sigue como estaba.
+        setOpciones(new Map([...opciones].filter(([tipo]) => !elegidas.has(tipo))));
+        return cambios;
       } finally {
         setAplicando(false);
       }
     }, sugerencias.ajuste.aplicados);
   };
+
+  const esPasado = dia.fecha.esAnteriorA(Fecha.hoy());
+  const conObjetivo = visibles.some(({ id }) =>
+    objetivos.find(({ personaId }) => personaId === id)?.metas.vigenteEn(dia.fecha),
+  );
+  const vacias = TIPOS_COMIDA.filter((tipo) =>
+    dia.hueco(tipo).selecciones.every((una) => !visibles.some(({ id }) => una.racionDe(id))),
+  );
+  const sinOpciones = vacias.filter(
+    (tipo) => propuesta && rellenar.has(tipo) && !propuesta.puestas.has(tipo),
+  );
+  const puedeRellenar = !esPasado && conObjetivo && vacias.length > 0;
+  const estaVacio = vacias.length === TIPOS_COMIDA.length;
 
   return (
     <div className="sugerencias">
@@ -108,13 +139,40 @@ export function DiaAbierto(propiedades: Propiedades) {
         })}
         <p className="tenue">{sugerencias.orientacion}</p>
       </div>
-      {dia.huecos.every((hueco) => hueco.estaVacia()) ? (
+      {estaVacio && !puedeRellenar ? (
         <div className="vacio">
           <p>{sugerencias.vacio}</p>
           <a href="#semana">{sugerencias.planificar}</a>
         </div>
       ) : (
         <div className="propuesta">
+          {puedeRellenar && (
+            <ComidasPorRellenar
+              vacias={vacias}
+              marcadas={rellenar}
+              alCambiar={(comidas) => {
+                setRellenar(new Set(comidas));
+                // Una comida desmarcada tampoco conserva la opción que se eligió.
+                setOpciones(
+                  new Map(
+                    [...opciones].filter(
+                      ([tipo]) => !vacias.includes(tipo) || comidas.includes(tipo),
+                    ),
+                  ),
+                );
+                setFallo(undefined);
+                propiedades.alRecordarComidas(comidas).catch(setFallo);
+              }}
+            />
+          )}
+          {puedeRellenar && sinOpciones.length > 0 && (
+            <p className="nota">
+              {sugerencias.relleno.sinOpciones(
+                sinOpciones.map((tipo) => sugerencias.ajuste.comidas[tipo]),
+              )}
+            </p>
+          )}
+          {fallo !== undefined && <p role="alert">{mensajeDeError(fallo)}</p>}
           {error !== undefined && <p role="alert">{mensajeDeError(error)}</p>}
           <Resumen dia={dia} propuesta={propuesta} />
           <ComidasDelDia
@@ -131,6 +189,17 @@ export function DiaAbierto(propiedades: Propiedades) {
             fijados={fijados}
             alFijar={(cual) => {
               setFijados(alternar(fijados, cual));
+            }}
+            opciones={opciones}
+            alElegirOpcion={(tipo, opcionId) => {
+              // Lo propuesto para las demás comidas se queda como está.
+              const puestas = [...(propuesta?.puestas ?? [])].map(
+                ([otra, { id }]) => [otra, id] as const,
+              );
+              const nuevas = new Map(puestas);
+              if (opcionId === undefined) nuevas.delete(tipo);
+              else nuevas.set(tipo, opcionId);
+              setOpciones(nuevas);
             }}
           />
           {(propuesta?.cambios.length ?? 0) > 0 && (

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Alimento } from '../alimentos/alimento';
+import { ANADIDOS } from '../alimentos/anadidos';
 import { completarComplementos } from '../alimentos/complementos';
+import { idDeRegistro } from '../alimentos/fuente-alimentos';
 import { valorPropioDe } from '../alimentos/tabla-propia';
 import { Fecha } from '../comun/fecha';
 import { Historial } from '../comun/historial';
@@ -15,7 +17,7 @@ import { Receta, ValoresDirectos, type Composicion } from '../platos/composicion
 import { Plato } from '../platos/plato';
 import { ajustarDia, aplicarCambios, cumple, type PeticionAjuste } from './ajustar-dia';
 import { avisosDe } from './avisos';
-import { IDS_EXTRAS } from './extras';
+import { IDS_INGREDIENTES } from './ingredientes';
 
 const martes = Fecha.desdeTexto('2027-01-05');
 
@@ -35,11 +37,12 @@ const RECETAS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   atunConPatata: { 'bedca-2133': 200, 'bedca-2403': 140, 'bedca-2544': 20 },
 };
 
-const ids = new Set([...Object.values(RECETAS).flatMap(Object.keys), ...IDS_EXTRAS]);
+const anadidos = new Map(ANADIDOS.map((uno) => [idDeRegistro(uno), uno.valoresPor100]));
+const ids = new Set([...Object.values(RECETAS).flatMap(Object.keys), ...IDS_INGREDIENTES]);
 const alimentos = [...ids].map((id) => {
-  const propio = valorPropioDe(id);
-  if (!propio) throw new Error(`Falta ${id} en la tabla.`);
-  const valoresPor100 = completarComplementos(id, propio.valores);
+  const valores = anadidos.get(id) ?? valorPropioDe(id)?.valores;
+  if (!valores) throw new Error(`Falta ${id} en la tabla.`);
+  const valoresPor100 = completarComplementos(id, new ValoresNutricionales(valores));
   return new Alimento({
     id,
     nombre: id,
@@ -73,7 +76,7 @@ const platos = [
 ];
 const calculadora = new CalculadoraNutricion(platos, alimentos);
 const extras = new Map(
-  alimentos.filter(({ id }) => IDS_EXTRAS.includes(id)).map((uno) => [uno.id, uno]),
+  alimentos.filter(({ id }) => IDS_INGREDIENTES.includes(id)).map((uno) => [uno.id, uno]),
 );
 
 const objetivo = (
@@ -85,6 +88,7 @@ const objetivo = (
   personaId,
   metas: Historial.iniciar({ kcal, proteinas }),
   excluidos: [],
+  tolerados: [],
   reglas: [],
   ...otros,
 });
@@ -198,7 +202,7 @@ describe('Ajustar un día', () => {
     const dia = crearDia(normal, ['luis']);
     const { despues, cambios, valores } = ajustar(dia, { personaIds: ['luis'] });
     expect(cumple(valores('luis'), luis.metas.actual ?? { kcal: 0, proteinas: 0 })).toBe(true);
-    expect(cambios.some((cambio) => cambio.antes && cambio.despues.ajuste)).toBe(true);
+    expect(cambios.some((cambio) => cambio.antes && cambio.despues?.ajuste)).toBe(true);
     for (const una of despues.huecos.flatMap(({ selecciones }) => selecciones)) {
       if (una.contenido.tipo !== 'PLATO') continue;
       expect(una.racionDe('luis')?.cantidad).toBe(1);
@@ -265,8 +269,8 @@ describe('Ajustar un día', () => {
     expect(nuevos.length).toBeGreaterThan(0);
     expect(nuevos.length).toBeLessThanOrEqual(2);
 
-    const elegidos = nuevos.map(({ despues: { contenido } }) =>
-      contenido.tipo === 'ALIMENTO' ? contenido.alimentoId : '',
+    const elegidos = nuevos.map(({ despues }) =>
+      despues?.contenido.tipo === 'ALIMENTO' ? despues.contenido.alimentoId : '',
     );
     const conExclusiones = objetivo('ana', 1830, 99, {
       excluidos: elegidos.map((id) => ({ id, nombre: id })),
@@ -275,7 +279,7 @@ describe('Ajustar un día', () => {
     const otros = ajustar(pobre, { ...solaAna, objetivos: [conExclusiones] }).nuevos;
     expect(otros.length).toBeGreaterThan(0);
     for (const { despues } of otros) {
-      expect(avisosDe(despues, conExclusiones, martes, calculadora)).toEqual([]);
+      expect(despues && avisosDe(despues, conExclusiones, martes, calculadora)).toEqual([]);
     }
   });
 

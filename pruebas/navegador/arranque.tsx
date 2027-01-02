@@ -52,6 +52,19 @@ const INGREDIENTES_DE_EJEMPLO = [
   ['bedca-2403', 'Patata'],
   ['bedca-2530', 'Yogur desnatado'],
   ['bedca-2133', 'Atún al natural'],
+  ['ciqual-36017', 'Pechuga de pollo'],
+  ['bedca-1029', 'Solomillo de ternera'],
+  ['bedca-2626', 'Salmón'],
+  ['bedca-2163', 'Pan integral'],
+  ['bedca-1117', 'Pasta'],
+  ['bedca-2376', 'Calabacín'],
+  ['bedca-2409', 'Pimiento rojo'],
+  ['bedca-2198', 'Judía verde'],
+  ['bedca-2517', 'Requesón'],
+  ['bedca-2231', 'Manzana'],
+  ['bedca-2235', 'Naranja'],
+  ['bedca-2201', 'Nuez'],
+  ['bedca-896', 'Almendra'],
 ] as const;
 const bedca: FuenteAlimentos = {
   origen: 'BEDCA',
@@ -137,6 +150,8 @@ async function ponerEjemplo() {
   for (const alimento of await alimentos.obtenerDeTablas(ids)) {
     if (usados.has(alimento.id)) await alimentos.guardarUsado(alimento);
   }
+  /** Con `&sin=MERIENDA,CENA`, esas comidas están vacías, pero sus platos existen. */
+  const vacias = new URLSearchParams(location.search).get('sin')?.split(',') ?? [];
   for (const [nombre, tipo, receta] of recetas) {
     const ingredientes = Object.entries(receta).map(([alimentoId, cantidad]) => ({
       alimentoId,
@@ -144,6 +159,7 @@ async function ponerEjemplo() {
       medida: 'BASE' as const,
     }));
     const plato = await platos.crear({ nombre, categoria: 'CENA' }, new Receta(ingredientes, 1));
+    if (vacias.includes(tipo)) continue;
     await menu.agregar(
       { fecha: hoy, tipo },
       { tipo: 'PLATO', platoId: plato.id },
@@ -163,6 +179,7 @@ async function ponerEjemplo() {
       personaId,
       metas,
       excluidos: [],
+      tolerados: [],
       reglas: conReglas,
     });
   }

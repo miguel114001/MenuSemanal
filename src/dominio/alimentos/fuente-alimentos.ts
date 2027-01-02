@@ -2,7 +2,7 @@ import { claveDeNombre } from '../comun/nombre';
 import type { DatosNutricionales } from '../nutricion/valores-nutricionales';
 import type { Origen } from './alimento';
 
-export type OrigenFuente = Exclude<Origen, 'MANUAL' | 'PROPIA'>;
+export type OrigenFuente = Exclude<Origen, 'MANUAL'>;
 
 /** Un ingrediente de una tabla cargada, tal como se busca antes de guardarlo. */
 export interface RegistroFuente {

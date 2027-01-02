@@ -1,16 +1,25 @@
 import { DatosNoValidosError } from '../dominio/comun/errores';
 import type { Fecha } from '../dominio/comun/fecha';
 import type { AlFallar } from '../dominio/comun/repositorio';
+import type { TipoComida } from '../dominio/menu/tipo-comida';
 import { metaDe } from '../dominio/perfil/calcular-meta';
 import {
   corregirMetas,
-  type AlimentoExcluido,
+  type AlimentoElegido,
   type ObjetivoDiario,
 } from '../dominio/perfil/objetivo-diario';
 import { reglasDe } from '../dominio/perfil/patologias';
 import type { Perfil, Peso } from '../dominio/perfil/perfil';
 import type { RepositorioPerfiles } from '../dominio/perfil/repositorio-perfiles';
 import type { Entorno } from './entorno';
+
+/** Los alimentos que una persona evita y los que tolera, elegidos uno a uno. */
+export interface AlimentosElegidos {
+  readonly excluidos: readonly AlimentoElegido[];
+  readonly tolerados: readonly AlimentoElegido[];
+}
+
+const SIN_ELEGIR: AlimentosElegidos = { excluidos: [], tolerados: [] };
 
 /** El perfil de cada persona y el objetivo que sale de él. */
 export class ServicioPerfiles {
@@ -38,7 +47,7 @@ export class ServicioPerfiles {
   async guardar(
     personaId: string,
     perfil: Perfil,
-    excluidos: readonly AlimentoExcluido[],
+    { excluidos, tolerados }: AlimentosElegidos,
   ): Promise<void> {
     const hoy = this.entorno.hoy();
     const resultado = metaDe(perfil, hoy);
@@ -48,6 +57,8 @@ export class ServicioPerfiles {
       personaId,
       metas: corregirMetas(anterior?.metas, meta, hoy),
       excluidos,
+      // Solo significan algo con la regla que los evita.
+      tolerados: perfil.datos.patologias.includes('INTOLERANCIA_LACTOSA') ? tolerados : [],
       reglas: reglasDe(perfil.datos.patologias),
     });
   }
@@ -64,6 +75,15 @@ export class ServicioPerfiles {
     await this.cambiarPesos(personaId, (perfil) => perfil.sinPeso(fecha));
   }
 
+  /** Las comidas que quiere rellenar. El objetivo no cambia. */
+  async recordarComidas(personaId: string, comidas: readonly TipoComida[]): Promise<void> {
+    const [perfil, objetivo] = await Promise.all([
+      this.perfiles.obtenerPerfil(personaId),
+      this.perfiles.obtenerObjetivo(personaId),
+    ]);
+    if (perfil && objetivo) await this.perfiles.guardar(perfil.conComidas(comidas), objetivo);
+  }
+
   async borrar(personaId: string): Promise<void> {
     await this.perfiles.borrar(personaId);
   }
@@ -74,6 +94,6 @@ export class ServicioPerfiles {
       this.perfiles.obtenerObjetivo(personaId),
     ]);
     if (!perfil) throw new DatosNoValidosError('Todavía no hay ningún perfil.');
-    await this.guardar(personaId, cambio(perfil), objetivo?.excluidos ?? []);
+    await this.guardar(personaId, cambio(perfil), objetivo ?? SIN_ELEGIR);
   }
 }

@@ -1,7 +1,8 @@
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { alimentoDe, type ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
-import type { AlimentoExcluido } from '../../dominio/perfil/objetivo-diario';
+import type { Alimento } from '../../dominio/alimentos/alimento';
+import type { AlimentoElegido } from '../../dominio/perfil/objetivo-diario';
 import { usarBusqueda } from '../alimentos/usar-alimentos';
 import { Campo } from '../comun/campo';
 import { mensajeDeError } from '../comun/mensaje-de-error';
@@ -11,33 +12,41 @@ import { TEXTOS } from '../comun/textos';
 const MAXIMO_ENCONTRADOS = 6;
 
 interface Propiedades {
-  readonly excluidos: readonly AlimentoExcluido[];
-  readonly alCambiar: (excluidos: readonly AlimentoExcluido[]) => void;
+  readonly elegidos: readonly AlimentoElegido[];
+  readonly alCambiar: (elegidos: readonly AlimentoElegido[]) => void;
   readonly servicio: ServicioAlimentos;
+  readonly textos: {
+    readonly titulo: string;
+    readonly ayuda: string;
+    readonly buscar: string;
+    readonly quitar: (nombre: string) => string;
+  };
+  /** Si falta, valen todos. */
+  readonly valen?: (alimento: Alimento) => boolean;
 }
 
-export function ElegirExcluidos({ excluidos, alCambiar, servicio }: Propiedades) {
+export function ElegirAlimentos({ textos, elegidos, alCambiar, servicio, valen }: Propiedades) {
   const [texto, setTexto] = useState('');
   const { encontrados, error } = usarBusqueda(servicio, texto, undefined);
-  const { perfil: textos } = TEXTOS.sugerencias;
   const nuevos = encontrados
     ?.map(alimentoDe)
-    .filter(({ id }) => !excluidos.some((excluido) => excluido.id === id));
+    .filter((alimento) => valen?.(alimento) ?? true)
+    .filter(({ id }) => !elegidos.some((elegido) => elegido.id === id));
   return (
     <fieldset className="formulario">
-      <legend>{textos.excluidos}</legend>
-      <p className="tenue">{textos.ayudaExcluidos}</p>
-      {excluidos.length > 0 && (
+      <legend>{textos.titulo}</legend>
+      <p className="tenue">{textos.ayuda}</p>
+      {elegidos.length > 0 && (
         <ul className="lista">
-          {excluidos.map(({ id, nombre }) => (
+          {elegidos.map(({ id, nombre }) => (
             <li key={id} className="opcion">
               <span className="fila">{nombre}</span>
               <button
                 type="button"
                 className="boton-icono"
-                aria-label={textos.quitarExcluido(nombre)}
+                aria-label={textos.quitar(nombre)}
                 onClick={() => {
-                  alCambiar(excluidos.filter((excluido) => excluido.id !== id));
+                  alCambiar(elegidos.filter((elegido) => elegido.id !== id));
                 }}
               >
                 <X aria-hidden />
@@ -46,7 +55,7 @@ export function ElegirExcluidos({ excluidos, alCambiar, servicio }: Propiedades)
           ))}
         </ul>
       )}
-      <Campo etiqueta={textos.buscarExcluido} valor={texto} alCambiar={setTexto} />
+      <Campo etiqueta={textos.buscar} valor={texto} alCambiar={setTexto} />
       {error !== undefined && <p role="alert">{mensajeDeError(error)}</p>}
       {nuevos?.length === 0 && (
         <p className="tenue">{TEXTOS.alimentos.sinResultados(texto.trim())}</p>
@@ -59,7 +68,7 @@ export function ElegirExcluidos({ excluidos, alCambiar, servicio }: Propiedades)
                 type="button"
                 className="fila"
                 onClick={() => {
-                  alCambiar([...excluidos, { id, nombre }]);
+                  alCambiar([...elegidos, { id, nombre }]);
                   setTexto('');
                 }}
               >

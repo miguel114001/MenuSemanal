@@ -257,16 +257,20 @@ describe('Repositorios de Firestore', () => {
 
   it('guarda el perfil tal como se escribió, y la otra persona solo ve el objetivo', async () => {
     const perfil = perfilDePrueba({
-      patologias: ['CELIAQUIA'],
+      patologias: ['CELIAQUIA', 'INTOLERANCIA_LACTOSA'],
+      comidas: ['DESAYUNO', 'CENA'],
       metaAMano: { kcal: 2000, proteinas: 90 },
     });
-    const excluidos = [{ id: 'gamba', nombre: 'Gamba' }];
-    await ana.perfiles.guardar('persona1', perfil, excluidos);
+    const elegidos = {
+      excluidos: [{ id: 'gamba', nombre: 'Gamba' }],
+      tolerados: [{ id: 'yogur', nombre: 'Yogur' }],
+    };
+    await ana.perfiles.guardar('persona1', perfil, elegidos);
     await ana.enviar();
     expect(await ana.repositorios.perfiles.obtenerPerfil('persona1')).toEqual(perfil);
     expect(await luis.repositorios.perfiles.obtenerObjetivo('persona1')).toMatchObject({
-      excluidos,
-      reglas: ['SIN_GLUTEN'],
+      ...elegidos,
+      reglas: ['SIN_GLUTEN', 'SIN_LACTOSA'],
       metas: { actual: { kcal: 2000, proteinas: 90 } },
     });
     await expect(luis.repositorios.perfiles.obtenerPerfil('persona1')).rejects.toThrow(
@@ -277,15 +281,21 @@ describe('Repositorios de Firestore', () => {
   it('la copia solo lleva y solo recupera el perfil de quien la descarga', async () => {
     const meta = async () =>
       (await luis.repositorios.perfiles.obtenerObjetivo('persona1'))?.metas.actual?.kcal;
-    await ana.perfiles.guardar('persona1', perfilDePrueba(), []);
-    await luis.perfiles.guardar('persona2', perfilDePrueba({ sexo: 'HOMBRE' }), []);
+    await ana.perfiles.guardar('persona1', perfilDePrueba(), { excluidos: [], tolerados: [] });
+    await luis.perfiles.guardar('persona2', perfilDePrueba({ sexo: 'HOMBRE' }), {
+      excluidos: [],
+      tolerados: [],
+    });
     await Promise.all([ana.enviar(), luis.enviar()]);
     const suya = await ana.repositorios.copias.crear('persona1');
     const deLuis = await luis.repositorios.copias.crear('persona2');
     expect(Object.keys(suya.perfiles)).toEqual(['persona1']);
     expect(Object.keys(deLuis.perfiles)).toEqual(['persona2']);
 
-    await ana.perfiles.guardar('persona1', perfilDePrueba({ kilos: 80 }), []);
+    await ana.perfiles.guardar('persona1', perfilDePrueba({ kilos: 80 }), {
+      excluidos: [],
+      tolerados: [],
+    });
     await ana.enviar();
     const nueva = await meta();
     await ana.repositorios.copias.importar(deLuis, 'persona1');

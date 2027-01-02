@@ -18,7 +18,7 @@ export type Inconveniente =
 /** Con más sal por 100 g, las guías británicas de etiquetado lo consideran muy salado. */
 const MUCHA_SAL = 1.5;
 
-type Restricciones = Pick<ObjetivoDiario, 'excluidos' | 'reglas'>;
+type Restricciones = Pick<ObjetivoDiario, 'excluidos' | 'tolerados' | 'reglas'>;
 
 /** Estos no se sugieren nunca. Los demás solo se evita aumentarlos. */
 export function esGrave(inconveniente: Inconveniente): boolean {
@@ -28,14 +28,15 @@ export function esGrave(inconveniente: Inconveniente): boolean {
 /** Por qué un alimento no le conviene a una persona. Vacío si no hay ningún motivo. */
 export function inconvenientesDe(
   alimento: Alimento,
-  { excluidos, reglas }: Restricciones,
+  { excluidos, tolerados, reglas }: Restricciones,
   fecha: Fecha,
 ): Inconveniente[] {
   const tiene = (regla: ReglaAlimentacion) => reglas.includes(regla);
   const motivos: Inconveniente[] = [];
   if (excluidos.some(({ id }) => id === alimento.id)) motivos.push('EXCLUIDO');
   if (tiene('SIN_GLUTEN')) motivos.push(...porPresencia(alimento, 'gluten'));
-  if (tiene('SIN_LACTOSA')) motivos.push(...porPresencia(alimento, 'lactosa'));
+  const loTolera = tolerados.some(({ id }) => id === alimento.id);
+  if (tiene('SIN_LACTOSA') && !loTolera) motivos.push(...porPresencia(alimento, 'lactosa'));
   const { sal } = alimento.fichas.vigenteEn(fecha).valoresPor100;
   if (tiene('POCA_SAL') && sal !== null && sal >= MUCHA_SAL) motivos.push('MUCHA_SAL');
   if (tiene('SIN_PURINAS') && tieneMuchasPurinas(alimento.id)) motivos.push('PURINAS');

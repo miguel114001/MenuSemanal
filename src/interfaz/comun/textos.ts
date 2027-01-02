@@ -292,7 +292,7 @@ export const TEXTOS = {
     pasado: 'Los días pasados solo se pueden consultar.',
     de: (antes: string, despues: string) => `${antes} → ${despues}`,
     ajuste: {
-      nuevo: (alimento: string, cantidad: string) => `+ ${alimento}, ${cantidad}`,
+      nuevo: (que: string) => `+ ${que}`,
       aplicarEn: (comida: string) => `Aplicar los cambios: ${comida}`,
       fijar: (que: string) => `Fijar ${que} para que no cambie`,
       motivos: {
@@ -331,9 +331,22 @@ export const TEXTOS = {
       elegidas: (cuantas: number) =>
         cuantas === 1 ? '1 comida elegida' : `${String(cuantas)} comidas elegidas`,
       aplicar: 'Aplicar',
-      aplicados: 'Cantidades cambiadas',
+      aplicados: 'Cambios aplicados',
       diaCambiado:
         'Este día ha cambiado mientras lo mirabas y no se ha aplicado nada. Revisa las sugerencias nuevas.',
+    },
+    relleno: {
+      titulo: 'Comidas vacías que quieres rellenar',
+      nueva: 'Propuesta nueva',
+      enCrudo: 'Cantidades en crudo, salvo las conservas.',
+      seQuita: (plato: string) => `Se quita: ${plato}`,
+      sinOpciones: (comidas: readonly string[]) =>
+        `No hay ninguna propuesta adecuada para ${LISTA.format(comidas)}.`,
+      otras: 'Otras opciones',
+      alElegir: 'Al elegir una, las cantidades se ajustan al resto del día.',
+      otrasPara: (comida: string) => `Otras opciones para ${comida}`,
+      deQuien: (nombre: string, kcal: string) => `${nombre}: ${kcal}`,
+      dejar: 'Dejar lo que había',
     },
     avisos: {
       EXCLUIDO: (alimento: string, nombre: string) => `${nombre} no come ${alimento}.`,
@@ -417,11 +430,19 @@ export const TEXTOS = {
       },
       avisoOvario:
         'No hace falta prohibir ningún alimento. Las guías aconsejan revisar el azúcar en sangre al diagnóstico y cada uno a tres años, la tensión cada año y el colesterol al diagnóstico. Si tomas metformina y tienes otros factores de riesgo, también la vitamina B12. Si planeas un embarazo, consúltalo antes con tu médico.',
-      excluidos: 'Alimentos que no quieres o no puedes comer (opcional)',
-      ayudaExcluidos:
-        'No se te sugerirán. El programa no conoce los alérgenos ni las trazas de cada producto: con una alergia, revisa siempre la etiqueta.',
-      buscarExcluido: 'Buscar un alimento para excluirlo',
-      quitarExcluido: (nombre: string) => `Dejar de excluir ${nombre}`,
+      excluidos: {
+        titulo: 'Alimentos que no quieres o no puedes comer (opcional)',
+        ayuda:
+          'No se te sugerirán. El programa no conoce los alérgenos ni las trazas de cada producto: con una alergia, revisa siempre la etiqueta.',
+        buscar: 'Buscar un alimento para excluirlo',
+        quitar: (nombre: string) => `Dejar de excluir ${nombre}`,
+      },
+      tolerados: {
+        titulo: 'Lácteos que toleras (opcional)',
+        ayuda: 'Se te podrán sugerir aunque lleven lactosa. Los demás, no.',
+        buscar: 'Buscar un lácteo que toleras',
+        quitar: (nombre: string) => `Dejar de tolerar ${nombre}`,
+      },
       calculado: 'Objetivo calculado',
       aManoTitulo: 'Objetivo escrito a mano',
       meta: (kcal: string, proteinas: string) => `${kcal} · ${proteinas} de proteína`,

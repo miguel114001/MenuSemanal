@@ -1,7 +1,7 @@
 import { TIPOS_COMIDA, type TipoComida } from '../menu/tipo-comida';
 
 /** Qué parte de las calorías del día suele tocar a cada comida. */
-const PARTES: Readonly<Record<TipoComida, number>> = {
+export const PARTES: Readonly<Record<TipoComida, number>> = {
   DESAYUNO: 0.2,
   MEDIA_MANANA: 0.1,
   COMIDA: 0.35,
@@ -29,6 +29,6 @@ export function repartir(planificadas: ReadonlySet<TipoComida>): Reparto {
   return { pendientes, parte: hay === 0 ? 0 : hay / (hay + falta) };
 }
 
-function sumarPartes(tipos: readonly TipoComida[]): number {
+export function sumarPartes(tipos: readonly TipoComida[]): number {
   return tipos.reduce((suma, tipo) => suma + PARTES[tipo], 0);
 }

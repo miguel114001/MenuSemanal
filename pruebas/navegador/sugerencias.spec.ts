@@ -147,7 +147,7 @@ test('aplica solo las comidas elegidas y lo deshace', async ({ page }) => {
   await expect(ingredientes).toContainText(/Lenteja70\sg → \d+\sg/);
   await expect(comida).not.toContainText('raci');
   await page.getByRole('checkbox', { name: ajuste.aplicarEn('Comida') }).uncheck();
-  await expect(page.getByText(ajuste.elegidas(3))).toBeVisible();
+  await expect(page.getByText(ajuste.elegidas(4))).toBeVisible();
   await page.getByRole('button', { name: ajuste.aplicar, exact: true }).click();
   await expect(page.getByText(ajuste.aplicados)).toBeVisible();
   await expect(ingredientes).toContainText(/Lenteja70\sg → /);
@@ -174,7 +174,7 @@ test('fijar una comida la deja fuera y dice por qué', async ({ page }) => {
 test('en los platos de una persona cambia los gramos', async ({ page }) => {
   const { comida } = await abrirEjemplo(page, '&solo');
   await page.getByRole('group', { name: TEXTOS.semana.ver }).getByText('Luis').click();
-  await expect(comida).toContainText(/Arroz blanco40\sg → /);
+  await expect(comida).toContainText(/Lenteja70\sg → /);
   await page.getByRole('button', { name: ajuste.aplicar, exact: true }).click();
   await expect(page.getByText(ajuste.aplicados)).toBeVisible();
   await expect(comida).not.toContainText('→');
@@ -189,7 +189,8 @@ test('avisa de lo que no conviene a una persona', async ({ page }) => {
 });
 
 test('las sugerencias caben en cualquier ancho', async ({ page }) => {
-  await abrirEjemplo(page, '&gluten');
+  await abrirEjemplo(page, '&gluten&sin=MERIENDA');
+  await page.getByRole('region', { name: 'Merienda' }).getByText(relleno.otras).click();
   for (const width of [360, 800, 1000, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const sobra = await page.evaluate(() => {
@@ -198,4 +199,55 @@ test('las sugerencias caben en cualquier ancho', async ({ page }) => {
     });
     expect(sobra).toBe(0);
   }
+});
+
+const { relleno } = sugerencias;
+
+test('rellena una merienda vacía, deja elegir otra opción y lo deshace', async ({ page }) => {
+  const { comida } = await abrirEjemplo(page, '&sin=MERIENDA');
+  const merienda = page.getByRole('region', { name: 'Merienda' });
+  await expect(merienda).toContainText(relleno.nueva);
+  const propuesta = merienda.locator('.plato-sugerido').first();
+  const primera = await propuesta.textContent();
+  await merienda.getByText(relleno.otras).click();
+  const opciones = merienda.getByRole('listitem').getByRole('button');
+  expect(await opciones.count()).toBeLessThanOrEqual(3);
+  const elegida = (await opciones.first().locator('strong').textContent()) ?? '';
+  await opciones.first().click();
+  const [parte = ''] = elegida.split(' + ');
+  await expect(merienda.locator('.plato-sugerido').first()).toContainText(parte);
+  await expect(propuesta).not.toHaveText(primera ?? '');
+
+  // Solo se aplica la merienda.
+  for (const nombre of ['Desayuno', 'Comida', 'Cena']) {
+    const casilla = page.getByRole('checkbox', { name: ajuste.aplicarEn(nombre) });
+    if (await casilla.count()) await casilla.uncheck();
+  }
+  await page.getByRole('button', { name: ajuste.aplicar, exact: true }).click();
+  await expect(page.getByText(ajuste.aplicados)).toBeVisible();
+  await expect(merienda).not.toContainText(relleno.nueva);
+  await expect(merienda).toContainText(parte);
+  await page.getByRole('button', { name: TEXTOS.deshacer }).click();
+  await expect(merienda).toContainText(relleno.nueva);
+  await expect(comida).toBeVisible();
+});
+
+test('solo rellena las comidas marcadas', async ({ page }) => {
+  await abrirEjemplo(page, '&sin=DESAYUNO,COMIDA,MERIENDA,CENA');
+  const casillas = page.getByRole('group', { name: relleno.titulo });
+  await expect(casillas.getByRole('checkbox')).toHaveCount(5);
+  await expect(page.getByRole('region', { name: 'Media mañana' })).toBeVisible();
+  await casillas.getByLabel('Media mañana').uncheck();
+  await expect(page.getByRole('region', { name: 'Media mañana' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Cena' })).toContainText(relleno.nueva);
+});
+
+test('cambia un plato por otro parecido y permite volver', async ({ page }) => {
+  const { comida } = await abrirEjemplo(page);
+  await comida.getByText(relleno.otras).click();
+  await comida.getByRole('listitem').getByRole('button').first().click();
+  await expect(comida).toContainText(relleno.seQuita('Lentejas con arroz'));
+  await comida.getByRole('button', { name: relleno.dejar }).click();
+  await expect(comida).not.toContainText(relleno.nueva);
+  await expect(comida).toContainText('Lentejas con arroz');
 });

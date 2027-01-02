@@ -5,6 +5,8 @@ import { PerfilesEnMemoria } from '../infraestructura/memoria/repositorios-en-me
 import { ServicioPerfiles } from './servicio-perfiles';
 
 const excluidos = [{ id: 'gamba', nombre: 'Gamba' }];
+const tolerados = [{ id: 'yogur', nombre: 'Yogur' }];
+const elegidos = { excluidos, tolerados };
 
 describe('Servicio de perfiles', () => {
   let repositorio: PerfilesEnMemoria;
@@ -14,7 +16,7 @@ describe('Servicio de perfiles', () => {
   beforeEach(async () => {
     repositorio = new PerfilesEnMemoria();
     servicio = new ServicioPerfiles(repositorio, { hoy: () => HOY });
-    await servicio.guardar('persona1', perfilDePrueba({ patologias: ['GOTA'] }), excluidos);
+    await servicio.guardar('persona1', perfilDePrueba({ patologias: ['GOTA'] }), elegidos);
   });
 
   it('guarda el objetivo con las reglas, pero sin las patologías', async () => {
@@ -32,6 +34,19 @@ describe('Servicio de perfiles', () => {
     expect((await repositorio.obtenerObjetivo('persona1'))?.excluidos).toEqual(excluidos);
   });
 
+  it('guarda lo que tolera solo con intolerancia, y las comidas sin tocar el objetivo', async () => {
+    const guardado = async () => (await repositorio.obtenerObjetivo('persona1'))?.tolerados;
+    expect(await guardado()).toEqual([]);
+    const intolerante = perfilDePrueba({ patologias: ['INTOLERANCIA_LACTOSA'] });
+    await servicio.guardar('persona1', intolerante, elegidos);
+    expect(await guardado()).toEqual(tolerados);
+    const antes = await repositorio.obtenerObjetivo('persona1');
+    await servicio.recordarComidas('persona1', ['COMIDA', 'CENA']);
+    const perfil = await repositorio.obtenerPerfil('persona1');
+    expect(perfil?.datos.comidas).toEqual(['COMIDA', 'CENA']);
+    expect(await repositorio.obtenerObjetivo('persona1')).toEqual(antes);
+  });
+
   it('no acepta un peso de mañana ni de quien no tiene perfil', async () => {
     const manana = { fecha: HOY.sumarDias(1), kilos: 60 };
     await expect(servicio.apuntarPeso('persona1', manana)).rejects.toThrow(DatosNoValidosError);
@@ -41,7 +56,7 @@ describe('Servicio de perfiles', () => {
   });
 
   it('se queda sin objetivo si el perfil ya no permite calcular, y se puede borrar', async () => {
-    await servicio.guardar('persona1', perfilDePrueba({ necesitaProfesional: true }), []);
+    await servicio.guardar('persona1', perfilDePrueba({ necesitaProfesional: true }), elegidos);
     expect(await meta()).toBeUndefined();
     await servicio.borrar('persona1');
     expect(await repositorio.obtenerPerfil('persona1')).toBeUndefined();
