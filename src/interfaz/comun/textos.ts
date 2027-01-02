@@ -263,6 +263,14 @@ export const TEXTOS = {
     nadaEseDia: 'No tiene nada planificado este día.',
   },
 
+  objetivo: {
+    titulo: 'Objetivo diario',
+    nada: 'No tienes nada planificado este día.',
+    de: (meta: string) => `de ${meta}`,
+    alMenos: (meta: string) => `al menos ${meta}`,
+    entre: (minimo: string, maximo: string) => `entre ${minimo} y ${maximo}`,
+  },
+
   sugerencias: {
     titulo: 'Sugerencias',
     diaAnterior: 'Día anterior',

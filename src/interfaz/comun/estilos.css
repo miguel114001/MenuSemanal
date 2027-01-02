@@ -150,6 +150,8 @@ h2 {
   min-height: var(--barra);
   color: var(--tenue);
   font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -1645,6 +1647,7 @@ select {
 
 .empezar .boton {
   flex: 0 1 auto;
+  text-decoration: none;
 }
 
 .sugerencias,
@@ -2020,6 +2023,90 @@ select {
   .comidas {
     grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   }
+}
+
+/* Objetivo diario */
+
+.objetivo {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.objetivo.persona1 {
+  --color: var(--persona1);
+  --suave: var(--persona1-suave);
+}
+
+.objetivo.persona2 {
+  --color: var(--persona2);
+  --suave: var(--persona2-suave);
+}
+
+.objetivo > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--suave);
+}
+
+.objetivo dt {
+  color: var(--color);
+  font-weight: 600;
+}
+
+.objetivo dd {
+  margin: 0;
+}
+
+.objetivo .objetivo-cifras,
+.objetivo .barra {
+  grid-column: 1 / -1;
+}
+
+.objetivo strong {
+  margin-right: 0.2rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.objetivo > :first-child strong {
+  font-size: 2.5rem;
+}
+
+.objetivo .estado-texto {
+  grid-area: 1 / 2;
+}
+
+.objetivo .barra {
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background: var(--superficie);
+}
+
+.objetivo .barra span {
+  display: block;
+  height: 100%;
+  border-radius: 0.4rem;
+  background: var(--color);
+}
+
+@media (min-width: 62rem) {
+  .objetivo {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .objetivo > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.nota a {
+  color: var(--acento);
+  font-weight: 600;
 }
 
 /* Deshacer */
