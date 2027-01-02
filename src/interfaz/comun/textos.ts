@@ -318,8 +318,10 @@ export const TEXTOS = {
       sinCambio: {
         NO_SE_PUEDE: 'Sin cambios: sus cantidades están fijadas o no se pueden ajustar.',
         AL_MAXIMO: 'Sin cambios: ya está en el máximo, que es el doble de la receta.',
-        NO_HACE_FALTA: 'Sin cambios: basta con lo que cambia en las demás comidas.',
+        NO_HACE_FALTA: 'Sin cambios aquí.',
       },
+      dondeCambia: (comidas: readonly string[]) =>
+        `La propuesta para acercarse al objetivo cambia ${LISTA.format(comidas)}.`,
       ingredientes: 'Ingredientes',
       ingredientesDe: (plato: string, nombre: string) => `Ingredientes de ${plato} para ${nombre}`,
       yaCumple: 'Las cantidades ya encajan con el objetivo. No hace falta cambiar nada.',

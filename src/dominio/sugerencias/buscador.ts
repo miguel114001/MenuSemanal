@@ -160,7 +160,8 @@ const PESOS = {
   faltaProteina: 60,
   grasas: 25,
   comida: 15,
-  sobraProteina: 4,
+  /** Alto, para subir antes el arroz o la patata que el pollo cuando ya sobra proteína. */
+  sobraProteina: 15,
   afinar: 1,
   /** Lo que cuesta, además, cada cosa que no llega a cumplir aunque sea por poco. */
   noCumplir: 1,

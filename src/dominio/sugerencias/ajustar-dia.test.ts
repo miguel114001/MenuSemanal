@@ -31,6 +31,8 @@ const RECETAS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   ensalada: { 'bedca-2399': 100, 'bedca-2133': 60, 'bedca-2544': 15, 'bedca-2160': 40 },
   fruta: { 'bedca-2231': 180 },
   jamon: { 'bedca-965': 60 },
+  atunConArroz: { 'bedca-2660': 100, 'bedca-2133': 200 },
+  atunConPatata: { 'bedca-2133': 200, 'bedca-2403': 140, 'bedca-2544': 20 },
 };
 
 const ids = new Set([...Object.values(RECETAS).flatMap(Object.keys), ...IDS_EXTRAS]);
@@ -202,6 +204,21 @@ describe('Ajustar un día', () => {
       expect(una.racionDe('luis')?.cantidad).toBe(1);
       comprobarTopes(una, una.contenido.platoId);
     }
+  });
+
+  it('si sobra proteína, sube antes el arroz y la patata que el atún', () => {
+    const dia = crearDia({ DESAYUNO: 'tostadas', COMIDA: 'atunConArroz', CENA: 'atunConPatata' }, [
+      'luis',
+    ]);
+    const meta = { kcal: 2400, proteinas: 99 };
+    const conMeta = objetivo('luis', meta.kcal, meta.proteinas);
+    const { seleccion } = ajustar(dia, { personaIds: ['luis'], objetivos: [conMeta] });
+    const gramos = (tipo: TipoComida, id: string) =>
+      seleccion(tipo)?.ajuste?.ingredientes.find(({ alimentoId }) => alimentoId === id)?.cantidad;
+    expect(gramos('COMIDA', 'bedca-2660')).toBeGreaterThan(150);
+    expect(gramos('CENA', 'bedca-2403')).toBeGreaterThan(200);
+    expect(gramos('COMIDA', 'bedca-2133')).toBeLessThanOrEqual(200);
+    expect(gramos('CENA', 'bedca-2133')).toBeLessThanOrEqual(200);
   });
 
   it('explica por qué una comida se queda igual', () => {

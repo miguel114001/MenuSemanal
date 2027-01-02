@@ -54,6 +54,9 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
   const nombre = TEXTOS.comidas[tipo];
   const cambios = propuesta?.cambios.filter((cambio) => cambio.tipo === tipo) ?? [];
   const sinCambio = propuesta?.sinCambio.get(tipo);
+  const dondeCambia = [...new Set(propuesta?.cambios.map((cambio) => cambio.tipo))].map(
+    (otra) => ajuste.comidas[otra],
+  );
   const nuevos = cambios.filter(({ antes }) => !antes).map(({ despues }) => despues);
   const suyas = hueco.selecciones.filter((una) => visibles.some(({ id }) => una.racionDe(id)));
   const sePuedeFijar =
@@ -161,7 +164,12 @@ function TarjetaComida(propiedades: Propiedades & { readonly hueco: HuecoComida 
         </div>
       )}
       <Motivos motivos={propuesta?.motivos.get(tipo) ?? []} personas={personas} />
-      {sinCambio && <p className="tenue">{ajuste.sinCambio[sinCambio]}</p>}
+      {sinCambio && (
+        <p className="tenue">
+          {ajuste.sinCambio[sinCambio]}
+          {sinCambio === 'NO_HACE_FALTA' && ` ${ajuste.dondeCambia(dondeCambia)}`}
+        </p>
+      )}
     </section>
   );
 }
