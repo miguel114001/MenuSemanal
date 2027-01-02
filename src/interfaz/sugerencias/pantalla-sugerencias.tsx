@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Scale, UserRound } from 'lucide-react';
+import { Scale, UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { ServicioMenu } from '../../aplicacion/servicio-menu';
@@ -7,20 +7,19 @@ import type { ServicioPlatos } from '../../aplicacion/servicio-platos';
 import { Fecha } from '../../dominio/comun/fecha';
 import type { Persona } from '../../dominio/hogar/hogar';
 import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
-import { metaDe } from '../../dominio/perfil/calcular-meta';
-import type { Perfil } from '../../dominio/perfil/perfil';
 import { ElegirFecha } from '../comun/elegir-fecha';
-import { conMayuscula, escribirDiaYMes } from '../comun/fechas';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { Panel } from '../comun/panel';
 import { Segmentos } from '../comun/segmentos';
 import { TEXTOS } from '../comun/textos';
+import { TituloDia } from '../comun/titulo-dia';
 import { usarPlatos } from '../platos/usar-platos';
 import { usarMenu } from '../semana/usar-semana';
 import { usarUsosPorComida } from '../semana/usar-usos';
 import { BorrarPerfil } from './borrar-perfil';
 import { DiaAbierto } from './dia-abierto';
 import { FormularioPerfil } from './formulario-perfil';
+import { motivoSinMeta } from './motivo-sin-meta';
 import { Pesos } from './pesos';
 import { usarPerfiles } from './usar-perfiles';
 
@@ -66,29 +65,7 @@ export function PantallaSugerencias(propiedades: Propiedades) {
   return (
     <>
       <header className="cabecera">
-        <div className="semana-titulo">
-          <button
-            type="button"
-            className="boton-icono"
-            aria-label={sugerencias.diaAnterior}
-            onClick={() => {
-              alCambiarDia(elegido.sumarDias(-1));
-            }}
-          >
-            <ChevronLeft aria-hidden />
-          </button>
-          <h1>{conMayuscula(escribirDiaYMes(elegido))}</h1>
-          <button
-            type="button"
-            className="boton-icono"
-            aria-label={sugerencias.diaSiguiente}
-            onClick={() => {
-              alCambiarDia(elegido.sumarDias(1));
-            }}
-          >
-            <ChevronRight aria-hidden />
-          </button>
-        </div>
+        <TituloDia dia={elegido} alCambiar={alCambiarDia} />
         <div className="semana-controles">
           <Segmentos
             etiqueta={semana.ver}
@@ -158,7 +135,9 @@ export function PantallaSugerencias(propiedades: Propiedades) {
           servicioMenu={servicioMenu}
           servicioAlimentos={servicioAlimentos}
           sinMeta={({ id, nombre }) =>
-            id === persona.id && perfil ? motivoDe(perfil, nombre) : sugerencias.sinObjetivo(nombre)
+            id === persona.id && perfil
+              ? motivoSinMeta(perfil, nombre)
+              : sugerencias.sinObjetivo(nombre)
           }
         />
       )}
@@ -199,14 +178,6 @@ export function PantallaSugerencias(propiedades: Propiedades) {
       )}
     </>
   );
-}
-
-/** Por qué quien ha entrado no tiene objetivo, si su perfil lo explica. */
-function motivoDe(perfil: Perfil, nombre: string): string {
-  const resultado = metaDe(perfil, Fecha.hoy());
-  return resultado.tipo === 'SIN_META'
-    ? TEXTOS.sugerencias.motivos[resultado.motivo]
-    : TEXTOS.sugerencias.sinObjetivo(nombre);
 }
 
 /** El día que está a esos días de distancia, que puede ser de otra semana. */

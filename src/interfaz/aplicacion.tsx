@@ -18,6 +18,7 @@ import { PantallaMas } from './mas/pantalla-mas';
 import { Navegacion } from './navegacion/navegacion';
 import type { IdPantalla } from './navegacion/pantallas';
 import { usarPantalla } from './navegacion/usar-pantalla';
+import { PantallaObjetivo } from './objetivo/pantalla-objetivo';
 import { PantallaPlatos } from './platos/pantalla-platos';
 import { PantallaSemana } from './semana/pantalla-semana';
 import { PantallaSugerencias } from './sugerencias/pantalla-sugerencias';
@@ -78,6 +79,18 @@ export function Aplicacion({
           servicioPlatos={platos}
           servicioAlimentos={alimentos}
           servicioCategorias={categorias}
+        />
+      ),
+      objetivo: () => (
+        <PantallaObjetivo
+          dia={dia}
+          alCambiarDia={setDia}
+          persona={sesion.persona}
+          personas={sesion.hogar.personas}
+          servicio={perfiles}
+          servicioMenu={menu}
+          servicioPlatos={platos}
+          servicioAlimentos={alimentos}
         />
       ),
       sugerencias: () => (
