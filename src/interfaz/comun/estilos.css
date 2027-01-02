@@ -165,7 +165,7 @@ h2 {
 @media (min-width: 50rem) {
   .marco {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-columns: 6.25rem minmax(0, 1fr);
   }
 
   .navegacion {
@@ -949,6 +949,7 @@ select {
 .segmentos input {
   position: absolute;
   opacity: 0;
+  pointer-events: none;
 }
 
 .segmentos span {
@@ -1618,6 +1619,211 @@ select {
 
 .reparto .grasas {
   background: var(--grasas);
+}
+
+/* Sugerencias */
+
+.sugerencias,
+.estados,
+.comidas {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.estados,
+.comidas {
+  gap: 0.75rem;
+}
+
+.estados > p {
+  margin: 0;
+}
+
+.estado {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+}
+
+.estado.persona1 {
+  --color: var(--persona1);
+
+  background: var(--persona1-suave);
+}
+
+.estado.persona2 {
+  --color: var(--persona2);
+
+  background: var(--persona2-suave);
+}
+
+.estado header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.estado h2 {
+  color: var(--color);
+}
+
+.estado p,
+.estado dl,
+.estado dd {
+  margin: 0;
+}
+
+.estado dl {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.estado dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.estado dt {
+  font-weight: 600;
+}
+
+.estado .barra {
+  grid-column: 2 / -1;
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  background: var(--superficie);
+}
+
+.estado .barra span {
+  display: block;
+  height: 100%;
+  border-radius: 0.3rem;
+  background: var(--color);
+}
+
+.estado .barra + dd {
+  grid-column: 2;
+}
+
+.estado-texto {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 600;
+}
+
+.estado-texto svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.complementarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1rem;
+  font-size: 0.875rem;
+}
+
+.comidas .tarjeta {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+}
+
+.comidas h3 {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.95rem;
+}
+
+.comidas .tarjeta > div {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.comidas p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.5rem;
+  margin: 0;
+}
+
+.sugerencias .vacio {
+  align-self: start;
+}
+
+.sugerencias .vacio p {
+  margin: 0 0 0.5rem;
+}
+
+.sugerencias .vacio a {
+  color: var(--acento);
+  font-weight: 600;
+}
+
+.opciones .casilla,
+.formulario .casilla,
+.opciones.explicadas label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin: 0;
+  padding-block: 0.6rem;
+}
+
+.casilla input,
+.opciones.explicadas input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--acento);
+}
+
+.casilla small,
+.opciones.explicadas small {
+  display: block;
+}
+
+.opciones.explicadas p {
+  margin: 0;
+}
+
+.nota {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.6rem;
+  background: var(--acento-suave);
+}
+
+.segmentos input:disabled + span {
+  color: var(--tenue);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.resumen .enlace {
+  justify-self: start;
+  margin-inline-start: -0.6rem;
+}
+
+@media (min-width: 62rem) {
+  .sugerencias {
+    grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+  }
+
+  .comidas {
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  }
 }
 
 /* Deshacer */

@@ -3,7 +3,11 @@ import { useId } from 'react';
 interface Propiedades<T extends string> {
   /** No se ve, pero lo leen los lectores de pantalla. */
   readonly etiqueta: string;
-  readonly opciones: readonly { readonly valor: T; readonly texto: string }[];
+  readonly opciones: readonly {
+    readonly valor: T;
+    readonly texto: string;
+    readonly desactivada?: boolean;
+  }[];
   readonly valor: T | undefined;
   readonly alCambiar: (valor: T) => void;
 }
@@ -19,6 +23,7 @@ export function Segmentos<T extends string>(propiedades: Propiedades<T>) {
           <input
             type="radio"
             name={nombre}
+            disabled={opcion.desactivada}
             checked={opcion.valor === valor}
             onChange={() => {
               alCambiar(opcion.valor);

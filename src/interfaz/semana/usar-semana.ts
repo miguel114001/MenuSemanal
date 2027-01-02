@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ServicioMenu } from '../../aplicacion/servicio-menu';
-import type { Alimento } from '../../dominio/alimentos/alimento';
+import type { Alimento, Unidad } from '../../dominio/alimentos/alimento';
 import { DatosNoValidosError } from '../../dominio/comun/errores';
 import type { Fecha } from '../../dominio/comun/fecha';
 import type { MenuSemanal } from '../../dominio/menu/menu-semanal';
@@ -14,6 +14,8 @@ export interface Consulta {
   /** Devuelve `undefined` si aún no ha llegado algún plato o ingrediente. */
   readonly calcular: <T>(cuenta: (calculadora: CalculadoraNutricion) => T) => T | undefined;
   readonly nombreDeId: (id: string) => string;
+  /** En qué se mide un alimento. Gramos si aún no ha llegado. */
+  readonly unidadDe: (alimentoId: string) => Unidad;
 }
 
 export function usarMenu(servicio: ServicioMenu, lunes: Fecha) {
@@ -29,8 +31,10 @@ export function usarConsulta(platos: readonly Plato[], alimentos: readonly Alime
     const calculadora = new CalculadoraNutricion(platos, alimentos);
     const nombres = new Map([...platos, ...alimentos].map(({ id, nombre }) => [id, nombre]));
     const nombreDeId = (id: string) => nombres.get(id) ?? '…';
+    const unidades = new Map(alimentos.map(({ id, unidad }) => [id, unidad]));
     return {
       nombreDeId,
+      unidadDe: (alimentoId) => unidades.get(alimentoId) ?? 'GRAMOS',
       nombreDe: (contenido) =>
         nombreDeId(contenido.tipo === 'PLATO' ? contenido.platoId : contenido.alimentoId),
       calcular: (cuenta) => {

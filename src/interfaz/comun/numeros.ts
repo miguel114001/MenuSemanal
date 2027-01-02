@@ -1,6 +1,7 @@
 import type { Medida, Unidad } from '../../dominio/alimentos/alimento';
 
 const ENTERO = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const HASTA_DOS = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const DECIMAL = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
 /** Los valores que faltan se ven como una raya, nunca como 0. El espacio no deja partir la línea. */
@@ -20,6 +21,15 @@ export function escribirGramosEnteros(valor: number | null): string {
 /** Sin unidad ni decimales, para donde hay poco sitio. */
 export function escribirEntero(valor: number | null): string {
   return valor === null ? '—' : ENTERO.format(valor);
+}
+
+/** Con dos decimales como mucho, por ejemplo «0,75». */
+export function escribirNumero(valor: number): string {
+  return HASTA_DOS.format(valor);
+}
+
+export function escribirKilos(valor: number): string {
+  return `${DECIMAL.format(valor)}\u00A0kg`;
 }
 
 export function escribirCantidad(cantidad: number, medida: Medida, unidad: Unidad): string {

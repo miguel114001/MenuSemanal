@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ServicioAlimentos } from '../../aplicacion/servicio-alimentos';
 import type { LugarComida, ServicioMenu } from '../../aplicacion/servicio-menu';
@@ -10,6 +10,7 @@ import type { HuecoComida } from '../../dominio/menu/hueco-comida';
 import type { MenuDia, MenuSemanal } from '../../dominio/menu/menu-semanal';
 import type { DatosNutricionales } from '../../dominio/nutricion/valores-nutricionales';
 import { TIPOS_COMIDA } from '../../dominio/menu/tipo-comida';
+import { ElegirFecha } from '../comun/elegir-fecha';
 import { conMayuscula, escribirDia, escribirInicial, escribirSemana } from '../comun/fechas';
 import { mensajeDeError } from '../comun/mensaje-de-error';
 import { escribirEntero, escribirKcal } from '../comun/numeros';
@@ -119,22 +120,7 @@ export function PantallaSemana(propiedades: Propiedades) {
           >
             {semana.hoy}
           </button>
-          <label className="boton-icono semana-fecha">
-            <CalendarDays aria-hidden />
-            <input
-              type="date"
-              aria-label={semana.irA}
-              value={elegido.aTexto()}
-              // Al pulsar en cualquier parte se abre el calendario, no solo en su icono.
-              onClick={(evento) => {
-                evento.currentTarget.showPicker();
-              }}
-              onChange={(evento) => {
-                // Vacío mientras se borra o se escribe a medias.
-                if (evento.target.value) setElegido(Fecha.desdeTexto(evento.target.value));
-              }}
-            />
-          </label>
+          <ElegirFecha valor={elegido} alCambiar={setElegido} />
         </div>
       </header>
       <nav className="dias" aria-label={semana.dias}>

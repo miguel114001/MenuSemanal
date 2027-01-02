@@ -4,6 +4,7 @@ import { ServicioAlimentos } from '../../src/aplicacion/servicio-alimentos';
 import { ServicioGrupos } from '../../src/aplicacion/servicio-grupos';
 import { ServicioHogar } from '../../src/aplicacion/servicio-hogar';
 import { ServicioMenu } from '../../src/aplicacion/servicio-menu';
+import { ServicioPerfiles } from '../../src/aplicacion/servicio-perfiles';
 import { ServicioPlatos } from '../../src/aplicacion/servicio-platos';
 import type { Alimento } from '../../src/dominio/alimentos/alimento';
 import type { FuenteAlimentos, RegistroFuente } from '../../src/dominio/alimentos/fuente-alimentos';
@@ -15,6 +16,7 @@ import type { Plato } from '../../src/dominio/platos/plato';
 import {
   CatalogoEnMemoria,
   MenusEnMemoria,
+  PerfilesEnMemoria,
 } from '../../src/infraestructura/memoria/repositorios-en-memoria';
 import type { RepositorioCopias } from '../../src/dominio/copia/copia-seguridad';
 import { leerCopia } from '../../src/infraestructura/firebase/formatos';
@@ -70,6 +72,8 @@ const menu = new ServicioMenu(
   entorno,
 );
 
+const perfiles = new ServicioPerfiles(new PerfilesEnMemoria(), entorno);
+
 const categorias = new ServicioGrupos(
   new CatalogoEnMemoria<Grupo>(),
   CATEGORIAS_INICIALES,
@@ -89,6 +93,8 @@ const copias: RepositorioCopias = {
       menus: {},
       categorias: {},
       carpetas: {},
+      perfiles: {},
+      objetivos: {},
     }),
   leer: leerCopia,
   resumir: (copia) => ({
@@ -121,6 +127,7 @@ createRoot(raiz).render(
       alimentos={alimentos}
       platos={platos}
       menu={menu}
+      perfiles={perfiles}
       categorias={categorias}
       carpetas={carpetas}
       fuentes={[bedca]}

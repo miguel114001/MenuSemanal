@@ -9,6 +9,10 @@ interface Propiedades {
   readonly unidad?: string;
   /** Para un número que no lleva nada detrás. */
   readonly numerico?: boolean;
+  /** Por ejemplo, `date`, que abre el calendario del dispositivo. */
+  readonly tipo?: 'text' | 'date';
+  /** Para una fecha, la última que se puede elegir. */
+  readonly maximo?: string;
   /** El `id` de su formulario, si el campo está fuera de él. */
   readonly formulario?: string;
   readonly obligatorio?: boolean;
@@ -22,6 +26,8 @@ export function Campo({
   alCambiar,
   ayuda,
   unidad,
+  tipo = 'text',
+  maximo,
   numerico = unidad !== undefined,
   formulario,
   obligatorio = false,
@@ -34,6 +40,8 @@ export function Campo({
       <span className="campo-entrada">
         <input
           id={id}
+          type={tipo}
+          max={maximo}
           value={valor}
           required={obligatorio}
           form={formulario}

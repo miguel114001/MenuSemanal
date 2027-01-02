@@ -20,7 +20,7 @@ import { abrirCopia, escribirGrupo, leerCopia, leerHogar } from './formatos';
 /** Firestore no admite más de 500 cambios en un lote. */
 const CAMBIOS_POR_LOTE = 400;
 
-type Coleccion = 'alimentos' | 'platos' | 'menus' | 'categorias' | 'carpetas';
+type Coleccion = 'alimentos' | 'platos' | 'menus' | 'categorias' | 'carpetas' | 'objetivos';
 type Guardados = Readonly<Record<string, Documentos>>;
 
 interface Cambio {
@@ -36,13 +36,18 @@ export class CopiasFirestore implements RepositorioCopias {
   }
 
   /** Pregunta siempre al servidor: en el dispositivo solo están las semanas que se han abierto. */
-  async crear(): Promise<CopiaSeguridad> {
+  async crear(personaId: string): Promise<CopiaSeguridad> {
     try {
-      const [hogar, datos] = await Promise.all([getDocFromServer(this.hogar), this.obtenerTodo()]);
+      const [hogar, perfil, datos] = await Promise.all([
+        getDocFromServer(this.hogar),
+        getDocFromServer(doc(this.hogar, 'perfiles', personaId)),
+        this.obtenerTodo(),
+      ]);
       const { personas } = leerHogar(hogar.id, hogar.data());
       const nombres = Object.fromEntries(personas.map(({ id, nombre }) => [id, nombre]));
       const creada = new Date().toISOString();
-      return { versionDatos: VERSION_DATOS, creada, nombres, ...datos };
+      const perfiles = perfil.exists() ? { [perfil.id]: perfil.data() } : {};
+      return { versionDatos: VERSION_DATOS, creada, nombres, ...datos, perfiles };
     } catch (error) {
       throw traducirError(error);
     }
@@ -63,11 +68,13 @@ export class CopiasFirestore implements RepositorioCopias {
     };
   }
 
-  async importar(copia: CopiaSeguridad): Promise<void> {
+  async importar(copia: CopiaSeguridad, personaId: string): Promise<void> {
     try {
       const { alimentos, platos, menus, categorias, carpetas } = await this.obtenerTodo();
       const archivar = (datos: Documentos) => ({ ...datos, activo: false });
       const cambios = [
+        // Los primeros, para que vayan en el mismo lote.
+        ...this.prepararPerfil(copia, personaId),
         // Los de las tablas se guardan solos al usarlos, y seguirían saliendo al buscar.
         ...this.preparar('alimentos', alimentos, copia.alimentos, (datos) =>
           datos['codigoOrigen'] === null
@@ -98,19 +105,31 @@ export class CopiasFirestore implements RepositorioCopias {
   }
 
   private async obtenerTodo(): Promise<Readonly<Record<Coleccion, Guardados>>> {
-    const [alimentos, platos, menus, categorias, carpetas] = await Promise.all([
+    const [alimentos, platos, menus, categorias, carpetas, objetivos] = await Promise.all([
       this.obtener('alimentos'),
       this.obtener('platos'),
       this.obtener('menus'),
       this.obtener('categorias'),
       this.obtener('carpetas'),
+      this.obtener('objetivos'),
     ]);
-    return { alimentos, platos, menus, categorias, carpetas };
+    return { alimentos, platos, menus, categorias, carpetas, objetivos };
   }
 
   private async obtener(coleccion: Coleccion): Promise<Guardados> {
     const { docs } = await getDocsFromServer(collection(this.hogar, coleccion));
     return Object.fromEntries(docs.map((uno) => [uno.id, uno.data()]));
+  }
+
+  /** Van juntos: un objetivo sin su perfil no se correspondería con el que tiene ahora. */
+  private prepararPerfil(copia: CopiaSeguridad, personaId: string): Cambio[] {
+    const perfil = copia.perfiles[personaId];
+    const objetivo = copia.objetivos[personaId];
+    if (!perfil || !objetivo) return [];
+    return [
+      { documento: doc(this.hogar, 'perfiles', personaId), datos: perfil as Documentos },
+      { documento: doc(this.hogar, 'objetivos', personaId), datos: objetivo as Documentos },
+    ];
   }
 
   /** Lo de la copia tal cual y, de lo que no está en ella, lo que diga `retirar`. */

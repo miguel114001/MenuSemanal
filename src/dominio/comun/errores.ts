@@ -38,3 +38,6 @@ export class NombreRepetidoError extends ErrorMenu {
 }
 
 export class CantidadNoValidaError extends ErrorMenu {}
+
+/** Un objetivo escrito a mano cuyas cifras no cuadran. */
+export class MetaImposibleError extends ErrorMenu {}
