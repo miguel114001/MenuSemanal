@@ -99,11 +99,13 @@ interface PropiedadesFila {
 function Fila({ nombre, parte, texto, estado }: PropiedadesFila) {
   return (
     <div>
-      <dt>{nombre}</dt>
+      <dt className="cifras">
+        {nombre}
+        <span>{texto}</span>
+      </dt>
       <dd className="barra" aria-hidden>
         <span style={{ width: `${String(Math.min(1, parte) * 100)}%` }} />
       </dd>
-      <dd>{texto}</dd>
       {estado && (
         <dd className="estado-texto">
           {estado === 'CUMPLE' && <Check aria-hidden />}
@@ -132,7 +134,7 @@ function Complementarios({ total }: { readonly total: ResultadoNutricion }) {
           </span>
         );
       })}
-      {valores.sal !== null && <span>{sugerencias.salDeCocina}</span>}
+      {valores.sal !== null && <p>{sugerencias.salDeCocina}</p>}
     </div>
   );
 }

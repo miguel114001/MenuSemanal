@@ -87,3 +87,41 @@ test('apunta un peso, lo quita y borra el perfil', async ({ page }) => {
     .click();
   await expect(page.getByText(sugerencias.empieza)).toBeVisible();
 });
+
+test('no se desplaza a los lados, con perfil y sin él, en ningún ancho', async ({ page }) => {
+  const anchos = [360, 800, 1000, 1280, 1920];
+  const sobra = async () => {
+    const medidas: number[] = [];
+    for (const width of anchos) {
+      await page.setViewportSize({ width, height: 900 });
+      medidas.push(
+        await page.evaluate(() => {
+          const { scrollWidth, clientWidth } = document.documentElement;
+          return scrollWidth - clientWidth;
+        }),
+      );
+    }
+    return medidas;
+  };
+  const nada = anchos.map(() => 0);
+  // Un lunes, para que la primera comida de la semana sea la de hoy.
+  await page.clock.setFixedTime(new Date('2027-01-04T12:00:00'));
+  await page.goto('pruebas/navegador/');
+  await page
+    .getByRole('button', { name: /^Añadir a comida/ })
+    .first()
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Yogur con fruta/ })
+    .click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Sugerencias' }).click();
+  await expect(page.getByText(sugerencias.empieza)).toBeVisible();
+  expect(await sobra()).toEqual(nada);
+  const panel = await rellenarPerfil(page);
+  expect(await sobra()).toEqual(nada);
+  await panel.getByRole('button', { name: TEXTOS.guardar }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await sobra()).toEqual(nada);
+});
